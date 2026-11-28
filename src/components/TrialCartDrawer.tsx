@@ -27,6 +27,7 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
     currentUser?.address || 'Flat 402, Sunshine Heights, Lajpat Nagar III, New Delhi'
   );
   const [phone, setPhone] = useState(currentUser?.phone || '+91 98201 55432');
+  const [email, setEmail] = useState(currentUser?.email || 'aarav@rivaat.in');
   const [name, setName] = useState(currentUser?.name || 'Aarav Sharma');
   const [selectedSlot, setSelectedSlot] = useState('Same-Day Delivery (Within 8-10 km • Today)');
   const [familyNote, setFamilyNote] = useState('Mom and sister will check fabric quality & drape.');
@@ -36,6 +37,7 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
     if (currentUser) {
       if (currentUser.name) setName(currentUser.name);
       if (currentUser.phone) setPhone(currentUser.phone);
+      if (currentUser.email) setEmail(currentUser.email);
       if (currentUser.address) setAddress(currentUser.address);
     }
   }, [currentUser]);
@@ -257,6 +259,20 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
                     className="w-full text-base sm:text-xs p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
+              </div>
+
+              {/* Email for Digital Invoice */}
+              <div>
+                <label className="text-xs font-semibold text-stone-700 dark:text-stone-300 block mb-1">
+                  Email Address (for Digital Spot Bill Copy)
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full text-base sm:text-xs p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                />
               </div>
 
               {/* Family Note */}

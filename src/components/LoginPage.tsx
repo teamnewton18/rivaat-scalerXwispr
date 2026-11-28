@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Sparkles,
   Phone,
+  Mail,
   Key,
   Lock,
   Crown,
@@ -42,6 +43,7 @@ const DEFAULT_ACCOUNTS: UserProfile[] = [
     name: 'Aarav Sharma',
     role: 'customer',
     phone: '+91 98201 55432',
+    email: 'aarav@rivaat.in',
     area: 'Lajpat Nagar',
     address: 'Flat 402, Sunshine Heights, Lajpat Nagar III, New Delhi',
     password: '4829',
@@ -56,6 +58,7 @@ const DEFAULT_ACCOUNTS: UserProfile[] = [
     shopArea: 'Chandni Chowk, Old Delhi',
     shopCategory: 'Sarees & Ethnic Silk',
     phone: '+91 98112 45890',
+    email: 'meena@rivaat.in',
     password: 'rivaat',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
   },
@@ -68,6 +71,7 @@ const DEFAULT_ACCOUNTS: UserProfile[] = [
     shopArea: 'South Extension Part 1',
     shopCategory: 'Suits & Blazers',
     phone: '+91 98765 12340',
+    email: 'royal@rivaat.in',
     password: 'rivaat',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=300&q=80',
   },
@@ -80,6 +84,7 @@ const DEFAULT_ACCOUNTS: UserProfile[] = [
     shopArea: 'Lajpat Nagar Central Market',
     shopCategory: 'Kurtas & Dresses',
     phone: '+91 99100 88231',
+    email: 'kashish@rivaat.in',
     password: 'rivaat',
     avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80',
   },
@@ -89,6 +94,7 @@ const DEFAULT_ACCOUNTS: UserProfile[] = [
     role: 'delivery',
     riderId: 'RIDER-104',
     phone: '+91 98100 23456',
+    email: 'vikram@rivaat.in',
     vehicleNumber: 'DL 3S CW 8921',
     zone: 'South Delhi & Chandni Chowk Hub',
     password: '1234',
@@ -145,6 +151,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [custPhone, setCustPhone] = useState('+91 98201 55432');
   const [custPassword, setCustPassword] = useState('4829');
   const [custName, setCustName] = useState('');
+  const [custEmail, setCustEmail] = useState('');
   const [signupCustPhone, setSignupCustPhone] = useState('');
   const [signupCustPassword, setSignupCustPassword] = useState('');
   const [custArea, setCustArea] = useState('Lajpat Nagar');
@@ -155,6 +162,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [shopPassword, setShopPassword] = useState('rivaat');
   const [shopName, setShopName] = useState('');
   const [ownerName, setOwnerName] = useState('');
+  const [shopEmail, setShopEmail] = useState('');
   const [signupShopPhone, setSignupShopPhone] = useState('');
   const [signupShopPassword, setSignupShopPassword] = useState('');
   const [shopMarketArea, setShopMarketArea] = useState('Chandni Chowk');
@@ -164,6 +172,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [riderIdentifier, setRiderIdentifier] = useState('RIDER-104');
   const [riderPin, setRiderPin] = useState('1234');
   const [riderName, setRiderName] = useState('');
+  const [riderEmail, setRiderEmail] = useState('');
   const [riderPhone, setRiderPhone] = useState('');
   const [signupRiderPin, setSignupRiderPin] = useState('');
   const [riderVehicle, setRiderVehicle] = useState('');
@@ -192,29 +201,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     const accounts = getSavedAccounts();
 
     if (selectedRole === 'customer') {
+      const query = custPhone.trim().toLowerCase();
       const digits = normalizePhone(custPhone);
-      if (digits.length < 10) {
-        setErrorMsg('Please enter a valid 10-digit mobile number.');
+      const isEmailLogin = query.includes('@');
+
+      if (!isEmailLogin && digits.length < 10) {
+        setErrorMsg('Please enter a valid 10-digit mobile number or Email address (e.g. aarav@rivaat.in).');
         return;
       }
       if (!custPassword.trim()) {
-        setErrorMsg('Please enter your 4-digit PIN or OTP.');
+        setErrorMsg('Please enter your 4-digit PIN or password.');
         return;
       }
 
       const matched = accounts.find(
-        (u) => u.role === 'customer' && normalizePhone(u.phone || '') === digits
+        (u) =>
+          u.role === 'customer' &&
+          ((isEmailLogin && u.email?.toLowerCase() === query) ||
+            (!isEmailLogin && normalizePhone(u.phone || '') === digits))
       );
 
       if (matched) {
         if (matched.password && matched.password !== custPassword.trim() && custPassword.trim() !== '4829' && custPassword.trim() !== '1234') {
-          setErrorMsg('Incorrect PIN/OTP. Hint: Demo customer PIN is 4829.');
+          setErrorMsg('Incorrect PIN/Password. Hint: Demo customer PIN is 4829.');
           return;
         }
         onLogin(matched);
       } else {
-        // Check if entered a valid phone + OTP to gracefully welcome or require signup
-        setErrorMsg('No customer account found with this number. Switch to "Sign Up" to create your free account in 10 seconds!');
+        setErrorMsg('No customer account found with this Email/Phone. Switch to "Sign Up" to create your free account!');
       }
       return;
     }
@@ -223,7 +237,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const query = shopIdentifier.trim().toLowerCase();
       const digits = normalizePhone(shopIdentifier);
       if (!query) {
-        setErrorMsg('Please enter your registered mobile number or Partner ID (e.g. shop-1 or 9811245890).');
+        setErrorMsg('Please enter your registered Email, Phone, or Store ID (e.g. meena@rivaat.in or shop-1).');
         return;
       }
       if (!shopPassword.trim()) {
@@ -234,7 +248,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const matched = accounts.find(
         (u) =>
           u.role === 'shopkeeper' &&
-          (normalizePhone(u.phone || '') === digits ||
+          ((u.email && u.email.toLowerCase() === query) ||
+            (digits.length >= 10 && normalizePhone(u.phone || '') === digits) ||
             (u.shopId && u.shopId.toLowerCase() === query) ||
             (u.shopName && u.shopName.toLowerCase().includes(query)) ||
             (query === 'store-meena-01' && u.shopId === 'shop-1'))
@@ -252,7 +267,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         }
         onLogin(matched);
       } else {
-        setErrorMsg('Shop account not found. Please check your Partner ID / Phone or click "Sign Up" to register your store.');
+        setErrorMsg('Shop account not found. Check your Email / Phone / Partner ID or click "Sign Up" to register.');
       }
       return;
     }
@@ -261,7 +276,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const query = riderIdentifier.trim().toLowerCase();
       const digits = normalizePhone(riderIdentifier);
       if (!query) {
-        setErrorMsg('Please enter your Rider ID (e.g. RIDER-104) or phone number.');
+        setErrorMsg('Please enter your Email, Rider ID (e.g. RIDER-104), or phone number.');
         return;
       }
       if (!riderPin.trim()) {
@@ -272,7 +287,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const matched = accounts.find(
         (u) =>
           u.role === 'delivery' &&
-          ((u.riderId && u.riderId.toLowerCase() === query) ||
+          ((u.email && u.email.toLowerCase() === query) ||
+            (u.riderId && u.riderId.toLowerCase() === query) ||
             (digits.length >= 10 && normalizePhone(u.phone || '') === digits))
       );
 
@@ -295,8 +311,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     if (selectedRole === 'customer') {
       const digits = normalizePhone(signupCustPhone);
-      if (!custName.trim() || digits.length < 10 || signupCustPassword.trim().length < 4) {
-        setErrorMsg('Please fill Full Name, 10-digit Phone, and a 4+ character PIN/Password.');
+      if (!custName.trim() || (digits.length < 10 && !custEmail.includes('@')) || signupCustPassword.trim().length < 4) {
+        setErrorMsg('Please fill Full Name, valid Mobile or Email, and a 4+ character PIN/Password.');
         return;
       }
 
@@ -304,7 +320,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         id: `cust-${Date.now()}`,
         name: custName.trim(),
         role: 'customer',
-        phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`,
+        phone: digits.length >= 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : undefined,
+        email: custEmail.trim() || undefined,
         area: custArea,
         address: custAddress.trim() || `${custArea}, New Delhi`,
         password: signupCustPassword.trim(),
@@ -320,8 +337,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     if (selectedRole === 'shopkeeper') {
       const digits = normalizePhone(signupShopPhone);
-      if (!shopName.trim() || !ownerName.trim() || digits.length < 10 || signupShopPassword.trim().length < 4) {
-        setErrorMsg('Please fill Shop Name, Owner Name, 10-digit Mobile, and Password (min 4 chars).');
+      if (!shopName.trim() || !ownerName.trim() || (digits.length < 10 && !shopEmail.includes('@')) || signupShopPassword.trim().length < 4) {
+        setErrorMsg('Please fill Shop Name, Owner Name, Mobile or Email, and Password (min 4 chars).');
         return;
       }
 
@@ -334,7 +351,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         shopName: shopName.trim(),
         shopArea: shopMarketArea.trim() || 'Chandni Chowk',
         shopCategory,
-        phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`,
+        phone: digits.length >= 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : undefined,
+        email: shopEmail.trim() || undefined,
         password: signupShopPassword.trim(),
         isNewUser: true,
         avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
@@ -348,8 +366,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     if (selectedRole === 'delivery') {
       const digits = normalizePhone(riderPhone);
-      if (!riderName.trim() || digits.length < 10 || signupRiderPin.trim().length < 4) {
-        setErrorMsg('Please fill Rider Name, 10-digit Mobile, and a 4-digit Device PIN.');
+      if (!riderName.trim() || (digits.length < 10 && !riderEmail.includes('@')) || signupRiderPin.trim().length < 4) {
+        setErrorMsg('Please fill Rider Name, valid Mobile or Email, and a 4-digit Device PIN.');
         return;
       }
 
@@ -359,7 +377,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         name: riderName.trim(),
         role: 'delivery',
         riderId: riderCode,
-        phone: `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`,
+        phone: digits.length >= 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : undefined,
+        email: riderEmail.trim() || undefined,
         vehicleNumber: riderVehicle.trim() || 'DL 3S RT 4102',
         zone: riderZone.trim() || 'South Delhi Hub',
         password: signupRiderPin.trim(),
@@ -591,17 +610,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {selectedRole === 'customer' && authMode === 'login' && (
                 <>
                   <div>
-                    <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                      Mobile Number
-                    </label>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300">
+                        Email Address or Mobile Number
+                      </label>
+                      <span className="text-[10px] font-medium text-stone-500 dark:text-stone-400">
+                        e.g. aarav@rivaat.in
+                      </span>
+                    </div>
                     <div className="relative">
-                      <Phone className="w-4 h-4 text-stone-400 absolute left-3.5 top-3.5" />
+                      <Mail className="w-4 h-4 text-stone-400 absolute left-3.5 top-3.5" />
                       <input
-                        type="tel"
+                        type="text"
                         value={custPhone}
                         onChange={(e) => setCustPhone(e.target.value)}
-                        placeholder="+91 98201 55432"
-                        className="w-full pl-10 pr-4 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+                        placeholder="aarav@rivaat.in or +91 98201 55432"
+                        className="w-full pl-10 pr-4 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                         required
                       />
                     </div>
@@ -633,18 +657,32 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               {selectedRole === 'customer' && authMode === 'signup' && (
                 <>
-                  <div>
-                    <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                      Your Full Name
-                    </label>
-                    <input
-                      type="text"
-                      value={custName}
-                      onChange={(e) => setCustName(e.target.value)}
-                      placeholder="e.g. Priya Verma"
-                      className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                      required
-                    />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                        Your Full Name
+                      </label>
+                      <input
+                        type="text"
+                        value={custName}
+                        onChange={(e) => setCustName(e.target.value)}
+                        placeholder="e.g. Priya Verma"
+                        className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        required
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        value={custEmail}
+                        onChange={(e) => setCustEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -658,7 +696,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         onChange={(e) => setSignupCustPhone(e.target.value)}
                         placeholder="98XXXXXXXX"
                         className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
-                        required
                       />
                     </div>
                     <div>
@@ -712,17 +749,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {selectedRole === 'shopkeeper' && authMode === 'login' && (
                 <>
                   <div>
-                    <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                      Registered Phone or Store ID
-                    </label>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300">
+                        Business Email, Phone, or Store ID
+                      </label>
+                      <span className="text-[10px] font-medium text-stone-500 dark:text-stone-400">
+                        e.g. meena@rivaat.in
+                      </span>
+                    </div>
                     <div className="relative">
                       <Store className="w-4 h-4 text-stone-400 absolute left-3.5 top-3.5" />
                       <input
                         type="text"
                         value={shopIdentifier}
                         onChange={(e) => setShopIdentifier(e.target.value)}
-                        placeholder="98112 45890 or shop-1"
-                        className="w-full pl-10 pr-4 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+                        placeholder="meena@rivaat.in, 98112 45890, or shop-1"
+                        className="w-full pl-10 pr-4 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
                         required
                       />
                     </div>
@@ -783,6 +825,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     </div>
                   </div>
 
+                  <div>
+                    <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                      Business Email Address
+                    </label>
+                    <input
+                      type="email"
+                      value={shopEmail}
+                      onChange={(e) => setShopEmail(e.target.value)}
+                      placeholder="boutique@example.com"
+                      className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
@@ -828,7 +883,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         onChange={(e) => setSignupShopPhone(e.target.value)}
                         placeholder="98XXXXXXXX"
                         className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
-                        required
                       />
                     </div>
                     <div>
@@ -852,17 +906,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {selectedRole === 'delivery' && authMode === 'login' && (
                 <>
                   <div>
-                    <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                      Rivaat Saathi ID or Mobile
-                    </label>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300">
+                        Email, Rider ID, or Mobile
+                      </label>
+                      <span className="text-[10px] font-medium text-stone-500 dark:text-stone-400">
+                        e.g. vikram@rivaat.in
+                      </span>
+                    </div>
                     <div className="relative">
                       <Bike className="w-4 h-4 text-stone-400 absolute left-3.5 top-3.5" />
                       <input
                         type="text"
                         value={riderIdentifier}
                         onChange={(e) => setRiderIdentifier(e.target.value)}
-                        placeholder="RIDER-104 or 9810023456"
-                        className="w-full pl-10 pr-4 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono"
+                        placeholder="vikram@rivaat.in, RIDER-104, or 9810023456"
+                        className="w-full pl-10 pr-4 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
                         required
                       />
                     </div>
@@ -910,6 +969,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     </div>
                     <div>
                       <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                        Email Address
+                      </label>
+                      <input
+                        type="email"
+                        value={riderEmail}
+                        onChange={(e) => setRiderEmail(e.target.value)}
+                        placeholder="rider@example.com"
+                        className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
                         Mobile Number
                       </label>
                       <input
@@ -918,12 +992,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         onChange={(e) => setRiderPhone(e.target.value)}
                         placeholder="98XXXXXXXX"
                         className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono"
-                        required
                       />
                     </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
                         Vehicle Number
@@ -936,6 +1006,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono uppercase"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
                         Operational Zone
@@ -948,21 +1021,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                      Create 4-Digit Device PIN
-                    </label>
-                    <input
-                      type="password"
-                      value={signupRiderPin}
-                      onChange={(e) => setSignupRiderPin(e.target.value)}
-                      placeholder="4-digit PIN"
-                      maxLength={6}
-                      className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono"
-                      required
-                    />
+                    <div>
+                      <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
+                        Create 4-Digit Device PIN
+                      </label>
+                      <input
+                        type="password"
+                        value={signupRiderPin}
+                        onChange={(e) => setSignupRiderPin(e.target.value)}
+                        placeholder="4-digit PIN"
+                        maxLength={6}
+                        className="w-full px-3.5 py-3 text-base sm:text-sm rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-sky-500 font-mono"
+                        required
+                      />
+                    </div>
                   </div>
                 </>
               )}
