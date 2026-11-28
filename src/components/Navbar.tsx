@@ -9,7 +9,6 @@ import {
   LogIn,
   Sun,
   Moon,
-  Crown,
   UserCheck
 } from 'lucide-react';
 import { UserRole, UserProfile, Shop } from '../types';
@@ -46,19 +45,13 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#120F0D]/95 backdrop-blur-md border-b border-stone-200 dark:border-stone-800/80 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
         
-        {/* Left: Brand Identity with Royal Indian Couture Crest */}
+        {/* Left: Brand Identity with Official Rivaat Brand Crest */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          {/* Royal Rivaat Crest Logo */}
-          <div className="relative w-9 h-9 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-gradient-to-br from-amber-700 via-orange-600 to-amber-950 p-0.5 shadow-lg shadow-amber-950/20 flex-shrink-0 border border-amber-400/50">
-            <div className="w-full h-full rounded-[10px] sm:rounded-[14px] bg-gradient-to-b from-stone-950/90 to-amber-950 flex items-center justify-center relative overflow-hidden backdrop-blur-xs">
-              <span className="absolute -top-1 -right-1 text-[7px] sm:text-[8px] text-amber-300">✦</span>
-              <span className="absolute -bottom-1 -left-1 text-[7px] sm:text-[8px] text-amber-300">✦</span>
-              <Crown className="w-2 h-2 sm:w-2.5 sm:h-2.5 text-amber-400 absolute top-1" />
-              <span className="font-serif font-black text-lg sm:text-2xl tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 mt-1">
-                R
-              </span>
-            </div>
-          </div>
+          <img
+            src="./rivaat-crest.svg"
+            alt="Rivaat Crest Logo"
+            className="w-10 h-10 sm:w-12 sm:h-12 object-contain drop-shadow-md flex-shrink-0"
+          />
 
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2">

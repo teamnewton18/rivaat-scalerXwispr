@@ -11,7 +11,6 @@ import {
   Mail,
   Key,
   Lock,
-  Crown,
   Sun,
   Moon,
   MapPin,
@@ -437,14 +436,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       {!isModal && (
         <header className="w-full px-4 sm:px-8 py-4 flex items-center justify-between max-w-6xl mx-auto">
           <div className="flex items-center gap-2.5">
-            <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-amber-700 via-orange-600 to-amber-950 p-0.5 shadow-md border border-amber-400/50">
-              <div className="w-full h-full rounded-[10px] bg-gradient-to-b from-stone-950/90 to-amber-950 flex items-center justify-center relative overflow-hidden">
-                <Crown className="w-2.5 h-2.5 text-amber-400 absolute top-1" />
-                <span className="font-serif font-black text-xl tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 mt-1">
-                  R
-                </span>
-              </div>
-            </div>
+            <img
+              src="./rivaat-crest.svg"
+              alt="Rivaat Crest Logo"
+              className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-md flex-shrink-0"
+            />
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-xl font-black font-serif tracking-tight text-stone-900 dark:text-amber-100">
@@ -494,6 +490,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         <div className="w-full max-w-lg mx-auto">
           {/* Welcome Headline */}
           <div className="text-center space-y-1.5 mb-5 sm:mb-6">
+            <img
+              src="./rivaat-crest.svg"
+              alt="Rivaat Official Crest"
+              className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 object-contain drop-shadow-xl"
+            />
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/60 text-[11px] font-bold">
               <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
               <span>Hyperlocal Try-at-Home Clothing Network</span>

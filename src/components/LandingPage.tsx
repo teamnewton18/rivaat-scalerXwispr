@@ -264,16 +264,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             onClick={() => { setSelectedCategory('All'); setSelectedShopFilter('All'); setActiveTab('all'); }}
           >
             {/* Royal Rivaat Crest Logo */}
-            <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-700 via-orange-600 to-amber-950 p-0.5 shadow-lg shadow-amber-950/20 flex-shrink-0 border border-amber-400/50 group-hover:scale-105 transition duration-300">
-              <div className="w-full h-full rounded-[14px] bg-gradient-to-b from-stone-950/90 to-amber-950 flex items-center justify-center relative overflow-hidden backdrop-blur-xs">
-                <span className="absolute -top-1 -right-1 text-[8px] text-amber-300">✦</span>
-                <span className="absolute -bottom-1 -left-1 text-[8px] text-amber-300">✦</span>
-                <Crown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-400 absolute top-1" />
-                <span className="font-serif font-black text-2xl sm:text-3xl tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 mt-1">
-                  R
-                </span>
-              </div>
-            </div>
+            <img
+              src="./rivaat-crest.svg"
+              alt="Rivaat Crest Logo"
+              className="w-11 h-11 sm:w-12 sm:h-12 object-contain drop-shadow-lg flex-shrink-0 group-hover:scale-105 transition duration-300"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-2xl sm:text-3xl font-black font-serif tracking-tight text-stone-950 dark:text-amber-100">

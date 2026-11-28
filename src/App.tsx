@@ -529,9 +529,11 @@ export const App: React.FC = () => {
       <footer className="hidden md:block bg-stone-900 text-stone-400 border-t border-stone-800 py-10 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white font-serif font-black text-xl shadow-md">
-              R
-            </div>
+            <img
+              src="./rivaat-crest.svg"
+              alt="Rivaat Crest Logo"
+              className="w-11 h-11 object-contain drop-shadow-md flex-shrink-0"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-white font-bold font-serif text-lg tracking-tight">Rivaat</span>

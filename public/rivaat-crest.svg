@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <!-- Deep Obsidian to Royal Rivaat Maroon Backdrop -->
+    <radialGradient id="bgGrad" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#681329" />
+      <stop offset="55%" stop-color="#2A0912" />
+      <stop offset="100%" stop-color="#120F0D" />
+    </radialGradient>
+
+    <!-- Brushed Antique Zari Gold -->
+    <linearGradient id="goldGrad" gradientUnits="userSpaceOnUse" x1="16" y1="16" x2="496" y2="496">
+      <stop offset="0%" stop-color="#FEF3C7" />
+      <stop offset="30%" stop-color="#FBBF24" />
+      <stop offset="70%" stop-color="#D97706" />
+      <stop offset="100%" stop-color="#92400E" />
+    </linearGradient>
+
+    <!-- Warm Saffron-Gold Highlight -->
+    <linearGradient id="goldBright" gradientUnits="userSpaceOnUse" x1="256" y1="50" x2="256" y2="390">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+
+    <!-- Subtle Soft Drop Glow -->
+    <filter id="softGlow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Outer Rounded Crest Badge -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGrad)" stroke="url(#goldGrad)" stroke-width="6" />
+
+  <!-- Inner Zari Hairline Frame -->
+  <rect x="38" y="38" width="436" height="436" rx="90" stroke="url(#goldGrad)" stroke-width="1.75" stroke-opacity="0.38" />
+
+  <!-- Corner 4-Point Zari Sparkles -->
+  <path d="M 96 104 L 100 116 L 112 120 L 100 124 L 96 136 L 92 124 L 80 120 L 92 116 Z" fill="#FCD34D" opacity="0.85" />
+  <path d="M 416 104 L 420 116 L 432 120 L 420 124 L 416 136 L 412 124 L 400 120 L 412 116 Z" fill="#FCD34D" opacity="0.85" />
+
+  <!-- Royal Crown Finial atop Arch -->
+  <g filter="url(#softGlow)">
+    <path
+      d="M 228 90 L 234 64 L 248 76 L 256 54 L 264 76 L 278 64 L 284 90 Z"
+      fill="url(#goldBright)"
+    />
+    <rect x="226" y="92" width="60" height="5" rx="2.5" fill="url(#goldGrad)" />
+    <circle cx="256" cy="48" r="3.5" fill="#FEF3C7" />
+    <circle cx="233" cy="59" r="2.5" fill="#FDE68A" />
+    <circle cx="279" cy="59" r="2.5" fill="#FDE68A" />
+  </g>
+
+  <!-- Architectural Mughal Jharokha Arch (Symbolizing Boutique + Home Doorstep) -->
+  <path
+    d="M 134 402
+       L 134 226
+       C 134 172, 166 144, 198 130
+       C 224 119, 242 112, 256 100
+       C 270 112, 288 119, 314 130
+       C 346 144, 378 172, 378 226
+       L 378 402"
+    stroke="url(#goldGrad)"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Inner Arch Accent Line -->
+  <path
+    d="M 148 394
+       L 148 228
+       C 148 182, 176 156, 205 144
+       C 226 135, 243 128, 256 118
+       C 269 128, 286 135, 307 144
+       C 336 156, 364 182, 364 228
+       L 364 394"
+    stroke="#FBBF24"
+    stroke-width="1.5"
+    stroke-opacity="0.35"
+    stroke-linecap="round"
+  />
+
+  <!-- Minimalist Couture Garment Hanger inside Arch Peak -->
+  <g transform="translate(0, 12)" stroke="url(#goldBright)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Hook -->
+    <path d="M 256 144 C 256 135, 267 134, 267 142 C 267 148, 256 150, 256 157" stroke-width="4.5" />
+    <!-- Hanger Shoulders -->
+    <path d="M 256 157 L 194 184 C 190 186, 191 190, 196 190 L 316 190 C 321 190, 322 186, 318 184 Z" stroke-width="4" fill="#F59E0B" fill-opacity="0.12" />
+  </g>
+
+  <!-- Bespoke Editorial Serif 'R' Monogram -->
+  <g filter="url(#softGlow)">
+    <path
+      d="M 192 214
+         L 266 214
+         C 302 214, 324 233, 324 261
+         C 324 284, 309 301, 284 307
+         L 325 362
+         C 329 367, 333 369, 340 370
+         L 340 376
+         L 297 376
+         L 254 313
+         L 228 313
+         L 228 364
+         L 242 370
+         L 242 376
+         L 184 376
+         L 184 370
+         L 198 364
+         L 198 226
+         L 184 220
+         L 184 214 Z
+         M 228 232
+         L 228 296
+         L 261 296
+         C 282 296, 293 284, 293 264
+         C 293 243, 282 232, 261 232 Z"
+      fill="url(#goldBright)"
+      fill-rule="evenodd"
+    />
+  </g>
+
+  <!-- Doorstep Threshold Line & Center Zari Diamond -->
+  <line x1="112" y1="402" x2="238" y2="402" stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round" />
+  <line x1="274" y1="402" x2="400" y2="402" stroke="url(#goldGrad)" stroke-width="4.5" stroke-linecap="round" />
+  <path d="M 256 392 L 264 402 L 256 412 L 248 402 Z" fill="#FDE68A" />
+</svg>
