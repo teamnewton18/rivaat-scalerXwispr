@@ -12,8 +12,8 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
   onClose,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md p-3 sm:p-6 flex items-center justify-center animate-fade-in">
-      <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md p-2 sm:p-6 flex items-end sm:items-center justify-center animate-fade-in">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#161311] text-stone-900 dark:text-stone-100 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-stone-200 dark:border-stone-800">
         
         {/* Header */}
         <div className="p-4 sm:p-5 bg-gradient-to-r from-orange-600 to-amber-600 text-white flex items-center justify-between">

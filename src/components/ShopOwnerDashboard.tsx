@@ -41,6 +41,8 @@ interface ShopOwnerDashboardProps {
   onAddGarment: (newGarment: Garment) => void;
   activeOrders: TrialOrder[];
   latestSettlementEvent?: LiveSettlementEvent | null;
+  activeTab?: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits';
+  onTabChange?: (tab: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits') => void;
 }
 
 export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
@@ -49,9 +51,16 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   onAddGarment,
   activeOrders,
   latestSettlementEvent,
+  activeTab: controlledTab,
+  onTabChange,
 }) => {
   // Tabs: 'sales_tracker' (PRIMARY: Kitna Samaan Bika & Sales Aayi) | 'orders' | 'inventory' | 'upload' | 'benefits'
-  const [activeTab, setActiveTab] = useState<'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits'>('sales_tracker');
+  const [internalTab, setInternalTab] = useState<'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits'>('sales_tracker');
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (tab: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits') => {
+    setInternalTab(tab);
+    onTabChange?.(tab);
+  };
   
   // Sorting & Filtering for "Kaun Sa Samaan Bika"
   const [sortBy, setSortBy] = useState<'revenue' | 'units' | 'price' | 'rating'>('revenue');
@@ -202,7 +211,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-20 animate-fade-in font-sans">
+    <div className="space-y-5 sm:space-y-6 pb-24 md:pb-12 animate-fade-in font-sans">
       
       {/* ======================================================== */}
       {/* 1. TOP BOUTIQUE CONTROL BAR WITH AUTHENTIC SHOP LOGO     */}
@@ -349,9 +358,9 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       </div>
 
       {/* ======================================================== */}
-      {/* 4. UNIFIED 4-METRIC KPI GRID (DARK THEME SUPPORTED)      */}
+      {/* 4. UNIFIED 4-METRIC KPI GRID (DARK THEME & MOBILE)       */}
       {/* ======================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         
         {/* Metric 1: Total Pieces Sold */}
         <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
@@ -438,20 +447,20 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       {/* ======================================================== */}
       {/* 5. UNIFIED STORE NAVIGATION TABS (MATCHING CUSTOMER)     */}
       {/* ======================================================== */}
-      <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-2.5">
-        <div className="flex items-center gap-1.5 text-xs font-bold flex-wrap">
+      <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-2.5 gap-3">
+        <div className="flex items-center gap-1.5 text-xs font-bold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
           
           {/* PRIMARY TAB: Samaan Bika & Sales Tracker */}
           <button
             onClick={() => setActiveTab('sales_tracker')}
-            className={`px-4 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 sm:px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'sales_tracker'
                 ? 'bg-amber-600 text-white shadow-sm'
                 : 'text-stone-700 dark:text-amber-200 hover:text-stone-950 dark:hover:text-white bg-amber-50/80 dark:bg-stone-900 border border-amber-300 dark:border-stone-700'
             }`}
           >
             <TrendingUp size={14} className={activeTab === 'sales_tracker' ? 'text-white' : 'text-amber-700 dark:text-amber-400'} />
-            <span>👑 Samaan Bika & Sales Tracker</span>
+            <span>👑 Samaan Bika &amp; Sales</span>
             <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-amber-400 text-stone-950 font-black">
               Primary
             </span>
@@ -460,61 +469,61 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           {/* TAB 2: Live Doorstep Trial Orders Queue */}
           <button
             onClick={() => setActiveTab('orders')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'orders'
                 ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
                 : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
             }`}
           >
             <Package size={14} />
-            <span>Trial Orders Queue ({activeOrders.length})</span>
+            <span>Trial Orders ({activeOrders.length})</span>
           </button>
 
           {/* TAB 3: Dukaan Catalog & Stock */}
           <button
             onClick={() => setActiveTab('inventory')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'inventory'
                 ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
                 : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
             }`}
           >
             <Store size={14} />
-            <span>Dukaan Catalog ({shopGarments.length} Outfits)</span>
+            <span>Catalog ({shopGarments.length})</span>
           </button>
 
           {/* TAB 4: Upload Clothes & Live Sync */}
           <button
             onClick={() => setActiveTab('upload')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'upload'
                 ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
                 : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
             }`}
           >
             <PlusCircle size={14} />
-            <span>Upload Garments & Live Sync</span>
+            <span>Upload &amp; Live Sync</span>
           </button>
 
           {/* TAB 5: Growth & Insights */}
           <button
             onClick={() => setActiveTab('benefits')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'benefits'
                 ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
                 : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
             }`}
           >
             <BarChart3 size={14} />
-            <span>Merchant Growth Insights</span>
+            <span>Growth Insights</span>
           </button>
 
         </div>
 
-        {/* Quick Add Button */}
+        {/* Quick Add Button (Desktop) */}
         <button
           onClick={() => setActiveTab('upload')}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-900 dark:bg-amber-600 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition active:scale-95"
+          className="hidden md:flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-900 dark:bg-amber-600 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition active:scale-95 whitespace-nowrap flex-shrink-0"
         >
           <Camera size={14} className="text-amber-400 dark:text-stone-950" />
           <span>Upload New Piece</span>
@@ -544,23 +553,23 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             </div>
 
             {/* Search & Sort Controls */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="relative w-48 sm:w-60">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
+              <div className="relative w-full sm:w-60">
                 <Search size={13} className="text-stone-400 absolute left-3 top-2.5" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter by fabric or title..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  className="w-full pl-8 pr-3 py-2 sm:py-1.5 text-sm sm:text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:ring-1 focus:ring-amber-500"
                 />
               </div>
 
-              <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-900 p-1 rounded-xl border border-stone-200 dark:border-stone-800 text-xs">
-                <span className="text-stone-500 dark:text-stone-400 text-[11px] px-1.5 font-bold">Sort:</span>
+              <div className="flex items-center gap-1 bg-stone-100 dark:bg-stone-900 p-1 rounded-xl border border-stone-200 dark:border-stone-800 text-xs overflow-x-auto no-scrollbar">
+                <span className="text-stone-500 dark:text-stone-400 text-[11px] px-1.5 font-bold whitespace-nowrap">Sort:</span>
                 <button
                   onClick={() => setSortBy('revenue')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition text-[11px] ${
+                  className={`px-2.5 py-1 rounded-lg font-bold transition text-[11px] whitespace-nowrap ${
                     sortBy === 'revenue' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-amber-300 shadow-xs' : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
@@ -568,7 +577,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 </button>
                 <button
                   onClick={() => setSortBy('units')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition text-[11px] ${
+                  className={`px-2.5 py-1 rounded-lg font-bold transition text-[11px] whitespace-nowrap ${
                     sortBy === 'units' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-amber-300 shadow-xs' : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
@@ -576,7 +585,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 </button>
                 <button
                   onClick={() => setSortBy('price')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition text-[11px] ${
+                  className={`px-2.5 py-1 rounded-lg font-bold transition text-[11px] whitespace-nowrap ${
                     sortBy === 'price' ? 'bg-white dark:bg-stone-800 text-stone-900 dark:text-amber-300 shadow-xs' : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-white'
                   }`}
                 >
@@ -589,7 +598,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           {/* ITEM-BY-ITEM DETAILED SALES CARDS */}
           <div className="space-y-4">
             {sortedShopGarments.map((garment, idx) => {
-              const netPayout = Math.round((garment.totalSalesGenerated || 0) * 0.92);
+              const netPayout = Math.round((garment.totalSalesGenerated || 0) * 0.945);
               const keepRate = 82 + (idx % 3) * 4; // realistic keep rate (82%, 86%, 90%)
 
               return (
@@ -648,45 +657,45 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                   </div>
 
                   {/* Right: EXPLICIT METRICS - BIKA HUA SAMAAN & SALES AAYI */}
-                  <div className="flex items-center gap-4 flex-wrap sm:flex-nowrap justify-between md:justify-end border-t md:border-t-0 pt-4 md:pt-0 border-stone-100 dark:border-stone-800">
+                  <div className="grid grid-cols-3 sm:flex items-center gap-2 sm:gap-4 border-t md:border-t-0 pt-4 md:pt-0 border-stone-100 dark:border-stone-800">
                     
                     {/* Stat A: Kitna Samaan Bika */}
-                    <div className="bg-amber-50/80 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 p-3.5 rounded-2xl min-w-[130px] text-center">
-                      <span className="text-[10px] uppercase font-bold text-amber-900 dark:text-amber-300 block tracking-wider">
-                        Kitna Samaan Bika
+                    <div className="bg-amber-50/80 dark:bg-amber-950/40 border border-amber-300/80 dark:border-amber-800/60 p-2.5 sm:p-3.5 rounded-2xl sm:min-w-[130px] text-center">
+                      <span className="text-[9px] sm:text-[10px] uppercase font-bold text-amber-900 dark:text-amber-300 block tracking-wider">
+                        Samaan Bika
                       </span>
-                      <div className="text-xl font-black font-serif text-amber-950 dark:text-amber-200 mt-0.5 flex items-center justify-center gap-1">
-                        <Flame size={16} className="text-amber-600 fill-amber-500" />
-                        <span>{garment.unitsSold || 0} Pieces</span>
+                      <div className="text-sm sm:text-xl font-black font-serif text-amber-950 dark:text-amber-200 mt-0.5 flex items-center justify-center gap-1">
+                        <Flame size={14} className="text-amber-600 fill-amber-500 hidden sm:inline" />
+                        <span>{garment.unitsSold || 0} Pcs</span>
                       </div>
-                      <span className="text-[10px] text-amber-800 dark:text-amber-400 font-medium block mt-0.5">
-                        Total Units Sold
+                      <span className="text-[9px] sm:text-[10px] text-amber-800 dark:text-amber-400 font-medium block mt-0.5">
+                        Units Sold
                       </span>
                     </div>
 
                     {/* Stat B: Is Product Ki Sales */}
-                    <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-300/80 dark:border-emerald-800/60 p-3.5 rounded-2xl min-w-[150px] text-center">
-                      <span className="text-[10px] uppercase font-bold text-emerald-900 dark:text-emerald-300 block tracking-wider">
-                        Kul Sales Aayi
+                    <div className="bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-300/80 dark:border-emerald-800/60 p-2.5 sm:p-3.5 rounded-2xl sm:min-w-[140px] text-center">
+                      <span className="text-[9px] sm:text-[10px] uppercase font-bold text-emerald-900 dark:text-emerald-300 block tracking-wider">
+                        Sales Aayi
                       </span>
-                      <div className="text-xl font-black font-serif text-emerald-950 dark:text-emerald-200 mt-0.5">
+                      <div className="text-sm sm:text-xl font-black font-serif text-emerald-950 dark:text-emerald-200 mt-0.5">
                         ₹{(garment.totalSalesGenerated || 0).toLocaleString('en-IN')}
                       </div>
-                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold block mt-0.5">
+                      <span className="text-[9px] sm:text-[10px] text-emerald-700 dark:text-emerald-400 font-bold block mt-0.5">
                         Gross Revenue
                       </span>
                     </div>
 
                     {/* Stat C: Net Dukaan Payout */}
-                    <div className="bg-stone-900 dark:bg-stone-950 text-white p-3.5 rounded-2xl min-w-[140px] text-center border border-transparent dark:border-stone-800">
-                      <span className="text-[10px] uppercase font-bold text-amber-400 block tracking-wider">
-                        Net Dukaan Payout
+                    <div className="bg-stone-900 dark:bg-stone-950 text-white p-2.5 sm:p-3.5 rounded-2xl sm:min-w-[140px] text-center border border-transparent dark:border-stone-800">
+                      <span className="text-[9px] sm:text-[10px] uppercase font-bold text-amber-400 block tracking-wider">
+                        Net Payout
                       </span>
-                      <div className="text-xl font-black font-serif text-white mt-0.5">
+                      <div className="text-sm sm:text-xl font-black font-serif text-white mt-0.5">
                         ₹{netPayout.toLocaleString('en-IN')}
                       </div>
-                      <span className="text-[10px] text-stone-400 font-medium block mt-0.5">
-                        92% Direct Bank Transfer
+                      <span className="text-[9px] sm:text-[10px] text-stone-400 font-medium block mt-0.5">
+                        94.5% Direct
                       </span>
                     </div>
 
@@ -731,10 +740,10 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 </div>
                 <div className="text-right sm:text-right">
                   <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
-                    +₹3,219 Payout Credited
+                    +₹3,307 Payout Credited
                   </div>
                   <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                    Customer Paid ₹3,499 via Cash & POS
+                    Customer Paid ₹3,499 (94.5% Direct • 5.5% Cut)
                   </span>
                 </div>
               </div>
@@ -744,7 +753,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-stone-900 dark:text-stone-100">Order #RVT-88912</span>
                     <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
-                      ✓ Kept & Paid
+                      ✓ Kept &amp; Paid
                     </span>
                     <span className="text-stone-400 text-[11px]">Yesterday, 6:40 PM</span>
                   </div>
@@ -757,10 +766,10 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 </div>
                 <div className="text-right sm:text-right">
                   <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
-                    +₹1,563 Payout Credited
+                    +₹1,606 Payout Credited
                   </div>
                   <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                    Customer Paid ₹1,699 via UPI
+                    Customer Paid ₹1,699 via UPI (94.5% Direct)
                   </span>
                 </div>
               </div>

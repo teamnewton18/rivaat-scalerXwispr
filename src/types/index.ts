@@ -8,9 +8,15 @@ export interface UserProfile {
   email?: string;
   shopId?: string;
   shopName?: string;
+  shopArea?: string;
+  shopCategory?: string;
   riderId?: string;
+  vehicleNumber?: string;
+  zone?: string;
   avatar?: string;
   address?: string;
+  area?: string;
+  password?: string;
   isNewUser?: boolean;
 }
 

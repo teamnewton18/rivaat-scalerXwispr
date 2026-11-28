@@ -1,7 +1,17 @@
 import React, { useState } from 'react';
-import { Garment, Shop, TrialItem, TrialOrder, UserRole, LiveSettlementEvent, ShopSettlementSummary, UserProfile } from './types';
+import {
+  Garment,
+  Shop,
+  TrialItem,
+  TrialOrder,
+  UserRole,
+  LiveSettlementEvent,
+  ShopSettlementSummary,
+  UserProfile
+} from './types';
 import { MOCK_GARMENTS, MOCK_SHOPS, INITIAL_ACTIVE_ORDER } from './data/mockData';
 import { Navbar } from './components/Navbar';
+import { MobileBottomNav, CustomerTab, ShopTab, DeliveryStep } from './components/MobileBottomNav';
 import { CustomerDashboard } from './components/CustomerDashboard';
 import { ShopOwnerDashboard } from './components/ShopOwnerDashboard';
 import { DeliveryDashboard } from './components/DeliveryDashboard';
@@ -9,35 +19,78 @@ import { GarmentDetailsModal } from './components/GarmentDetailsModal';
 import { TrialCartDrawer } from './components/TrialCartDrawer';
 import { DoorstepTrialModal } from './components/DoorstepTrialModal';
 import { LoginPage } from './components/LoginPage';
-import { LandingPage } from './components/LandingPage';
 import { CustomCursor } from './components/CustomCursor';
 
+const SESSION_USER_KEY = 'rivaat_auth_user';
+const SESSION_GUEST_KEY = 'rivaat_is_guest';
+
 export const App: React.FC = () => {
-  // Dashboards: 'customer' | 'shopkeeper' | 'delivery'
-  const [currentDashboard, setCurrentDashboard] = useState<UserRole>('customer');
-
-  // Active Logged-in User (null by default so visitors start on the Landing Page)
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
-  const [isLoginPageOpen, setIsLoginPageOpen] = useState<boolean>(false);
-
-  const handleUserLogin = (user: UserProfile) => {
-    setCurrentUser(user);
-    setCurrentDashboard(user.role);
-    if (user.role === 'shopkeeper' && user.shopId) {
-      const found = shops.find((s) => s.id === user.shopId);
-      if (found) setCurrentShop(found);
-    }
-    setIsLoginPageOpen(false);
-  };
-
-  const handleUserLogout = () => {
-    setCurrentUser(null);
-  };
-
   // Shared Data States
   const [garments, setGarments] = useState<Garment[]>(MOCK_GARMENTS);
-  const [shops] = useState<Shop[]>(MOCK_SHOPS);
-  const [currentShop, setCurrentShop] = useState<Shop>(MOCK_SHOPS[0]);
+  const [shops, setShops] = useState<Shop[]>(MOCK_SHOPS);
+
+  // Persistent Auth & Guest Session
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
+    try {
+      const saved = localStorage.getItem(SESSION_USER_KEY);
+      return saved ? (JSON.parse(saved) as UserProfile) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [isGuest, setIsGuest] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(SESSION_GUEST_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [isLoginPageOpen, setIsLoginPageOpen] = useState<boolean>(false);
+
+  const [currentShop, setCurrentShop] = useState<Shop>(() => {
+    try {
+      const saved = localStorage.getItem(SESSION_USER_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved) as UserProfile;
+        if (parsed.role === 'shopkeeper' && parsed.shopId) {
+          const found = MOCK_SHOPS.find((s) => s.id === parsed.shopId);
+          if (found) return found;
+          return {
+            id: parsed.shopId,
+            name: parsed.shopName || 'New Partner Boutique',
+            ownerName: parsed.name,
+            phone: parsed.phone || '+91 98112 00000',
+            marketArea: parsed.shopArea || 'Chandni Chowk, Delhi',
+            distanceKm: 1.5,
+            rating: 5.0,
+            reviewCount: 1,
+            estSince: new Date().getFullYear(),
+            category: [parsed.shopCategory || 'Sarees & Ethnic Silk'],
+            bannerImage: MOCK_SHOPS[0].bannerImage,
+            avatarImage: MOCK_SHOPS[0].avatarImage,
+            address: `${parsed.shopArea || 'Chandni Chowk'}, New Delhi`,
+            totalProducts: 0,
+            salesCount: 0,
+          };
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return MOCK_SHOPS[0];
+  });
+
+  // Strict Role Routing: Guest ONLY sees 'customer', Logged-in user goes directly to their role page
+  const currentDashboard: UserRole = currentUser ? currentUser.role : 'customer';
+
+  // Synchronized Sub-Navigation State (Shared with MobileBottomNav)
+  const [customerTab, setCustomerTab] = useState<CustomerTab>('shop');
+  const [shopTab, setShopTab] = useState<ShopTab>('sales_tracker');
+  const [deliveryStep, setDeliveryStep] = useState<DeliveryStep>(
+    INITIAL_ACTIVE_ORDER.riderPickupConfirmed ? 'doorstep_decision' : 'pickup'
+  );
 
   // Theme State: 'light' | 'dark'
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -59,23 +112,83 @@ export const App: React.FC = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
+  // Auth Actions
+  const handleUserLogin = (user: UserProfile) => {
+    setCurrentUser(user);
+    setIsGuest(false);
+    localStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+    localStorage.removeItem(SESSION_GUEST_KEY);
+
+    if (user.role === 'shopkeeper') {
+      const existing = shops.find((s) => s.id === user.shopId);
+      if (existing) {
+        setCurrentShop(existing);
+      } else {
+        const newShop: Shop = {
+          id: user.shopId || `shop-${Date.now()}`,
+          name: user.shopName || 'Partner Clothing Store',
+          ownerName: user.name,
+          phone: user.phone || '+91 98112 00000',
+          marketArea: user.shopArea || 'Chandni Chowk, Delhi',
+          distanceKm: 1.5,
+          rating: 5.0,
+          reviewCount: 1,
+          estSince: new Date().getFullYear(),
+          category: [user.shopCategory || 'Sarees & Ethnic Silk'],
+          bannerImage: MOCK_SHOPS[0].bannerImage,
+          avatarImage: MOCK_SHOPS[0].avatarImage,
+          address: `${user.shopArea || 'Chandni Chowk'}, New Delhi`,
+          totalProducts: 0,
+          salesCount: 0,
+        };
+        setShops((prev) => [newShop, ...prev]);
+        setCurrentShop(newShop);
+      }
+      setShopTab('sales_tracker');
+    } else if (user.role === 'customer') {
+      if (user.area) setSelectedArea(user.area);
+      setCustomerTab('shop');
+    } else if (user.role === 'delivery') {
+      setDeliveryStep('pickup');
+    }
+
+    setIsLoginPageOpen(false);
+  };
+
+  const handleSkipAsGuest = () => {
+    setCurrentUser(null);
+    setIsGuest(true);
+    setCustomerTab('shop');
+    localStorage.removeItem(SESSION_USER_KEY);
+    localStorage.setItem(SESSION_GUEST_KEY, 'true');
+    setIsLoginPageOpen(false);
+  };
+
+  const handleUserLogout = () => {
+    setCurrentUser(null);
+    setIsGuest(false);
+    localStorage.removeItem(SESSION_USER_KEY);
+    localStorage.removeItem(SESSION_GUEST_KEY);
+    setIsLoginPageOpen(false);
+  };
+
   // Customer Cart & Orders
   const [trialItems, setTrialItems] = useState<TrialItem[]>([
     {
       ...MOCK_GARMENTS[0],
       selectedSize: 'Free Size',
-      selectedColor: '#800020'
+      selectedColor: '#800020',
     },
     {
       ...MOCK_GARMENTS[1],
       selectedSize: 'M',
-      selectedColor: '#047857'
+      selectedColor: '#047857',
     },
     {
       ...MOCK_GARMENTS[2],
       selectedSize: '40',
-      selectedColor: '#D97706'
-    }
+      selectedColor: '#D97706',
+    },
   ]);
 
   const [activeOrder, setActiveOrder] = useState<TrialOrder | null>(INITIAL_ACTIVE_ORDER);
@@ -105,8 +218,8 @@ export const App: React.FC = () => {
         returnedItems: [{ ...MOCK_GARMENTS[3], selectedSize: '40', selectedColor: '#FFFFFF' }],
         shopBillAmount: 2199,
         payoutAmount: 2078, // 94.5% payout (5.5% Rivaat commission)
-      }
-    ]
+      },
+    ],
   });
 
   // Real-time Sub-0.1ms Sync State
@@ -142,7 +255,7 @@ export const App: React.FC = () => {
   const [selectedGarmentForDetails, setSelectedGarmentForDetails] = useState<Garment | null>(null);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isTrialRoomOpen, setIsTrialRoomOpen] = useState<boolean>(false);
-  const [selectedArea, setSelectedArea] = useState<string>('All Areas');
+  const [selectedArea, setSelectedArea] = useState<string>('Lajpat Nagar');
 
   // Actions
   const handleAddToTrial = (garment: Garment, size?: string, color?: string) => {
@@ -168,9 +281,12 @@ export const App: React.FC = () => {
   const handleBookTrial = (orderData: Partial<TrialOrder>) => {
     const newOrder: TrialOrder = {
       id: `RVT-${Math.floor(10000 + Math.random() * 90000)}`,
-      customerName: orderData.customerName || 'Aarav Sharma',
-      customerPhone: orderData.customerPhone || '+91 98201 55432',
-      deliveryAddress: orderData.deliveryAddress || 'Flat 402, Sunshine Heights, Lajpat Nagar, New Delhi',
+      customerName: orderData.customerName || currentUser?.name || 'Aarav Sharma',
+      customerPhone: orderData.customerPhone || currentUser?.phone || '+91 98201 55432',
+      deliveryAddress:
+        orderData.deliveryAddress ||
+        currentUser?.address ||
+        'Flat 402, Sunshine Heights, Lajpat Nagar, New Delhi',
       slot: orderData.slot || 'Same-Day Delivery (Within 8-10 km • Today)',
       createdAt: 'Just now',
       totalItemsCount: trialItems.length,
@@ -236,7 +352,9 @@ export const App: React.FC = () => {
           keptItems: kept.filter((it) => it.shopId === 'shop-1'),
           returnedItems: returned.filter((it) => it.shopId === 'shop-1'),
           shopBillAmount: kept.filter((it) => it.shopId === 'shop-1').reduce((a, b) => a + b.price, 0),
-          payoutAmount: kept.filter((it) => it.shopId === 'shop-1').reduce((a, b) => a + b.price, 0) * 0.92,
+          payoutAmount: Math.round(
+            kept.filter((it) => it.shopId === 'shop-1').reduce((a, b) => a + b.price, 0) * 0.945
+          ),
         },
         {
           shopId: 'shop-2',
@@ -245,8 +363,10 @@ export const App: React.FC = () => {
           keptItems: kept.filter((it) => it.shopId === 'shop-2'),
           returnedItems: returned.filter((it) => it.shopId === 'shop-2'),
           shopBillAmount: kept.filter((it) => it.shopId === 'shop-2').reduce((a, b) => a + b.price, 0),
-          payoutAmount: kept.filter((it) => it.shopId === 'shop-2').reduce((a, b) => a + b.price, 0) * 0.92,
-        }
+          payoutAmount: Math.round(
+            kept.filter((it) => it.shopId === 'shop-2').reduce((a, b) => a + b.price, 0) * 0.945
+          ),
+        },
       ],
     };
 
@@ -272,45 +392,21 @@ export const App: React.FC = () => {
         });
         channel.close();
       }
-    } catch {}
+    } catch {
+      // ignore
+    }
   };
 
-  // If visitor is not logged in, show the comprehensive Rivaat Clothing Storefront directly
-  if (!currentUser) {
+  // FIRST PAGE GATEWAY: If neither logged-in nor guest skip selected, show Login / Sign Up + Skip screen
+  if (!currentUser && !isGuest) {
     return (
-      <div className="min-h-screen bg-[#FBF9F5] dark:bg-[#0D0B0A] text-stone-900 dark:text-stone-100 flex flex-col justify-between selection:bg-amber-600 selection:text-white transition-colors duration-200">
+      <div className="min-h-screen bg-[#FBF9F5] dark:bg-[#0D0B0A] text-stone-900 dark:text-stone-100 selection:bg-amber-600 selection:text-white transition-colors duration-200">
         <CustomCursor />
-        <LandingPage
+        <LoginPage
           onLogin={handleUserLogin}
-          garments={garments}
-          shops={shops}
-          trialItems={trialItems}
-          onAddToTrial={handleAddToTrial}
-          onOpenDetailsModal={(garment) => setSelectedGarmentForDetails(garment)}
-          onOpenTrialCart={() => setIsCartOpen(true)}
-          selectedArea={selectedArea}
-          setSelectedArea={setSelectedArea}
+          onSkip={handleSkipAsGuest}
           theme={theme}
           onToggleTheme={toggleTheme}
-        />
-
-        {/* Garment Details & High-Res Inspection Modal */}
-        {selectedGarmentForDetails && (
-          <GarmentDetailsModal
-            garment={selectedGarmentForDetails}
-            onClose={() => setSelectedGarmentForDetails(null)}
-            onAddToTrial={handleAddToTrial}
-            isInTrial={trialItems.some((item) => item.id === selectedGarmentForDetails.id)}
-          />
-        )}
-
-        {/* Trial Cart Drawer */}
-        <TrialCartDrawer
-          isOpen={isCartOpen}
-          onClose={() => setIsCartOpen(false)}
-          items={trialItems}
-          onRemoveItem={handleRemoveFromTrial}
-          onBookTrial={handleBookTrial}
         />
       </div>
     );
@@ -319,7 +415,7 @@ export const App: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#FBF9F5] dark:bg-[#0D0B0A] text-stone-900 dark:text-stone-100 flex flex-col justify-between selection:bg-amber-600 selection:text-white transition-colors duration-200">
       <CustomCursor />
-      
+
       {/* Top Header Navbar */}
       <Navbar
         currentDashboard={currentDashboard}
@@ -328,14 +424,16 @@ export const App: React.FC = () => {
         selectedArea={selectedArea}
         onOpenLiveTrialModal={() => setIsTrialRoomOpen(true)}
         currentUser={currentUser}
+        isGuest={isGuest}
         currentShop={currentShop}
         onLogout={handleUserLogout}
+        onOpenLoginPage={() => setIsLoginPageOpen(true)}
         theme={theme}
         onToggleTheme={toggleTheme}
       />
 
       {/* Main Body */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 flex-1 w-full">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 flex-1 w-full">
         {currentDashboard === 'customer' ? (
           <CustomerDashboard
             garments={garments}
@@ -350,6 +448,10 @@ export const App: React.FC = () => {
             setSelectedArea={setSelectedArea}
             latestSyncNotification={latestSyncNotification}
             latestSettlementEvent={latestSettlementEvent}
+            activeTab={customerTab}
+            onTabChange={setCustomerTab}
+            isGuest={isGuest}
+            onOpenLoginPage={() => setIsLoginPageOpen(true)}
           />
         ) : currentDashboard === 'shopkeeper' ? (
           <ShopOwnerDashboard
@@ -358,12 +460,17 @@ export const App: React.FC = () => {
             onAddGarment={handleAddGarmentByShop}
             activeOrders={activeOrder ? [activeOrder] : []}
             latestSettlementEvent={latestSettlementEvent}
+            activeTab={shopTab}
+            onTabChange={setShopTab}
           />
         ) : (
-          /* Delivery Boy Dashboard */
+          /* Delivery Partner Dashboard */
           <DeliveryDashboard
             order={activeOrder || INITIAL_ACTIVE_ORDER}
             onUpdateOrderDecision={handleSettledOrder}
+            currentUser={currentUser}
+            deliveryStep={deliveryStep}
+            onStepChange={setDeliveryStep}
           />
         )}
       </main>
@@ -385,6 +492,12 @@ export const App: React.FC = () => {
         items={trialItems}
         onRemoveItem={handleRemoveFromTrial}
         onBookTrial={handleBookTrial}
+        currentUser={currentUser}
+        isGuest={isGuest}
+        onOpenLogin={() => {
+          setIsCartOpen(false);
+          setIsLoginPageOpen(true);
+        }}
       />
 
       {/* Doorstep Trial & Settlement Simulator Modal */}
@@ -396,20 +509,24 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Role-Based Authentication & Login Modal (if opened while logged in) */}
+      {/* Auth Modal (triggered by Guests wanting to Sign In / Switch Portal) */}
       {isLoginPageOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-900/70 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="w-full max-w-xl animate-fade-in">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-stone-950/75 backdrop-blur-md flex items-start sm:items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-lg animate-fade-in my-4">
             <LoginPage
+              isModal
               onLogin={handleUserLogin}
+              onSkip={handleSkipAsGuest}
               onClose={() => setIsLoginPageOpen(false)}
+              theme={theme}
+              onToggleTheme={toggleTheme}
             />
           </div>
         </div>
       )}
 
-      {/* Footer */}
-      <footer className="bg-stone-900 text-stone-400 border-t border-stone-800 py-10 mt-12">
+      {/* Footer (Hidden on small mobile screens to keep clean room for Bottom Nav Bar) */}
+      <footer className="hidden md:block bg-stone-900 text-stone-400 border-t border-stone-800 py-10 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 flex items-center justify-center text-white font-serif font-black text-xl shadow-md">
@@ -422,28 +539,65 @@ export const App: React.FC = () => {
                   रिवात
                 </span>
               </div>
-              <p className="text-xs text-stone-500">Reviving Local Clothing Shops Through Doorstep Trials & Express Delivery</p>
+              <p className="text-xs text-stone-500">
+                Reviving Local Clothing Shops Through Doorstep Trials &amp; Express Delivery
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-4 text-xs">
-            <span className="text-stone-400">
-              Logged in as <strong className="text-white">{currentUser.name}</strong> ({currentDashboard === 'customer' ? 'Customer' : currentDashboard === 'shopkeeper' ? 'Shop Owner' : 'Delivery Saathi'})
-            </span>
-            <button
-              onClick={handleUserLogout}
-              className="text-orange-400 hover:text-orange-300 font-bold underline underline-offset-4"
-            >
-              Log Out to Landing Page
-            </button>
+            {currentUser ? (
+              <>
+                <span className="text-stone-400">
+                  Logged in as <strong className="text-white">{currentUser.name}</strong> (
+                  {currentDashboard === 'customer'
+                    ? 'Customer'
+                    : currentDashboard === 'shopkeeper'
+                    ? 'Shopkeeper'
+                    : 'Delivery Partner'}
+                  )
+                </span>
+                <button
+                  onClick={handleUserLogout}
+                  className="text-orange-400 hover:text-orange-300 font-bold underline underline-offset-4"
+                >
+                  Log Out / Switch Account
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="text-stone-400">Browsing as Guest (Customer View)</span>
+                <button
+                  onClick={() => setIsLoginPageOpen(true)}
+                  className="text-orange-400 hover:text-orange-300 font-bold underline underline-offset-4"
+                >
+                  Log In or Sign Up
+                </button>
+              </>
+            )}
           </div>
 
           <div className="text-xs text-stone-500 text-center md:text-right">
-            © {new Date().getFullYear()} Rivaat Technologies. Empowering India's Local Fabric Retailers.
+            © {new Date().getFullYear()} Rivaat Technologies. Empowering India's Local Clothing Retailers.
           </div>
         </div>
       </footer>
 
+      {/* Mobile Bottom Navigation Bar */}
+      <MobileBottomNav
+        currentDashboard={currentDashboard}
+        currentUser={currentUser}
+        trialItemsCount={trialItems.length}
+        customerTab={customerTab}
+        setCustomerTab={setCustomerTab}
+        shopTab={shopTab}
+        setShopTab={setShopTab}
+        deliveryStep={deliveryStep}
+        setDeliveryStep={setDeliveryStep}
+        onOpenTrialCart={() => setIsCartOpen(true)}
+        onOpenLoginPage={() => setIsLoginPageOpen(true)}
+        onLogout={handleUserLogout}
+      />
     </div>
   );
 };

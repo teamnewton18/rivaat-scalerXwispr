@@ -1,63 +1,67 @@
-# Rivaat (रिवात) — Aapki Local Dukaan, Ghar Par
+# Rivaat (रिवात) — Aapki Local Dukaan, Ab Ghar Par
 
-> **Hyperlocal Clothing Commerce with Doorstep Trial Room (Try First, Pay Later) & 3D/AR Visualization**
-
----
-
-## 🌟 The Core Vision
-
-Post-COVID, traditional footfall in local clothing shops dropped drastically due to global e-commerce. However, buying ethnic and high-quality clothes online presents major problems:
-1. **High Return Rates (30-40%)** for global players due to incorrect fit and fabric mismatch.
-2. **Loss of Touch & Feel**: Customers (especially parents and elders) want to touch fabrics and verify quality in person.
-3. **No Family Consensus**: Buying bridal, ethnic, or festive clothes requires family approval before spending money.
-
-**Rivaat solves this with a revolutionary "Try at Home" model:**
-- **Zero Upfront Payment**: Customers order up to 10 garments from nearby neighborhood shops for ₹0 advance.
-- **Rivaat Staff Doorstep Delivery**: In 45-60 mins, a Rivaat delivery partner picks up the garments from local stores and brings them to the customer’s house.
-- **Doorstep Trial Room**: The customer tries the clothes comfortably in front of their mirror with family.
-- **Split Settlement**: Suppose the customer ordered 10 clothes and liked 5 — they keep those 5, pay only for those 5 on the spot (UPI/Cash), and hand the other 5 back to the Rivaat staff.
-- **Instant Return & Payout**: The staff returns the 5 unkept items back to the shopkeeper within an hour and remits the payment.
-- **Fair Commission**: Rivaat takes a small monthly cut (e.g. 8-10%) on realized sales, while the local retailer keeps 90-92% (compared to 30%+ commissions on traditional e-commerce).
+> **Hyperlocal "Try-at-Home" Clothing Commerce Platform • ₹0 Advance Doorstep Trials • 3 Role Portals (Customer, Shopkeeper, Delivery Partner)**
 
 ---
 
-## 🖥️ Two Interactive Dashboards
+## 🌟 Overview
 
-The app includes **2 dedicated dashboards** with an instant toggle at the top (login page deferred as requested):
+**Rivaat** connects traditional, generational local clothing stores (Chandni Chowk, Lajpat Nagar, South Extension, Karol Bagh) directly to neighborhood households for **₹0 upfront doorstep home trials**.
 
-### 1. 🛍️ Customer Dashboard
-- **Hyperlocal Shop Discovery**: Explore verified local stores (Meena Vastra, Royal Heritage Menswear, Kashish Boutique, etc.) filtered by neighborhood (Chandni Chowk, Lajpat Nagar, Karol Bagh).
-- **Interactive 3D Garment Inspection**: Real-time 360-degree Three.js 3D garment rotation, zoom, and showroom/daylight/warm lighting presets.
-- **Live AR Mirror Try-On**: Uses your device camera/webcam to overlay the garment with customizable size, alignment, and WhatsApp family sharing snapshot.
-- **Room Placement AR**: Preview how clothes look hanging in a warm home room environment.
-- **Home Trial Bag**: Select up to 10 clothes with ₹0 advance.
-- **Interactive Doorstep Trial Simulator**: Simulate the moment the Rivaat rider arrives at the door, mark clothes as "Keep" or "Return", calculate dynamic doorstep billing, and pay via UPI QR or Cash.
-
-### 2. 🏪 Shop Owner Dashboard ("Rivaat Dukandar")
-- **Performance & Payout Analytics**: Track monthly doorstep trials dispatched, home conversion rates (65%+), net sales, and Rivaat platform fee (8%).
-- **Upload Clothes & AI 3D Mesh Generator**: Shopkeepers snap/upload photos from their store racks; the engine simulates 3D mesh and AR reconstruction, making items immediately live.
-- **Live Trial Orders Queue**: View incoming trial requests from nearby customers, verify rider assignment, and pack orders.
-- **Inventory & Catalog Management**: Live list of digitized products with real-time stock and price controls.
+- **Zero Upfront Blocked Cash**: Customers pick up to **10 garments** for a home trial with **₹0 advance**.
+- **Same-Day Delivery SLA**: `≤10 km` delivers **Same-Day**; `>10 km` triggers **2-Day inter-zone delivery**.
+- **Fair Merchant Economics**: Only **5.5% Rivaat commission** — local clothing stores keep **94.5% direct payout**.
+- **3-Way Spot POS Billing**: Delivery Saathi riders generate an itemized multi-shop digital receipt at the customer's doorstep after the trial, syncing live with Customer, Rider, and Shopkeeper dashboards.
 
 ---
 
-## 🚀 How to Run
+## 👥 Role Portals & Auth Flow
 
-Project location:
+1. **First Page Gateway (Login / Sign Up / Skip)**:
+   - Visitors land on the **Welcome to Rivaat** Auth Gateway with full **Login** and **Sign Up** flows across all 3 roles + 1-Click Demo logins.
+   - **Skip Option**: Clicking *"Skip for now — Browse Customer Storefront"* unlocks **Customer Page (Guest view)** only.
+2. **Customer Page**:
+   - Browse local outfits, inspect fabric weave details, check Product Sales & Revenue Leaderboard (`Units Bika` & `Total Sales Aayi`), manage ₹0 Trial Bag (up to 10 clothes), and view instant digital bills.
+3. **Shopkeeper Portal**:
+   - Live item-by-item **Samaan Bika & Sales Tracker**, net **94.5% direct merchant payout** calculations, active home trial queue, and instant `<0.1ms` catalog garment upload.
+4. **Delivery Partner Portal ("Rivaat Saathi")**:
+   - Multi-shop pickup itinerary checklist, doorstep Keep vs. Return toggling, spot cash/POS payment collection, thermal receipt preview, and segregated multi-shop return routing.
+
+---
+
+## 🐳 Run with Docker (One Command — Port 3000)
+
+No `.env` file or secret API keys are required to run Rivaat:
+
 ```bash
-cd /Users/vivekdalmia/Desktop/Rivaat
+docker compose up --build
+```
+
+Then open **`http://localhost:3000`** in your browser.
+
+*(Optional environment placeholders are documented in `.env.example`.)*
+
+---
+
+## 💻 Local Development
+
+```bash
+npm install
 npm run dev
 ```
 
-Server URL:
-- **Local:** `http://localhost:5173`
-- **Network:** `http://10.100.68.152:5173`
+Or build and serve the production bundle on port `3000`:
+
+```bash
+npm run build
+npm start
+```
 
 ---
 
 ## 🛠️ Tech Stack
-- **Framework:** React 19 + TypeScript + Vite
-- **Styling:** Tailwind CSS + Custom Indian Luxury Palette
-- **3D Graphics:** Three.js (WebGL rendering, 360-degree orbit, dynamic lighting)
-- **Icons:** Lucide React
-- **Celebration:** Canvas Confetti
+
+- **Frontend**: React 19, TypeScript, Vite 6
+- **Styling**: Tailwind CSS (Light & Dark luxury themes, mobile-first layout + bottom navigation bar)
+- **Icons & FX**: Lucide React, Canvas Confetti
+- **Container**: Multi-stage Node 20 Alpine Docker image serving production build on port `3000`

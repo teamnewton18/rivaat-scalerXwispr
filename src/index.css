@@ -3,8 +3,13 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-[#FBF9F5] text-stone-900 font-sans selection:bg-amber-600 selection:text-white transition-colors duration-200;
+    @apply bg-[#FBF9F5] text-stone-900 font-sans selection:bg-amber-600 selection:text-white transition-colors duration-200 overflow-x-hidden;
     -webkit-font-smoothing: antialiased;
   }
 
@@ -70,4 +75,20 @@ html.dark ::-webkit-scrollbar-thumb {
 
 html.dark ::-webkit-scrollbar-thumb:hover {
   background: #D4AF37;
+}
+
+/* Mobile-friendly scrollbar hiding utility */
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Safe area bottom padding for notched mobile devices */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

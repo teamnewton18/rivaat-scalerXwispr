@@ -53,8 +53,8 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#161311] rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[92vh] border border-stone-200 dark:border-stone-800 transition-colors">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/75 backdrop-blur-md animate-fade-in">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-[#161311] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[92vh] border border-stone-200 dark:border-stone-800 transition-colors">
         
         {/* Close Button */}
         <button

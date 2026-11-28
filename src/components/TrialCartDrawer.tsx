@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { TrialItem, TrialOrder } from '../types';
-import { X, Trash2, Sparkles, MapPin, Clock, ArrowRight, ShieldCheck, HeartHandshake, Receipt, CreditCard, Banknote, Store } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { TrialItem, TrialOrder, UserProfile } from '../types';
+import { X, Trash2, Sparkles, MapPin, Clock, ArrowRight, ShieldCheck, HeartHandshake, Receipt, CreditCard, Banknote, Store, LogIn } from 'lucide-react';
 
 interface TrialCartDrawerProps {
   isOpen: boolean;
@@ -8,6 +8,9 @@ interface TrialCartDrawerProps {
   items: TrialItem[];
   onRemoveItem: (id: string) => void;
   onBookTrial: (order: Partial<TrialOrder>) => void;
+  currentUser?: UserProfile | null;
+  isGuest?: boolean;
+  onOpenLogin?: () => void;
 }
 
 export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
@@ -16,13 +19,26 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
   items,
   onRemoveItem,
   onBookTrial,
+  currentUser,
+  isGuest = false,
+  onOpenLogin,
 }) => {
-  const [address, setAddress] = useState('Flat 402, Sunshine Heights, Lajpat Nagar III, New Delhi');
-  const [phone, setPhone] = useState('+91 98201 55432');
-  const [name, setName] = useState('Aarav Sharma');
+  const [address, setAddress] = useState(
+    currentUser?.address || 'Flat 402, Sunshine Heights, Lajpat Nagar III, New Delhi'
+  );
+  const [phone, setPhone] = useState(currentUser?.phone || '+91 98201 55432');
+  const [name, setName] = useState(currentUser?.name || 'Aarav Sharma');
   const [selectedSlot, setSelectedSlot] = useState('Same-Day Delivery (Within 8-10 km • Today)');
   const [familyNote, setFamilyNote] = useState('Mom and sister will check fabric quality & drape.');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (currentUser) {
+      if (currentUser.name) setName(currentUser.name);
+      if (currentUser.phone) setPhone(currentUser.phone);
+      if (currentUser.address) setAddress(currentUser.address);
+    }
+  }, [currentUser]);
 
   if (!isOpen) return null;
 
@@ -74,7 +90,23 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
         </div>
 
         {/* Content */}
-        <div className="p-5 flex-1 overflow-y-auto space-y-5">
+        <div className="p-4 sm:p-5 flex-1 overflow-y-auto space-y-5">
+          
+          {isGuest && onOpenLogin && (
+            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-2 text-xs">
+              <span className="text-amber-900 dark:text-amber-200 font-medium">
+                Browsing as Guest — Log in to save your order history!
+              </span>
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold flex items-center gap-1 whitespace-nowrap flex-shrink-0"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Log In</span>
+              </button>
+            </div>
+          )}
           
           {/* Zero payment banner */}
           <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/30 border border-emerald-200 dark:border-emerald-800/60 text-emerald-950 dark:text-emerald-200 space-y-2 shadow-sm">
@@ -201,19 +233,19 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full text-base sm:text-xs p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
 
               {/* Name & Phone */}
-              <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div>
                   <label className="text-stone-600 dark:text-stone-400 block mb-1 font-semibold">Your Name</label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full text-base sm:text-xs p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
                 <div>
@@ -222,7 +254,7 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    className="w-full text-base sm:text-xs p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                   />
                 </div>
               </div>
@@ -237,7 +269,7 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
                   value={familyNote}
                   onChange={(e) => setFamilyNote(e.target.value)}
                   placeholder="e.g. Trying in front of mom & sister for wedding function"
-                  className="w-full text-xs p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full text-base sm:text-xs p-2.5 rounded-xl border border-stone-300 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-orange-500"
                 />
               </div>
             </div>

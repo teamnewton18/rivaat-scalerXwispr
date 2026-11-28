@@ -81,8 +81,8 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md p-3 sm:p-6 flex items-center justify-center animate-fade-in">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#161311] border border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col transition-colors">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md p-0 sm:p-6 flex items-end sm:items-center justify-center animate-fade-in">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-[#161311] border border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col transition-colors">
         
         {/* Header */}
         <div className="p-5 sm:p-6 bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 text-white flex items-center justify-between">
