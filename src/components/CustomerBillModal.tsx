@@ -13,24 +13,24 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
 }) => {
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md p-2 sm:p-6 flex items-end sm:items-center justify-center animate-fade-in">
-      <div className="relative w-full max-w-lg bg-white dark:bg-[#161311] text-stone-900 dark:text-stone-100 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col border border-stone-200 dark:border-stone-800">
+      <div className="relative w-full max-w-lg bg-[#FCF9F4] dark:bg-[#25211E] text-stone-900 dark:text-stone-100 rounded-t-3xl sm:rounded-3xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col border border-stone-200 dark:border-stone-800">
         
         {/* Header */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-orange-600 to-amber-600 text-white flex items-center justify-between">
+        <div className="p-4 sm:p-5 bg-stone-900 dark:bg-[#1D1916] border-b border-stone-800 text-stone-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-white">
-              <Receipt className="w-5 h-5 text-amber-200" />
+            <div className="w-8 h-8 rounded-xl bg-amber-600/20 flex items-center justify-center text-amber-300">
+              <Receipt className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs uppercase font-extrabold tracking-wider text-orange-200">
+              <span className="text-xs font-semibold text-amber-300">
                 Official Digital Invoice
               </span>
-              <h3 className="font-bold text-sm text-white">Delivered Instantly to Your Device</h3>
+              <h3 className="font-bold text-sm text-stone-100">Delivered Directly to Your Device</h3>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-stone-200 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -39,10 +39,10 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
         {/* Thermal / Digital Receipt Content */}
         <div className="p-5 overflow-y-auto flex-1 space-y-4">
           
-          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-950">
-            <CheckCircle className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+          <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-950 dark:text-emerald-200">
+            <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <span>
-              <strong>Delivered in 0.04 ms:</strong> This bill was generated at your doorstep by Rider Vikram and synchronized simultaneously across you, the rider, and the local stores!
+              <strong>Instant Digital Receipt:</strong> Generated at your doorstep by Rider Vikram and shared across you, the rider, and the local stores.
             </span>
           </div>
 

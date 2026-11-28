@@ -49,7 +49,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onLogout,
 }) => {
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#14110F]/95 backdrop-blur-lg border-t border-stone-200 dark:border-stone-800 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] pb-safe">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FCF9F4]/95 dark:bg-[#1F1B18]/95 backdrop-blur-lg border-t border-stone-200 dark:border-stone-800 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-safe">
       {currentDashboard === 'customer' && (
         <div className="grid grid-cols-5 h-16 px-1">
           <button
@@ -83,7 +83,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={onOpenTrialCart}
             className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-stone-900 dark:text-amber-100 relative"
           >
-            <div className="relative p-1.5 rounded-xl bg-amber-600 text-white shadow-md -mt-3 border-2 border-white dark:border-[#14110F]">
+            <div className="relative p-1.5 rounded-xl bg-amber-600 text-white shadow-md -mt-3 border-2 border-[#FCF9F4] dark:border-[#1F1B18]">
               <ShoppingBag className="w-5 h-5" />
               {trialItemsCount > 0 && (
                 <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-stone-950 text-amber-300 text-[10px] font-black flex items-center justify-center border border-amber-400">
@@ -162,7 +162,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={() => setShopTab('upload')}
             className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300"
           >
-            <div className="p-1.5 rounded-xl bg-amber-600 text-white shadow-md -mt-3 border-2 border-white dark:border-[#14110F]">
+            <div className="p-1.5 rounded-xl bg-amber-600 text-white shadow-md -mt-3 border-2 border-[#FCF9F4] dark:border-[#1F1B18]">
               <PlusCircle className="w-5 h-5" />
             </div>
             <span>Add Cloth</span>
@@ -229,7 +229,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 : 'text-stone-500 dark:text-stone-400'
             }`}
           >
-            <div className="p-1.5 rounded-xl bg-sky-600 text-white shadow-md -mt-3 border-2 border-white dark:border-[#14110F]">
+            <div className="p-1.5 rounded-xl bg-sky-600 text-white shadow-md -mt-3 border-2 border-[#FCF9F4] dark:border-[#1F1B18]">
               <Printer className="w-5 h-5" />
             </div>
             <span>Spot POS</span>

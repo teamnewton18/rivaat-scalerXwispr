@@ -54,12 +54,12 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6 bg-black/75 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#161311] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row max-h-[92vh] border border-stone-200 dark:border-stone-800 transition-colors">
+      <div className="relative w-full max-w-4xl bg-[#FCF9F4] dark:bg-[#25211E] rounded-t-3xl sm:rounded-3xl shadow-xl overflow-hidden flex flex-col md:flex-row max-h-[92vh] border border-stone-200 dark:border-stone-800 transition-colors">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-30 p-2.5 rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition active:scale-95 shadow-md"
+          className="absolute top-4 right-4 z-30 p-2.5 rounded-full bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 transition active:scale-95 shadow-sm"
           aria-label="Close"
         >
           <X className="w-5 h-5" />
@@ -68,7 +68,7 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
         {/* ======================================================== */}
         {/* LEFT SIDE: HIGH-RES PHOTO GALLERY (50% WIDTH)            */}
         {/* ======================================================== */}
-        <div className="w-full md:w-1/2 bg-stone-100 dark:bg-[#0D0B0A] relative flex flex-col justify-between p-6 overflow-hidden">
+        <div className="w-full md:w-1/2 bg-stone-100 dark:bg-[#1B1816] relative flex flex-col justify-between p-6 overflow-hidden">
           
           {/* Main Photo View */}
           <div className="relative w-full h-[340px] sm:h-[420px] rounded-2xl overflow-hidden shadow-inner bg-stone-200 dark:bg-stone-900 group">
@@ -123,7 +123,7 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
         {/* ======================================================== */}
         {/* RIGHT SIDE: GARMENT SPECIFICATIONS & HOME TRIAL ACTION   */}
         {/* ======================================================== */}
-        <div className="w-full md:w-1/2 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto bg-white dark:bg-[#161311] text-stone-900 dark:text-stone-100">
+        <div className="w-full md:w-1/2 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto bg-[#FCF9F4] dark:bg-[#25211E] text-stone-900 dark:text-stone-100">
           <div>
             
             {/* Shop badge with local neighborhood pride */}

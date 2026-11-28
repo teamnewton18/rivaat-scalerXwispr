@@ -109,23 +109,23 @@ export function getDeliverySLA(customerArea: string, shopId: string, shopAreaFal
     return {
       distanceKm: distance,
       deliveryType: 'Same-Day',
-      slaLabel: `⚡ Same-Day Delivery (~${distance.toFixed(1)} km)`,
+      slaLabel: `Same-Day Delivery (~${distance.toFixed(1)} km)`,
       badgeText: `Same-Day (${distance.toFixed(1)} km)`,
-      description: `Delivery location and shop are within ~8-10 km gap (${distance.toFixed(1)} km). Guaranteed Same-Day doorstep fitting!`,
+      description: `Delivery location and shop are within ~8-10 km gap (${distance.toFixed(1)} km). Same-Day doorstep fitting available.`,
       isDelayed: false,
-      colorClass: 'text-emerald-700 border-emerald-300',
-      bgClass: 'bg-emerald-50 text-emerald-800',
+      colorClass: 'text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50',
+      bgClass: 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300',
     };
   } else {
     return {
       distanceKm: distance,
       deliveryType: '2 Days',
-      slaLabel: `🚚 2 Days Delivery (${distance.toFixed(1)} km - Inter-zone Transit)`,
+      slaLabel: `2 Days Delivery (${distance.toFixed(1)} km - Inter-zone)`,
       badgeText: `2 Days (${distance.toFixed(1)} km)`,
-      description: `Gap between delivery PIN (${areaData.pin}) and shop is >10 km (${distance.toFixed(1)} km). Inter-zone transit requires 2 days delivery window.`,
+      description: `Gap between delivery PIN (${areaData.pin}) and shop is >10 km (${distance.toFixed(1)} km). Inter-zone transit takes 2 days.`,
       isDelayed: true,
-      colorClass: 'text-amber-700 border-amber-300',
-      bgClass: 'bg-amber-50 text-amber-900',
+      colorClass: 'text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/50',
+      bgClass: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200',
     };
   }
 }

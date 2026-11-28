@@ -68,10 +68,10 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/60 backdrop-blur-sm animate-fade-in flex justify-end">
-      <div className="w-full max-w-lg bg-white dark:bg-[#161311] text-stone-900 dark:text-stone-100 h-full shadow-2xl flex flex-col justify-between overflow-y-auto border-l border-stone-200 dark:border-stone-800 transition-colors">
+      <div className="w-full max-w-lg bg-[#FCF9F4] dark:bg-[#25211E] text-stone-900 dark:text-stone-100 h-full shadow-xl flex flex-col justify-between overflow-y-auto border-l border-stone-200 dark:border-stone-800 transition-colors">
         
         {/* Header */}
-        <div className="p-5 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between sticky top-0 bg-white/95 dark:bg-[#161311]/95 backdrop-blur-md z-10">
+        <div className="p-5 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between sticky top-0 bg-[#FCF9F4]/95 dark:bg-[#25211E]/95 backdrop-blur-md z-10">
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-lg font-bold font-serif text-stone-900 dark:text-amber-100">Rivaat Home Trial Bag</h2>
@@ -294,23 +294,23 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
 
         {/* Footer Checkout CTA */}
         {items.length > 0 && (
-          <div className="p-5 border-t border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-[#120F0D]">
+          <div className="p-5 border-t border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-[#1F1B18]">
             <div className="flex justify-between items-center mb-3 text-xs">
               <span className="text-stone-500 dark:text-stone-400">Total Garments Value ({items.length} clothes)</span>
               <span className="font-semibold text-stone-700 dark:text-stone-300">₹{totalValue.toLocaleString('en-IN')}</span>
             </div>
-            <div className="flex justify-between items-center mb-4 text-sm font-bold bg-white dark:bg-stone-900 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
+            <div className="flex justify-between items-center mb-4 text-sm font-bold bg-[#FCF9F4] dark:bg-stone-900 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60">
               <span className="text-emerald-900 dark:text-emerald-300">Amount Due Right Now</span>
-              <span className="text-emerald-600 dark:text-emerald-400 font-extrabold text-lg">₹0 (Free Trial)</span>
+              <span className="text-emerald-600 dark:text-emerald-400 font-bold text-lg">₹0 (Free Trial)</span>
             </div>
 
             <button
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="w-full py-3.5 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-600/30 active:scale-[0.98] transition"
+              className="w-full py-3.5 px-4 rounded-2xl bg-amber-600 hover:bg-amber-700 text-stone-50 font-bold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition"
             >
               {isSubmitting ? (
-                <span>Dispatching Rivaat Staff...</span>
+                <span>Assigning Rivaat Partner...</span>
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
@@ -320,7 +320,7 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
               )}
             </button>
             <p className="text-[11px] text-center text-stone-600 dark:text-stone-400 mt-2 leading-relaxed">
-              💵 <strong>Payment mainly cash / card machine:</strong> No online payment now. Delivery boy bill generator leke aayega aur fitting ke baad hi bill banakar payment lega.
+              <strong>Pay at doorstep (Cash / Card / UPI):</strong> No online advance needed. Delivery partner brings a portable bill machine and collects payment only for items you keep.
             </p>
           </div>
         )}

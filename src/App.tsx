@@ -19,7 +19,6 @@ import { GarmentDetailsModal } from './components/GarmentDetailsModal';
 import { TrialCartDrawer } from './components/TrialCartDrawer';
 import { DoorstepTrialModal } from './components/DoorstepTrialModal';
 import { LoginPage } from './components/LoginPage';
-import { CustomCursor } from './components/CustomCursor';
 
 const SESSION_USER_KEY = 'rivaat_auth_user';
 const SESSION_GUEST_KEY = 'rivaat_is_guest';
@@ -407,8 +406,7 @@ export const App: React.FC = () => {
   // FIRST PAGE GATEWAY: If neither logged-in nor guest skip selected, show Login / Sign Up + Skip screen
   if (!currentUser && !isGuest) {
     return (
-      <div className="min-h-screen bg-[#FBF9F5] dark:bg-[#0D0B0A] text-stone-900 dark:text-stone-100 selection:bg-amber-600 selection:text-white transition-colors duration-200">
-        <CustomCursor />
+      <div className="min-h-screen bg-[#F6F2EA] dark:bg-[#1B1816] text-stone-900 dark:text-stone-100 selection:bg-amber-700 selection:text-stone-50 transition-colors duration-200">
         <LoginPage
           onLogin={handleUserLogin}
           onSkip={handleSkipAsGuest}
@@ -420,8 +418,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FBF9F5] dark:bg-[#0D0B0A] text-stone-900 dark:text-stone-100 flex flex-col justify-between selection:bg-amber-600 selection:text-white transition-colors duration-200">
-      <CustomCursor />
+    <div className="min-h-screen bg-[#F6F2EA] dark:bg-[#1B1816] text-stone-900 dark:text-stone-100 flex flex-col justify-between selection:bg-amber-700 selection:text-stone-50 transition-colors duration-200">
 
       {/* Top Header Navbar */}
       <Navbar
@@ -533,22 +530,22 @@ export const App: React.FC = () => {
       )}
 
       {/* Footer (Hidden on small mobile screens to keep clean room for Bottom Nav Bar) */}
-      <footer className="hidden md:block bg-stone-900 text-stone-400 border-t border-stone-800 py-10 mt-12">
+      <footer className="hidden md:block bg-[#221E1B] text-stone-400 border-t border-stone-800/80 py-10 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
             <img
               src="./rivaat-crest.svg"
               alt="Rivaat Crest Logo"
-              className="w-11 h-11 object-contain drop-shadow-md flex-shrink-0"
+              className="w-11 h-11 object-contain flex-shrink-0"
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-white font-bold font-serif text-lg tracking-tight">Rivaat</span>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30">
+                <span className="text-stone-100 font-bold font-serif text-lg tracking-tight">Rivaat</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/40">
                   रिवात
                 </span>
               </div>
-              <p className="text-xs text-stone-500">
+              <p className="text-xs text-stone-400">
                 Reviving Local Clothing Shops Through Doorstep Trials &amp; Express Delivery
               </p>
             </div>
@@ -558,7 +555,7 @@ export const App: React.FC = () => {
             {currentUser ? (
               <>
                 <span className="text-stone-400">
-                  Logged in as <strong className="text-white">{currentUser.name}</strong> (
+                  Logged in as <strong className="text-stone-100">{currentUser.name}</strong> (
                   {currentDashboard === 'customer'
                     ? 'Customer'
                     : currentDashboard === 'shopkeeper'
@@ -568,7 +565,7 @@ export const App: React.FC = () => {
                 </span>
                 <button
                   onClick={handleUserLogout}
-                  className="text-orange-400 hover:text-orange-300 font-bold underline underline-offset-4"
+                  className="text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-4"
                 >
                   Log Out / Switch Account
                 </button>
@@ -578,7 +575,7 @@ export const App: React.FC = () => {
                 <span className="text-stone-400">Browsing as Guest (Customer View)</span>
                 <button
                   onClick={() => setIsLoginPageOpen(true)}
-                  className="text-orange-400 hover:text-orange-300 font-bold underline underline-offset-4"
+                  className="text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-4"
                 >
                   Log In or Sign Up
                 </button>

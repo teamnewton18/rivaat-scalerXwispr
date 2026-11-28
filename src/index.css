@@ -9,36 +9,23 @@
   }
 
   body {
-    @apply bg-[#FBF9F5] text-stone-900 font-sans selection:bg-amber-600 selection:text-white transition-colors duration-200 overflow-x-hidden;
+    @apply bg-[#F6F2EA] text-stone-900 font-sans selection:bg-amber-700 selection:text-stone-50 transition-colors duration-200 overflow-x-hidden;
     -webkit-font-smoothing: antialiased;
   }
 
   html.dark body {
-    @apply bg-[#0D0B0A] text-stone-100 selection:bg-amber-500 selection:text-stone-950;
-  }
-
-  /* Only hide native cursor when custom cursor is active on fine pointer devices */
-  @media (pointer: fine) {
-    body.has-custom-cursor,
-    body.has-custom-cursor a,
-    body.has-custom-cursor button,
-    body.has-custom-cursor input,
-    body.has-custom-cursor select,
-    body.has-custom-cursor textarea,
-    body.has-custom-cursor [data-cursor] {
-      cursor: none !important;
-    }
+    @apply bg-[#1B1816] text-stone-100 selection:bg-amber-700 selection:text-stone-50;
   }
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -46,35 +33,35 @@
   animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Custom Luxury Gold Scrollbar */
+/* Soft Warm Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #F5EFEB;
+  background: #EFEADF;
 }
 
 html.dark ::-webkit-scrollbar-track {
-  background: #181513;
+  background: #221E1B;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D4AF37;
-  border-radius: 4px;
+  background: #C4A97B;
+  border-radius: 9999px;
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: #B38F2C;
+  background: #6B573C;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #B38F2C;
+  background: #A98A57;
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #D4AF37;
+  background: #8B724E;
 }
 
 /* Mobile-friendly scrollbar hiding utility */

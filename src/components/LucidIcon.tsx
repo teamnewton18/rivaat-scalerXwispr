@@ -27,46 +27,46 @@ const variantStyles: Record<LucidVariant, {
   glowShadow: string;
 }> = {
   gold: {
-    iconColor: 'text-amber-500',
+    iconColor: 'text-amber-600 dark:text-amber-400',
     bgColor: 'bg-amber-500/10',
-    borderColor: 'border-amber-400/30',
-    glowShadow: 'shadow-[0_0_15px_rgba(245,158,11,0.25)]',
+    borderColor: 'border-amber-400/20',
+    glowShadow: 'shadow-sm',
   },
   maroon: {
-    iconColor: 'text-rose-700',
+    iconColor: 'text-rose-700 dark:text-rose-300',
     bgColor: 'bg-rose-700/10',
-    borderColor: 'border-rose-600/30',
-    glowShadow: 'shadow-[0_0_15px_rgba(190,24,93,0.25)]',
+    borderColor: 'border-rose-600/20',
+    glowShadow: 'shadow-sm',
   },
   emerald: {
-    iconColor: 'text-emerald-600',
+    iconColor: 'text-emerald-600 dark:text-emerald-400',
     bgColor: 'bg-emerald-600/10',
-    borderColor: 'border-emerald-500/30',
-    glowShadow: 'shadow-[0_0_15px_rgba(5,150,105,0.25)]',
+    borderColor: 'border-emerald-500/20',
+    glowShadow: 'shadow-sm',
   },
   saffron: {
-    iconColor: 'text-orange-600',
+    iconColor: 'text-orange-600 dark:text-orange-400',
     bgColor: 'bg-orange-500/10',
-    borderColor: 'border-orange-500/30',
-    glowShadow: 'shadow-[0_0_15px_rgba(249,115,22,0.25)]',
+    borderColor: 'border-orange-500/20',
+    glowShadow: 'shadow-sm',
   },
   rose: {
-    iconColor: 'text-pink-600',
+    iconColor: 'text-pink-600 dark:text-pink-300',
     bgColor: 'bg-pink-500/10',
-    borderColor: 'border-pink-500/30',
-    glowShadow: 'shadow-[0_0_15px_rgba(236,72,153,0.25)]',
+    borderColor: 'border-pink-500/20',
+    glowShadow: 'shadow-sm',
   },
   sapphire: {
-    iconColor: 'text-indigo-600',
+    iconColor: 'text-indigo-600 dark:text-indigo-300',
     bgColor: 'bg-indigo-600/10',
-    borderColor: 'border-indigo-500/30',
-    glowShadow: 'shadow-[0_0_15px_rgba(79,70,229,0.25)]',
+    borderColor: 'border-indigo-500/20',
+    glowShadow: 'shadow-sm',
   },
   charcoal: {
-    iconColor: 'text-stone-700',
+    iconColor: 'text-stone-700 dark:text-stone-300',
     bgColor: 'bg-stone-500/10',
-    borderColor: 'border-stone-400/25',
-    glowShadow: 'shadow-[0_0_12px_rgba(120,113,108,0.18)]',
+    borderColor: 'border-stone-400/20',
+    glowShadow: 'shadow-sm',
   },
 };
 
@@ -94,7 +94,7 @@ export const LucidIcon: React.FC<LucidIconProps> = ({
     return (
       <IconComponent
         size={currentSize.icon}
-        className={`${currentVariant.iconColor} ${pulse ? 'animate-pulse' : ''} ${className}`}
+        className={`${currentVariant.iconColor} ${className}`}
       />
     );
   }
@@ -105,7 +105,7 @@ export const LucidIcon: React.FC<LucidIconProps> = ({
         currentSize.box
       } ${currentVariant.bgColor} ${currentVariant.borderColor} ${
         glow ? currentVariant.glowShadow : ''
-      } ${pulse ? 'animate-pulse' : ''} ${className}`}
+      } ${className}`}
     >
       <IconComponent
         size={currentSize.icon}

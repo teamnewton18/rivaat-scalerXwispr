@@ -188,21 +188,21 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {/* ======================================================== */}
       {/* 1. SLIM BOUTIQUE CONTROL BAR (LOCATION + DYNAMIC SLA)    */}
       {/* ======================================================== */}
-      <div className="bg-white dark:bg-[#161311] rounded-2xl border border-stone-200/90 dark:border-stone-800/80 px-4 py-2.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition-colors duration-200">
+      <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-2xl border border-stone-200/80 dark:border-stone-800/70 px-4 py-2.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition-colors duration-200">
         
-        {/* Left: Location & PIN dropdown with Rivaat Royal Delivery Seal */}
+        {/* Left: Location & PIN dropdown */}
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-600 to-amber-800 flex items-center justify-center text-white shadow-xs flex-shrink-0 border border-amber-400/50">
-            <Crown size={12} className="text-amber-200" />
+          <div className="w-6 h-6 rounded-lg bg-amber-600/15 dark:bg-amber-400/10 flex items-center justify-center text-amber-700 dark:text-amber-300 flex-shrink-0 border border-amber-300/40 dark:border-amber-700/30">
+            <Crown size={12} />
           </div>
-          <span className="flex items-center gap-1 font-bold text-stone-700 dark:text-stone-300">
-            <MapPin size={13} className="text-amber-600 dark:text-amber-400" />
+          <span className="flex items-center gap-1 font-semibold text-stone-700 dark:text-stone-300">
+            <MapPin size={13} className="text-amber-700 dark:text-amber-400" />
             <span>Delivering To:</span>
           </span>
           <select
             value={selectedArea}
             onChange={(e) => setSelectedArea(e.target.value)}
-            className="font-bold text-stone-900 dark:text-stone-100 bg-stone-100 dark:bg-stone-800 border border-stone-300 dark:border-stone-700 rounded-xl px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer text-xs"
+            className="font-semibold text-stone-900 dark:text-stone-100 bg-stone-100 dark:bg-stone-900 border border-stone-300/80 dark:border-stone-700 rounded-xl px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-600 cursor-pointer text-xs"
           >
             {availableAreas.map((area) => (
               <option key={area} value={area}>
@@ -213,9 +213,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           <span className="text-stone-400 dark:text-stone-600 hidden sm:inline">•</span>
           
           {/* Dynamic Distance SLA Tag */}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold text-[11px]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 font-medium text-[11px]">
             <Truck size={12} className="text-emerald-600 dark:text-emerald-400" />
-            <span>⚡ Same-Day (8-10 km radius) | 🚚 2 Days (&gt;10 km)</span>
+            <span>Same-day trial (8–10 km) • 2 days outside</span>
           </span>
         </div>
 
@@ -228,7 +228,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search silk sarees, anarkalis, sherwanis..."
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:bg-white dark:focus:bg-stone-800 focus:outline-none focus:ring-1 focus:ring-amber-500"
+              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-stone-300/80 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:bg-[#FCF9F4] dark:focus:bg-stone-800 focus:outline-none focus:ring-1 focus:ring-amber-600"
             />
             {searchQuery && (
               <button onClick={() => setSearchQuery('')} className="absolute right-2.5 top-2.5 text-stone-400">
@@ -244,21 +244,21 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {/* 2. COMPACT DISMISSABLE SETTLEMENT INVOICE NOTIFICATION   */}
       {/* ======================================================== */}
       {latestSettlementEvent && showBillBanner && (
-        <div className="bg-stone-900 text-white rounded-2xl px-4 py-2.5 shadow-md flex items-center justify-between gap-3 text-xs border border-amber-500/30 animate-fade-in">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] text-stone-800 dark:text-stone-200 rounded-2xl px-4 py-2.5 shadow-xs flex items-center justify-between gap-3 text-xs border border-stone-200/90 dark:border-stone-700/70 animate-fade-in">
           <div className="flex items-center gap-2.5 truncate">
-            <Crown size={15} className="text-amber-400 flex-shrink-0" />
+            <Crown size={15} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
             <span className="truncate">
-              <strong>Spot Bill Delivered:</strong> Order #{latestSettlementEvent.orderId} (₹{latestSettlementEvent.totalAmount.toLocaleString('en-IN')}) synchronized across you, rider & shops.
+              <strong className="text-stone-900 dark:text-stone-100">Receipt Ready:</strong> Order #{latestSettlementEvent.orderId} (₹{latestSettlementEvent.totalAmount.toLocaleString('en-IN')}) shared with you, your rider &amp; shops.
             </span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={() => setIsBillModalOpen(true)}
-              className="px-3 py-1 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold rounded-lg text-xs"
+              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-stone-50 font-semibold rounded-lg text-xs transition"
             >
               View Invoice
             </button>
-            <button onClick={() => setShowBillBanner(false)} className="text-stone-400 hover:text-white">
+            <button onClick={() => setShowBillBanner(false)} className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 px-1">
               ✕
             </button>
           </div>
@@ -269,18 +269,18 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {/* 3. STORE NAVIGATION TABS (Shop vs Sales Tracker vs Shops)*/}
       {/* ======================================================== */}
       {!selectedShopDetail && (
-        <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-2.5 gap-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
+        <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800/70 pb-2.5 gap-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
             
             <button
               onClick={() => setActiveTab('shop')}
               className={`px-3.5 sm:px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'shop'
-                  ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
-                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                  ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
               }`}
             >
-              <Sparkles size={14} className={activeTab === 'shop' ? 'text-amber-400 dark:text-stone-950' : ''} />
+              <Sparkles size={14} className={activeTab === 'shop' ? 'text-amber-200 dark:text-stone-100' : ''} />
               <span>Designer Outfits</span>
             </button>
 
@@ -289,13 +289,17 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               onClick={() => setActiveTab('sales_tracker')}
               className={`px-3.5 sm:px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'sales_tracker'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-stone-700 dark:text-amber-200 hover:text-stone-950 dark:hover:text-white bg-amber-50/80 dark:bg-stone-900 border border-amber-300 dark:border-stone-700'
+                  ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
               }`}
             >
-              <TrendingUp size={14} className={activeTab === 'sales_tracker' ? 'text-white' : 'text-amber-700 dark:text-amber-400'} />
-              <span>👑 Product Sales Tracker</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-amber-400 text-stone-950 font-black">
+              <TrendingUp size={14} className={activeTab === 'sales_tracker' ? 'text-amber-200 dark:text-stone-100' : 'text-amber-700 dark:text-amber-400'} />
+              <span>Product Sales Tracker</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold ${
+                activeTab === 'sales_tracker'
+                  ? 'bg-stone-50/20 text-stone-50'
+                  : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
+              }`}>
                 Live
               </span>
             </button>
@@ -304,8 +308,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               onClick={() => setActiveTab('dukaans')}
               className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'dukaans'
-                  ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
-                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                  ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
               }`}
             >
               <Store size={14} />
@@ -316,10 +320,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           {/* Trial Wardrobe Bag Button (Desktop) */}
           <button
             onClick={onOpenTrialCart}
-            data-cursor="trial"
-            className="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-stone-900 to-stone-950 dark:from-stone-800 dark:to-stone-900 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition active:scale-95 whitespace-nowrap flex-shrink-0 border border-transparent dark:border-stone-700"
+            className="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl bg-stone-900 dark:bg-stone-800 hover:bg-amber-700 dark:hover:bg-amber-600 text-stone-50 text-xs font-semibold shadow-xs transition active:scale-95 whitespace-nowrap flex-shrink-0 border border-stone-800/30 dark:border-stone-700"
           >
-            <ShoppingBag size={14} className="text-amber-400" />
+            <ShoppingBag size={14} className="text-amber-300" />
             <span>₹0 Trial Bag ({trialItems.length}/10)</span>
           </button>
         </div>
@@ -336,16 +339,16 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 font-serif">
-                  <Crown size={14} /> Bestseller Designs • Live Storefront Proof
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 font-serif">
+                  <Crown size={14} /> Customer Favorites • Tried &amp; Loved Nearby
                 </div>
-                <h3 className="text-lg sm:text-xl font-bold font-serif text-stone-950 dark:text-stone-100 mt-0.5">
+                <h3 className="text-lg sm:text-xl font-bold font-serif text-stone-900 dark:text-stone-100 mt-0.5">
                   Top-Selling Outfits Loved by Delhi Shoppers
                 </h3>
               </div>
               <button
                 onClick={() => setActiveTab('sales_tracker')}
-                className="text-xs font-bold text-amber-700 dark:text-amber-400 hover:text-amber-800 flex items-center gap-1 flex-shrink-0"
+                className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:text-amber-800 flex items-center gap-1 flex-shrink-0"
               >
                 <span className="hidden sm:inline">View Full Sales Leaderboard</span>
                 <span className="sm:hidden">Leaderboard</span>
@@ -362,7 +365,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 return (
                   <div
                     key={bestseller.id}
-                    className="p-3.5 rounded-3xl bg-white dark:bg-[#161311] border border-amber-300/80 dark:border-amber-900/50 shadow-md flex gap-3.5 items-center justify-between hover:shadow-lg transition"
+                    className="p-3.5 rounded-3xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800/70 shadow-xs flex gap-3.5 items-center justify-between hover:shadow-md transition"
                   >
                     <div className="relative w-22 h-28 rounded-2xl overflow-hidden bg-stone-100 dark:bg-stone-800 flex-shrink-0">
                       <img
@@ -370,7 +373,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                         alt={bestseller.title}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-stone-950/85 text-amber-300 text-[9px] font-black font-serif border border-amber-400/40">
+                      <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-stone-900/85 text-amber-200 text-[9px] font-bold font-serif">
                         Rank #{rankIdx + 1}
                       </div>
                     </div>
@@ -381,9 +384,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                         <img
                           src={shops.find((s) => s.id === bestseller.shopId)?.avatarImage || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'}
                           alt={bestseller.shopName}
-                          className="w-4 h-4 rounded-full object-cover border border-amber-400/80 flex-shrink-0"
+                          className="w-4 h-4 rounded-full object-cover border border-amber-400/50 flex-shrink-0"
                         />
-                        <span className="text-[10px] text-stone-500 dark:text-stone-400 font-semibold truncate">
+                        <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium truncate">
                           {bestseller.shopName} ({bestseller.shopArea})
                         </span>
                       </div>
@@ -391,15 +394,15 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                         {bestseller.title}
                       </h4>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="font-bold text-sm text-stone-950 dark:text-stone-100 font-serif">₹{bestseller.price.toLocaleString('en-IN')}</span>
+                        <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-serif">₹{bestseller.price.toLocaleString('en-IN')}</span>
                         <span className="text-[10px] line-through text-stone-400 dark:text-stone-500">₹{bestseller.originalPrice.toLocaleString('en-IN')}</span>
                       </div>
 
                       {/* Explicit Sales Stats Pill */}
-                      <div className="flex items-center gap-1.5 text-[10px] font-extrabold text-amber-950 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800/60">
-                        <span>🔥 {bestseller.unitsSold} Bika</span>
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold text-amber-900 dark:text-amber-300 bg-amber-50/80 dark:bg-stone-900/70 px-2 py-0.5 rounded-md border border-stone-200/70 dark:border-stone-800">
+                        <span>{bestseller.unitsSold} bika</span>
                         <span className="text-stone-300 dark:text-stone-600">•</span>
-                        <span className="text-emerald-700 dark:text-emerald-400">₹{(bestseller.totalSalesGenerated / 1000).toFixed(0)}k Sales</span>
+                        <span className="text-emerald-700 dark:text-emerald-400">₹{(bestseller.totalSalesGenerated / 1000).toFixed(0)}k sales</span>
                       </div>
 
                       {/* SLA */}
@@ -445,13 +448,13 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold whitespace-nowrap transition active:scale-95 border flex-shrink-0 ${
+                    className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition active:scale-95 border flex-shrink-0 ${
                       isSelected
-                        ? 'bg-stone-950 dark:bg-amber-600 text-white border-amber-500 shadow-sm'
-                        : 'bg-white dark:bg-stone-900 hover:bg-stone-50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800'
+                        ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 border-stone-800 dark:border-amber-500/60 shadow-xs'
+                        : 'bg-[#FCF9F4] dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200/80 dark:border-stone-800'
                     }`}
                   >
-                    <IconComp size={14} className={isSelected ? 'text-amber-400 dark:text-stone-950' : 'text-stone-500 dark:text-stone-400'} />
+                    <IconComp size={14} className={isSelected ? 'text-amber-200 dark:text-stone-100' : 'text-stone-500 dark:text-stone-400'} />
                     <span>{cat.label}</span>
                   </button>
                 );
@@ -460,13 +463,13 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
 
             {/* Section C: ALL GARMENTS PRODUCT RACK (GRID OF CLOTHES) */}
             {filteredGarments.length === 0 ? (
-              <div className="bg-white dark:bg-[#161311] rounded-3xl p-8 sm:p-12 text-center border border-stone-200 dark:border-stone-800 space-y-2">
+              <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl p-8 sm:p-12 text-center border border-stone-200 dark:border-stone-800 space-y-2">
                 <ShoppingBag size={42} className="text-stone-300 dark:text-stone-600 mx-auto" />
                 <h4 className="font-bold text-stone-900 dark:text-stone-100">No outfits found matching "{searchQuery}"</h4>
                 <p className="text-xs text-stone-500 dark:text-stone-400">Try clearing your search query or picking another category.</p>
                 <button
                   onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}
-                  className="px-4 py-2 bg-amber-600 text-white font-bold rounded-xl text-xs"
+                  className="px-4 py-2 bg-amber-600 text-stone-50 font-semibold rounded-xl text-xs"
                 >
                   Reset Filters
                 </button>
@@ -481,8 +484,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   return (
                     <div
                       key={garment.id}
-                      data-cursor="view"
-                      className="group rounded-3xl border border-stone-200/90 dark:border-stone-800/80 bg-white dark:bg-[#161311] overflow-hidden shadow-xs hover:shadow-2xl transition-all duration-300 flex flex-col justify-between"
+                      className="group rounded-3xl border border-stone-200/80 dark:border-stone-800/70 bg-[#FCF9F4] dark:bg-[#25211E] overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
                     >
                       <div>
                         {/* Image Container with Badges */}
@@ -554,13 +556,13 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                             </span>
                           </div>
 
-                          {/* Product Sales Metric (User Request) */}
-                          <div className="flex items-center justify-between text-[10px] font-bold py-1 px-2 rounded-lg bg-amber-500/10 border border-amber-400/20 text-amber-900 dark:text-amber-300">
+                          {/* Product Sales Metric */}
+                          <div className="flex items-center justify-between text-[10px] font-semibold py-1 px-2 rounded-lg bg-stone-100/80 dark:bg-stone-900/70 border border-stone-200/60 dark:border-stone-800 text-stone-700 dark:text-stone-300">
                             <span className="flex items-center gap-1">
-                              <TrendingUp size={11} className="text-amber-600 dark:text-amber-400" />
-                              <span>{garment.unitsSold} Bika (Sold)</span>
+                              <TrendingUp size={11} className="text-amber-700 dark:text-amber-400" />
+                              <span>{garment.unitsSold} Bika</span>
                             </span>
-                            <span className="text-emerald-700 dark:text-emerald-400 font-extrabold">
+                            <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                               ₹{(garment.totalSalesGenerated / 1000).toFixed(0)}k Sales
                             </span>
                           </div>
@@ -629,59 +631,59 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
         <div className="space-y-6 animate-fade-in">
           
           {/* Summary Strip */}
-          <div className="bg-gradient-to-r from-stone-950 via-stone-900 to-amber-950 text-white rounded-3xl p-6 shadow-xl border border-amber-500/30 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="bg-gradient-to-r from-[#28221D] to-[#211C18] text-stone-100 rounded-3xl p-6 shadow-sm border border-stone-700/60 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-400/30 mb-2">
-                <Crown size={14} className="text-amber-400" />
-                <span>Live Garment Sales Transparency</span>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-200 text-xs font-semibold border border-amber-400/25 mb-2">
+                <Crown size={14} className="text-amber-300" />
+                <span>Verified Storefront Sales</span>
               </div>
-              <h2 className="text-2xl font-black font-serif text-white">
-                Kaun Sa Product Bika & Kitni Sales Aayi
+              <h2 className="text-2xl font-bold font-serif text-stone-100">
+                Kaun Sa Product Bika &amp; Kitni Sales Aayi
               </h2>
-              <p className="text-xs text-stone-300 max-w-xl mt-1">
-                Every verified garment sold through Rivaat doorstep trials with total units purchased by Delhi shoppers and revenue credited to local shopkeepers.
+              <p className="text-xs text-stone-300 max-w-xl mt-1 leading-relaxed">
+                Every outfit purchased after a doorstep trial across Delhi, with verified units sold and direct revenue to local boutiques.
               </p>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="bg-white/10 backdrop-blur-md border border-white/20 p-3.5 rounded-2xl text-center">
-                <span className="text-[10px] uppercase font-bold text-amber-300 block">Total Pieces Bika</span>
-                <span className="text-xl font-black font-serif text-white">{grandTotalUnitsSold} Units</span>
+              <div className="bg-white/10 border border-white/15 p-3.5 rounded-2xl text-center">
+                <span className="text-[10px] font-semibold text-amber-200 block">Total Pieces Bika</span>
+                <span className="text-xl font-bold font-serif text-stone-100">{grandTotalUnitsSold} Units</span>
               </div>
-              <div className="bg-white/10 backdrop-blur-md border border-white/20 p-3.5 rounded-2xl text-center">
-                <span className="text-[10px] uppercase font-bold text-emerald-300 block">Total Sales Generated</span>
-                <span className="text-xl font-black font-serif text-emerald-400">₹{grandTotalProductSales.toLocaleString('en-IN')}</span>
+              <div className="bg-white/10 border border-white/15 p-3.5 rounded-2xl text-center">
+                <span className="text-[10px] font-semibold text-emerald-300 block">Total Sales Generated</span>
+                <span className="text-xl font-bold font-serif text-emerald-300">₹{grandTotalProductSales.toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
 
           {/* Sorter Buttons */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-[#161311] p-3.5 rounded-2xl border border-stone-200 dark:border-stone-800">
-            <span className="text-xs font-bold text-stone-700 dark:text-stone-300">Sort Garments by:</span>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FCF9F4] dark:bg-[#25211E] p-3.5 rounded-2xl border border-stone-200 dark:border-stone-800">
+            <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">Sort Outfits by:</span>
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setSalesSortBy('revenue')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap flex-shrink-0 ${
-                  salesSortBy === 'revenue' ? 'bg-amber-600 text-white' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap flex-shrink-0 ${
+                  salesSortBy === 'revenue' ? 'bg-amber-600 text-stone-50' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
                 }`}
               >
-                💰 Highest Sales (₹)
+                Highest Sales (₹)
               </button>
               <button
                 onClick={() => setSalesSortBy('units')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap flex-shrink-0 ${
-                  salesSortBy === 'units' ? 'bg-amber-600 text-white' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap flex-shrink-0 ${
+                  salesSortBy === 'units' ? 'bg-amber-600 text-stone-50' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
                 }`}
               >
-                🔥 Most Pieces Bika
+                Most Pieces Bika
               </button>
               <button
                 onClick={() => setSalesSortBy('rating')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap flex-shrink-0 ${
-                  salesSortBy === 'rating' ? 'bg-amber-600 text-white' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap flex-shrink-0 ${
+                  salesSortBy === 'rating' ? 'bg-amber-600 text-stone-50' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
                 }`}
               >
-                ⭐ Top Customer Rating
+                Top Rated
               </button>
             </div>
           </div>
@@ -695,7 +697,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               return (
                 <div
                   key={garment.id}
-                  className="bg-white dark:bg-[#161311] rounded-3xl border border-stone-200 dark:border-stone-800 p-4 shadow-sm hover:shadow-md transition flex flex-col sm:flex-row gap-4 justify-between"
+                  className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs hover:shadow-md transition flex flex-col sm:flex-row gap-4 justify-between"
                 >
                   <div className="flex gap-3.5">
                     <div className="relative w-24 h-32 rounded-2xl overflow-hidden bg-stone-100 dark:bg-stone-800 flex-shrink-0">
@@ -734,17 +736,17 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   </div>
 
                   {/* Explicit Sales Numbers */}
-                  <div className="sm:border-l sm:border-stone-100 dark:sm:border-stone-800 sm:pl-4 flex sm:flex-col justify-between sm:justify-center items-center sm:items-start gap-2 bg-stone-50 dark:bg-stone-900/70 sm:bg-transparent dark:sm:bg-transparent p-3 sm:p-0 rounded-2xl">
+                  <div className="sm:border-l sm:border-stone-100 dark:sm:border-stone-800 sm:pl-4 flex sm:flex-col justify-between sm:justify-center items-center sm:items-start gap-2 bg-stone-50 dark:bg-stone-900/60 sm:bg-transparent dark:sm:bg-transparent p-3 sm:p-0 rounded-2xl">
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-stone-500 dark:text-stone-400 block">Kitna Product Bika</span>
-                      <div className="text-base sm:text-lg font-black text-amber-700 dark:text-amber-400 font-serif">
-                        🔥 {garment.unitsSold} Pieces Bika
+                      <span className="text-[10px] font-medium text-stone-500 dark:text-stone-400 block">Kitna Product Bika</span>
+                      <div className="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-300 font-serif">
+                        {garment.unitsSold} Pieces Bika
                       </div>
                     </div>
 
                     <div>
-                      <span className="text-[10px] uppercase font-bold text-stone-500 dark:text-stone-400 block">Total Sales Aayi</span>
-                      <div className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-400 font-serif">
+                      <span className="text-[10px] font-medium text-stone-500 dark:text-stone-400 block">Total Sales Aayi</span>
+                      <div className="text-base sm:text-lg font-bold text-emerald-700 dark:text-emerald-400 font-serif">
                         ₹{garment.totalSalesGenerated.toLocaleString('en-IN')}
                       </div>
                     </div>
@@ -752,9 +754,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                     <button
                       onClick={() => onAddToTrial(garment)}
                       disabled={isInTrial}
-                      data-cursor="trial"
-                      className={`px-3.5 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
-                        isInTrial ? 'bg-emerald-600 text-white' : 'bg-stone-900 dark:bg-amber-600 hover:bg-amber-600 text-white'
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
+                        isInTrial ? 'bg-emerald-600 text-stone-50' : 'bg-stone-900 dark:bg-amber-600 hover:bg-amber-700 text-stone-50'
                       }`}
                     >
                       {isInTrial ? 'In Trial Bag ✓' : 'Add to ₹0 Trial'}
@@ -791,8 +792,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 <div
                   key={shop.id}
                   onClick={() => setSelectedShopDetail(shop)}
-                  data-cursor="shop"
-                  className="group cursor-pointer rounded-3xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#161311] overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+                  className="group cursor-pointer rounded-3xl border border-stone-200 dark:border-stone-800 bg-[#FCF9F4] dark:bg-[#25211E] overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
                 >
                   <div>
                     <div className="relative h-44 overflow-hidden">
@@ -837,10 +837,10 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   </div>
 
                   <div className="p-5 pt-3 border-t border-stone-100 dark:border-stone-800 mt-2 flex items-center justify-between">
-                    <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-xl">
-                      ⚡ {shopClothes.length} Outfits Available
+                    <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-xl">
+                      {shopClothes.length} Outfits Available
                     </span>
-                    <button className="px-4 py-2 rounded-xl bg-amber-600 text-white font-bold text-xs group-hover:bg-amber-700 transition flex items-center gap-1">
+                    <button className="px-4 py-2 rounded-xl bg-amber-600 text-stone-50 font-semibold text-xs group-hover:bg-amber-700 transition flex items-center gap-1">
                       <span>Browse Rack</span>
                       <ChevronRight size={14} />
                     </button>
@@ -859,30 +859,30 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
         <div className="space-y-6 animate-fade-in">
           <button
             onClick={() => setSelectedShopDetail(null)}
-            className="inline-flex items-center gap-2 text-xs font-bold text-stone-600 dark:text-stone-300 hover:text-amber-600 transition bg-white dark:bg-stone-900 px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-800 shadow-xs"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-amber-600 transition bg-[#FCF9F4] dark:bg-stone-900 px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-800 shadow-xs"
           >
             <ArrowLeft size={15} />
-            <span>← Back to All Outfits</span>
+            <span>Back to All Outfits</span>
           </button>
 
           {/* Banner */}
-          <div className="relative rounded-3xl overflow-hidden bg-stone-900 text-white p-6 sm:p-8 shadow-xl">
+          <div className="relative rounded-3xl overflow-hidden bg-stone-900 text-stone-100 p-6 sm:p-8 shadow-sm">
             <img
               src={selectedShopDetail.bannerImage}
               alt={selectedShopDetail.name}
               className="absolute inset-0 w-full h-full object-cover opacity-35"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-stone-950 via-stone-900/80 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#28221D] via-[#28221D]/85 to-transparent" />
 
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <img
                   src={selectedShopDetail.avatarImage}
                   alt={selectedShopDetail.ownerName}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-400 shadow-lg"
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-400/60 shadow-sm"
                 />
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold font-serif text-white">
+                  <h1 className="text-2xl sm:text-3xl font-bold font-serif text-stone-100">
                     {selectedShopDetail.name}
                   </h1>
                   <p className="text-xs text-stone-300 mt-1">
@@ -894,9 +894,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               {(() => {
                 const sla = getDeliverySLA(selectedArea, selectedShopDetail.id, selectedShopDetail.marketArea);
                 return (
-                  <div className="bg-white/10 backdrop-blur-md border border-white/20 p-3.5 rounded-2xl text-xs space-y-1">
+                  <div className="bg-white/10 backdrop-blur-md border border-white/15 p-3.5 rounded-2xl text-xs space-y-1">
                     <span className="text-stone-300 block">Distance to your PIN: {sla.distanceKm.toFixed(1)} km</span>
-                    <span className={`font-bold ${sla.isDelayed ? "text-amber-400" : "text-emerald-400"}`}>
+                    <span className={`font-semibold ${sla.isDelayed ? "text-amber-300" : "text-emerald-300"}`}>
                       {sla.slaLabel}
                     </span>
                   </div>
@@ -912,7 +912,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               return (
                 <div
                   key={garment.id}
-                  className="group rounded-3xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-[#161311] overflow-hidden shadow-xs hover:shadow-xl transition-all flex flex-col justify-between"
+                  className="group rounded-3xl border border-stone-200 dark:border-stone-800 bg-[#FCF9F4] dark:bg-[#25211E] overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
                 >
                   <div className="relative aspect-[3/4] overflow-hidden bg-stone-100 dark:bg-stone-800">
                     <img
@@ -930,7 +930,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                       {garment.title}
                     </h3>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-base font-extrabold text-stone-950 dark:text-stone-100 font-serif">
+                      <span className="text-base font-bold text-stone-900 dark:text-stone-100 font-serif">
                         ₹{garment.price.toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs line-through text-stone-400 dark:text-stone-500">
@@ -938,8 +938,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between text-[10px] font-bold py-1 px-2 rounded-lg bg-amber-500/10 text-amber-900 dark:text-amber-300">
-                      <span>🔥 {garment.unitsSold} Bika</span>
+                    <div className="flex items-center justify-between text-[10px] font-semibold py-1 px-2 rounded-lg bg-stone-100 dark:bg-stone-900/70 text-stone-700 dark:text-stone-300">
+                      <span>{garment.unitsSold} Bika</span>
                       <span className="text-emerald-700 dark:text-emerald-400">₹{(garment.totalSalesGenerated / 1000).toFixed(0)}k Sales</span>
                     </div>
                   </div>

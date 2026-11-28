@@ -232,24 +232,24 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       {/* ======================================================== */}
       {/* 1. TOP BOUTIQUE CONTROL BAR WITH AUTHENTIC SHOP LOGO     */}
       {/* ======================================================== */}
-      <div className="bg-white dark:bg-[#161311] rounded-2xl border border-stone-200/90 dark:border-stone-800/80 px-4 py-2.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition-colors duration-200">
+      <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-2xl border border-stone-200/80 dark:border-stone-800/70 px-4 py-2.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition-colors duration-200">
         
         {/* Left: Dukaan Identity with Real Shop Avatar Logo */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="flex items-center gap-2.5">
-            <div className="relative w-8 h-8 rounded-xl overflow-hidden border-2 border-amber-500/80 shadow-xs flex-shrink-0 bg-stone-100 dark:bg-stone-800">
+            <div className="relative w-8 h-8 rounded-xl overflow-hidden border border-amber-500/40 flex-shrink-0 bg-stone-100 dark:bg-stone-800">
               <img
                 src={currentShop.avatarImage}
                 alt={currentShop.name}
                 className="w-full h-full object-cover"
               />
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-stone-900" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9F4] dark:ring-[#25211E]" />
             </div>
             <div>
               <span className="font-bold font-serif text-stone-900 dark:text-stone-100 text-xs sm:text-sm block leading-tight">
                 {currentShop.name}
               </span>
-              <span className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1">
+              <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium flex items-center gap-1">
                 <span>Verified Local Dukaan</span> • <span>Est. {currentShop.estSince}</span>
               </span>
             </div>
@@ -263,21 +263,21 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">•</span>
           
           {/* Status Tag */}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold text-[11px]">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Live on Rivaat • ₹0 Doorstep Ready</span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 font-medium text-[11px]">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>Storefront Open • ₹0 Doorstep Trial</span>
           </span>
         </div>
 
-        {/* Right: Dynamic SLA & Sub-0.1ms Engine Badge */}
+        {/* Right: Dynamic SLA & Sync Badge */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-200 border border-stone-200 dark:border-stone-700 font-bold text-[11px]">
-            <Truck size={12} className="text-amber-600 dark:text-amber-400" />
-            <span>⚡ Same-Day Doorstep Trials (8-10 km)</span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300 border border-stone-200/80 dark:border-stone-800 font-medium text-[11px]">
+            <Truck size={12} className="text-amber-700 dark:text-amber-400" />
+            <span>Same-Day Doorstep Trials (8–10 km)</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-bold text-[11px]">
-            <Sparkles size={12} className="text-amber-600 dark:text-amber-400" />
-            <span>&lt;0.1ms Catalog Sync</span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50/70 dark:bg-stone-900 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-stone-800 font-medium text-[11px]">
+            <Sparkles size={12} className="text-amber-700 dark:text-amber-400" />
+            <span>Instant Catalog Sync</span>
           </span>
         </div>
 
@@ -287,18 +287,18 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       {/* 2. COMPACT DISMISSABLE SETTLEMENT ALERT                  */}
       {/* ======================================================== */}
       {latestSettlementEvent && showSettlementAlert && (
-        <div className="bg-stone-900 dark:bg-stone-950 text-white rounded-2xl px-4 py-2.5 shadow-md flex items-center justify-between gap-3 text-xs border border-amber-500/30 animate-fade-in">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] text-stone-800 dark:text-stone-200 rounded-2xl px-4 py-2.5 shadow-xs flex items-center justify-between gap-3 text-xs border border-stone-200/90 dark:border-stone-700/70 animate-fade-in">
           <div className="flex items-center gap-2.5 truncate">
-            <Crown size={15} className="text-amber-400 flex-shrink-0" />
+            <Crown size={15} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
             <span className="truncate">
-              <strong>Doorstep Sale Settled:</strong> Order #{latestSettlementEvent.orderId} • Customer paid at doorstep • Net Payout: <strong className="text-amber-300">₹{Math.round(latestSettlementEvent.totalAmount * 0.945).toLocaleString('en-IN')}</strong> credited to your shop bank account!
+              <strong className="text-stone-900 dark:text-stone-100">Doorstep Sale Settled:</strong> Order #{latestSettlementEvent.orderId} • Net Payout: <strong className="text-emerald-700 dark:text-emerald-400">₹{Math.round(latestSettlementEvent.totalAmount * 0.945).toLocaleString('en-IN')}</strong> credited to your shop account.
             </span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="px-2 py-0.5 rounded-md bg-stone-800 text-[10px] text-emerald-400 border border-stone-700 font-bold">
-              ✓ 94.5% Payout Direct (5.5% Cut)
+            <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-[10px] text-emerald-800 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 font-semibold">
+              94.5% Direct Payout
             </span>
-            <button onClick={() => setShowSettlementAlert(false)} className="text-stone-400 hover:text-white">
+            <button onClick={() => setShowSettlementAlert(false)} className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 px-1">
               ✕
             </button>
           </div>
@@ -307,66 +307,69 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
 
       {/* Instant Sync Toast */}
       {showSuccessToast && (
-        <div className="fixed top-20 right-6 z-50 bg-stone-900 border-2 border-emerald-500 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 animate-fade-in">
-          <div className="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-            ⚡
+        <div className="fixed top-20 right-6 z-50 bg-[#FCF9F4] dark:bg-[#25211E] border border-emerald-500/60 text-stone-900 dark:text-stone-100 px-5 py-3 rounded-2xl shadow-lg flex items-center gap-3 animate-fade-in">
+          <div className="w-8 h-8 rounded-full bg-emerald-600 flex items-center justify-center text-stone-50 flex-shrink-0">
+            <CheckCircle className="w-4 h-4" />
           </div>
           <div>
-            <div className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-              <span>Instant Catalog Sync Active ({lastSyncDuration || '< 0.05 ms'})</span>
-              <span className="bg-emerald-500/20 px-1.5 py-0.2 rounded text-[10px] text-emerald-300">Under 0.1 ms ✓</span>
+            <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+              <span>Added to Live Catalog</span>
+              {lastSyncDuration && (
+                <span className="bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.2 rounded text-[10px] text-emerald-700 dark:text-emerald-300">
+                  Synced
+                </span>
+              )}
             </div>
-            <div className="text-[11px] text-stone-300">
-              Garment is live right now in customer phones without page refresh!
+            <div className="text-[11px] text-stone-600 dark:text-stone-300">
+              Shoppers nearby can see this outfit right away.
             </div>
           </div>
         </div>
       )}
 
       {/* ======================================================== */}
-      {/* 3. HERO SHOWCASE BANNER WITH ROYAL CREST EMBLEM          */}
+      {/* 3. HERO SHOWCASE BANNER                                  */}
       {/* ======================================================== */}
-      <div className="bg-gradient-to-r from-[#1A1612] via-[#241E17] to-[#120F0D] rounded-3xl p-6 sm:p-8 text-white border border-amber-950/40 shadow-sm relative overflow-hidden">
+      <div className="bg-gradient-to-r from-[#28221D] to-[#211C18] rounded-3xl p-6 sm:p-8 text-stone-100 border border-stone-700/60 shadow-sm relative overflow-hidden">
         
-        {/* Subtle decorative glow & royal crest watermark */}
-        <div className="absolute -top-12 -right-12 w-64 h-64 bg-amber-600/10 rounded-full blur-3xl pointer-events-none" />
-        <Crown className="w-48 h-48 text-amber-500/5 absolute -bottom-10 -right-10 pointer-events-none" />
+        {/* Subtle decorative royal crest watermark */}
+        <Crown className="w-44 h-44 text-amber-400/[0.04] absolute -bottom-10 -right-10 pointer-events-none" />
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+              <div className="w-7 h-7 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-200">
                 <Crown size={14} />
               </div>
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400/10 text-amber-300 border border-amber-400/30 font-serif">
-                Merchant Sales & Samaan Portal
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-200 border border-amber-400/25 font-serif">
+                Merchant Sales &amp; Catalog
               </span>
-              <span className="text-xs text-stone-400 font-serif">• Owner: {currentShop.ownerName}</span>
+              <span className="text-xs text-stone-400 font-serif">Owner: {currentShop.ownerName}</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black font-serif tracking-tight text-white leading-tight">
-              Dukaan Sales & Samaan Tracker — Har Bika Hua Kapda & Revenue
+            <h1 className="text-2xl sm:text-3xl font-bold font-serif tracking-tight text-stone-100 leading-tight">
+              Dukaan Sales &amp; Samaan Tracker
             </h1>
 
-            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed font-light">
-              Dekhiye aapke kaun se kapde kitne bike hain, har product ki wajah se kitni sales aayi hai, aur kitna direct net payout aapke bank mein credit hua. ₹0 Doorstep trial ke zariye local customers pehle pehnte hain, fir khareedte hain!
+            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+              See which outfits are selling, how much revenue comes from home trials, and your direct bank payouts (94.5% kept per order).
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 flex-shrink-0">
             <button
               onClick={() => setActiveTab('sales_tracker')}
-              className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs shadow-md transition flex items-center justify-center gap-2"
+              className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-stone-50 font-semibold text-xs shadow-xs transition flex items-center justify-center gap-2"
             >
               <TrendingUp size={14} />
-              <span>Samaan Bika & Sales Tracker</span>
+              <span>Samaan Bika &amp; Sales Tracker</span>
             </button>
             <button
               onClick={handleQuickUploadTest}
-              className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition flex items-center justify-center gap-2"
+              className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-stone-100 font-semibold text-xs border border-white/15 transition flex items-center justify-center gap-2"
             >
-              <Sparkles size={14} className="text-amber-400" />
-              <span>⚡ 1-Click Upload Test (&lt;0.1ms)</span>
+              <Sparkles size={14} className="text-amber-300" />
+              <span>Quick Demo Upload</span>
             </button>
           </div>
         </div>
@@ -374,85 +377,85 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       </div>
 
       {/* ======================================================== */}
-      {/* 4. UNIFIED 4-METRIC KPI GRID (DARK THEME & MOBILE)       */}
+      {/* 4. UNIFIED 4-METRIC KPI GRID                             */}
       {/* ======================================================== */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         
         {/* Metric 1: Total Pieces Sold */}
-        <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
               Kul Samaan Bika (Units Sold)
             </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center border border-amber-200 dark:border-amber-800/60">
+            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-stone-800 text-amber-700 dark:text-amber-300 flex items-center justify-center border border-amber-200/70 dark:border-stone-700">
               <ShoppingBag size={15} />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black font-serif text-stone-950 dark:text-stone-100">
+            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
               {totalUnitsSold} Pieces
             </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-bold text-amber-700 dark:text-amber-400">
-              <span>🔥 {shopGarments.length} Active Product Lines</span>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+              <span>{shopGarments.length} Active Product Lines</span>
             </div>
           </div>
         </div>
 
         {/* Metric 2: Total Sales Generated */}
-        <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
-              Kul Sales Aayi (Gross Revenue)
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              Gross Sales Revenue
             </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center border border-emerald-200 dark:border-emerald-800/60">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center border border-emerald-200/70 dark:border-emerald-800/50">
               <DollarSign size={15} />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black font-serif text-stone-950 dark:text-stone-100">
+            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
               ₹{totalSalesRevenue.toLocaleString('en-IN')}
             </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-              <span>↑ +38% through Doorstep Trials</span>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+              <span>+38% from Doorstep Trials</span>
             </div>
           </div>
         </div>
 
         {/* Metric 3: Net Bank Payout (94.5%) */}
-        <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
-              Net Dukaan Payout (94.5% Kept)
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              Net Dukaan Payout (94.5%)
             </span>
-            <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center border border-sky-200 dark:border-sky-800/60">
+            <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 flex items-center justify-center border border-sky-200/70 dark:border-sky-800/50">
               <Crown size={15} />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black font-serif text-stone-950 dark:text-stone-100">
+            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
               ₹{totalNetPayout.toLocaleString('en-IN')}
             </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-bold text-sky-700 dark:text-sky-400">
-              <span>✓ Direct UPI/Bank settlement (Only 5.5% Rivaat Cut)</span>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-sky-700 dark:text-sky-300">
+              <span>Direct UPI / Bank (5.5% platform fee)</span>
             </div>
           </div>
         </div>
 
         {/* Metric 4: Active Home Trials */}
-        <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
-              Live Home Trials in Transit
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
+              Home Trials in Transit
             </span>
-            <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center border border-purple-200 dark:border-purple-800/60">
+            <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-stone-700">
               <Bike size={15} />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black font-serif text-stone-950 dark:text-stone-100">
+            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
               {activeOrders.length} Order Active
             </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-bold text-purple-700 dark:text-purple-400">
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-stone-600 dark:text-stone-400">
               <span>Rider Vikram Yadav assigned</span>
             </div>
           </div>
@@ -461,23 +464,27 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       </div>
 
       {/* ======================================================== */}
-      {/* 5. UNIFIED STORE NAVIGATION TABS (MATCHING CUSTOMER)     */}
+      {/* 5. UNIFIED STORE NAVIGATION TABS                         */}
       {/* ======================================================== */}
-      <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-2.5 gap-3">
-        <div className="flex items-center gap-1.5 text-xs font-bold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
+      <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800/70 pb-2.5 gap-3">
+        <div className="flex items-center gap-1.5 text-xs font-semibold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
           
           {/* PRIMARY TAB: Samaan Bika & Sales Tracker */}
           <button
             onClick={() => setActiveTab('sales_tracker')}
             className={`px-3.5 sm:px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'sales_tracker'
-                ? 'bg-amber-600 text-white shadow-sm'
-                : 'text-stone-700 dark:text-amber-200 hover:text-stone-950 dark:hover:text-white bg-amber-50/80 dark:bg-stone-900 border border-amber-300 dark:border-stone-700'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
-            <TrendingUp size={14} className={activeTab === 'sales_tracker' ? 'text-white' : 'text-amber-700 dark:text-amber-400'} />
-            <span>👑 Samaan Bika &amp; Sales</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-amber-400 text-stone-950 font-black">
+            <TrendingUp size={14} className={activeTab === 'sales_tracker' ? 'text-amber-200 dark:text-stone-100' : 'text-amber-700 dark:text-amber-400'} />
+            <span>Samaan Bika &amp; Sales</span>
+            <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold ${
+              activeTab === 'sales_tracker'
+                ? 'bg-stone-50/20 text-stone-50'
+                : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
+            }`}>
               Primary
             </span>
           </button>
@@ -487,8 +494,8 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             onClick={() => setActiveTab('orders')}
             className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'orders'
-                ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
             <Package size={14} />
@@ -500,8 +507,8 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             onClick={() => setActiveTab('inventory')}
             className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'inventory'
-                ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
             <Store size={14} />
@@ -513,8 +520,8 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             onClick={() => setActiveTab('upload')}
             className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'upload'
-                ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
             <PlusCircle size={14} />
@@ -526,8 +533,8 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             onClick={() => setActiveTab('benefits')}
             className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               activeTab === 'benefits'
-                ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
             <BarChart3 size={14} />
@@ -539,9 +546,9 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
         {/* Quick Add Button (Desktop) */}
         <button
           onClick={() => setActiveTab('upload')}
-          className="hidden md:flex items-center gap-1.5 px-4 py-2 rounded-xl bg-stone-900 dark:bg-amber-600 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition active:scale-95 whitespace-nowrap flex-shrink-0"
+          className="hidden md:flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-stone-50 text-xs font-semibold shadow-xs transition active:scale-95 whitespace-nowrap flex-shrink-0"
         >
-          <Camera size={14} className="text-amber-400 dark:text-stone-950" />
+          <Camera size={14} />
           <span>Upload New Piece</span>
         </button>
       </div>
@@ -553,7 +560,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
         <div className="space-y-6 animate-fade-in">
           
           {/* Header & Filter Controls */}
-          <div className="bg-white dark:bg-[#161311] rounded-2xl border border-stone-200/90 dark:border-stone-800/80 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-2xl border border-stone-200/80 dark:border-stone-800/70 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 font-serif flex items-center gap-1">
@@ -620,7 +627,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
               return (
                 <div
                   key={garment.id}
-                  className="bg-white dark:bg-[#161311] rounded-3xl border border-stone-200/90 dark:border-stone-800/80 hover:border-amber-400 dark:hover:border-amber-500/80 p-5 shadow-xs transition flex flex-col md:flex-row md:items-center justify-between gap-6"
+                  className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl border border-stone-200/80 dark:border-stone-800/70 p-5 shadow-xs transition flex flex-col md:flex-row md:items-center justify-between gap-6"
                 >
                   {/* Left: Garment Image + Basic Info */}
                   <div className="flex items-center gap-4 min-w-0">
@@ -722,7 +729,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           </div>
 
           {/* RECENT SETTLED DOORSTEP INVOICES FEED */}
-          <div className="bg-white dark:bg-[#161311] rounded-3xl border border-stone-200/90 dark:border-stone-800/80 p-6 shadow-xs space-y-4">
+          <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl border border-stone-200/80 dark:border-stone-800/70 p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 font-serif">
@@ -813,14 +820,14 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             {activeOrders.map((order) => (
               <div
                 key={order.id}
-                className="p-5 rounded-3xl bg-white dark:bg-[#161311] border border-stone-200 dark:border-stone-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-amber-400 transition"
+                className="p-5 rounded-3xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800/70 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-stone-800 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-stone-700">
                       Order #{order.id}
                     </span>
-                    <span className="text-xs text-stone-500 dark:text-stone-400 font-semibold">{order.slot}</span>
+                    <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">{order.slot}</span>
                   </div>
                   <h3 className="text-base font-bold text-stone-900 dark:text-stone-100">
                     Customer: {order.customerName} ({order.customerPhone})
@@ -828,8 +835,8 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                   <p className="text-xs text-stone-600 dark:text-stone-400">
                     Delivery Address: {order.deliveryAddress}
                   </p>
-                  <p className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800/60 inline-block font-medium">
-                    💬 Note: "{order.familyNote || 'Family trying fabric & fit'}"
+                  <p className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50/70 dark:bg-stone-900 px-2.5 py-1 rounded-lg border border-amber-200/70 dark:border-stone-800 inline-block font-medium">
+                    Note: "{order.familyNote || 'Family trying fabric & fit'}"
                   </p>
                 </div>
 
@@ -879,16 +886,16 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             {shopGarments.map((garment) => (
               <div
                 key={garment.id}
-                className="p-4 rounded-2xl bg-white dark:bg-[#161311] border border-stone-200 dark:border-stone-800 shadow-xs hover:border-amber-400 transition flex gap-3.5 items-center"
+                className="p-4 rounded-2xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex gap-3.5 items-center"
               >
                 <img
                   src={garment.images[0]}
                   alt={garment.title}
-                  className="w-20 h-24 object-cover rounded-xl shadow-sm border border-stone-200 dark:border-stone-700"
+                  className="w-20 h-24 object-cover rounded-xl border border-stone-200 dark:border-stone-700"
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded">
+                    <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-1.5 py-0.5 rounded">
                       Live in Catalog ✓
                     </span>
                     <span className="text-[10px] text-stone-400">{garment.category}</span>
@@ -896,11 +903,11 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                   <h4 className="text-xs font-bold text-stone-900 dark:text-stone-100 truncate mt-1 font-serif">{garment.title}</h4>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{garment.fabric}</p>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-sm font-extrabold text-stone-900 dark:text-stone-100">
+                    <span className="text-sm font-bold text-stone-900 dark:text-stone-100">
                       ₹{garment.price.toLocaleString('en-IN')}
                     </span>
-                    <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-1.5 py-0.2 rounded">
-                      🔥 {garment.unitsSold} bika
+                    <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-stone-900 px-1.5 py-0.2 rounded">
+                      {garment.unitsSold} bika
                     </span>
                   </div>
                   <div className="flex gap-1 mt-1 text-[10px] text-stone-400">
@@ -914,43 +921,43 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       )}
 
       {/* ======================================================== */}
-      {/* TAB 4: UPLOAD GARMENTS & SUB-0.1MS LIVE SYNC            */}
+      {/* TAB 4: UPLOAD GARMENTS                                   */}
       {/* ======================================================== */}
       {activeTab === 'upload' && (
-        <div className="bg-white dark:bg-[#161311] rounded-3xl border border-stone-200 dark:border-stone-800 p-6 sm:p-8 shadow-sm space-y-6 animate-fade-in">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl border border-stone-200 dark:border-stone-800 p-6 sm:p-8 shadow-xs space-y-6 animate-fade-in">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 flex items-center gap-1">
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100/80 dark:bg-stone-800 text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                 <Camera className="w-3 h-3 text-amber-700 dark:text-amber-400" />
-                📸 High-Res Fabric Photo & Live Sync
+                Rack Photos &amp; Neighborhood Sync
               </span>
             </div>
             <h2 className="text-xl font-bold font-serif text-stone-900 dark:text-stone-100 mt-1">
               Add New Garment to Shop Catalog
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              Upload clear photos of the garment from your shop rack or mannequin. It reflects instantly on local customer phones.
+              Snap clear photos directly from your shop rack or mannequin — shoppers nearby can request it right away.
             </p>
           </div>
 
-          {/* Sub-0.1ms Sync Callout & 1-Click Test Button */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-amber-50 via-orange-50 to-amber-100 dark:from-stone-900 dark:via-stone-900 dark:to-amber-950/40 p-4 rounded-2xl border border-amber-200 dark:border-amber-900/40">
+          {/* Instant Sync Callout & Demo Piece Button */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-100/80 dark:bg-stone-900/70 p-4 rounded-2xl border border-stone-200/80 dark:border-stone-800">
             <div>
-              <div className="flex items-center gap-2 text-amber-900 dark:text-amber-300 font-bold text-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-                <span>⚡ Sub-0.1ms Real-Time Sync Engine Enabled</span>
+              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-semibold text-xs">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                <span>Instant Neighborhood Sync Ready</span>
               </div>
               <p className="text-[11px] text-stone-600 dark:text-stone-400 mt-0.5">
-                Any clothes you add will appear immediately in the Customer Dashboard in &lt; 0.1 ms without page reload.
+                New clothes appear directly on customer phones with no page reload required.
               </p>
             </div>
             <button
               type="button"
               onClick={handleQuickUploadTest}
-              className="px-4 py-2.5 bg-stone-900 dark:bg-amber-600 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm whitespace-nowrap self-start sm:self-auto active:scale-95"
+              className="px-4 py-2.5 bg-stone-900 dark:bg-amber-600 hover:bg-amber-700 text-stone-50 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-xs whitespace-nowrap self-start sm:self-auto active:scale-95"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400 dark:text-stone-950" />
-              <span>⚡ 1-Click Test Instant Upload (&lt;0.1ms)</span>
+              <Sparkles className="w-3.5 h-3.5 text-amber-200 dark:text-stone-100" />
+              <span>Quick Demo Upload</span>
             </button>
           </div>
 
@@ -1136,57 +1143,57 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Total Sales via Rivaat</span>
-              <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 font-serif">
+            <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
+              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">Total Sales via Rivaat</span>
+              <div className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 font-serif">
                 ₹{TOTAL_LOCAL_ECONOMY_STATS.totalSalesGenerated.toLocaleString('en-IN')}
               </div>
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
                 <TrendingUp size={13} /> +{TOTAL_LOCAL_ECONOMY_STATS.averageGrowthPct}% Surge
               </p>
             </div>
 
-            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Dead-Stock Reduced</span>
-              <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-serif">
+            <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
+              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">Dead-Stock Reduced</span>
+              <div className="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-serif">
                 {TOTAL_LOCAL_ECONOMY_STATS.averageDeadStockReduction}%
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Craft Families</span>
-              <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 font-serif">
+            <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
+              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">Craft Families</span>
+              <div className="text-xl sm:text-2xl font-bold text-stone-900 dark:text-stone-100 font-serif">
                 {TOTAL_LOCAL_ECONOMY_STATS.totalArtisansSupported} Families
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Repeat Trial Rate</span>
-              <div className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-400 font-serif">
+            <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
+              <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">Repeat Trial Rate</span>
+              <div className="text-xl sm:text-2xl font-bold text-amber-700 dark:text-amber-300 font-serif">
                 {TOTAL_LOCAL_ECONOMY_STATS.customerRetentionPct}%
               </div>
             </div>
           </div>
 
-          <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#1A1612] via-[#241E17] to-[#120F0D] text-white space-y-4 border border-amber-950/40">
-            <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider font-serif">
-              <Sparkles className="w-4 h-4" /> The Rivaat Hyperlocal Revolution
+          <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#28221D] to-[#211C18] text-stone-100 space-y-4 border border-stone-700/60">
+            <div className="flex items-center gap-2 text-amber-300 font-semibold text-xs font-serif">
+              <Sparkles className="w-4 h-4" /> Why Local Boutiques Grow with Rivaat
             </div>
             <h2 className="text-xl sm:text-2xl font-bold font-serif leading-snug">
-              Why Local Shops Win with Rivaat’s "Try at Home" Model
+              Built Around Real Neighborhood Shopping
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-stone-300 pt-2">
-              <div className="bg-white/10 p-5 rounded-2xl border border-white/15">
-                <span className="font-bold text-amber-300 block mb-1.5 font-serif text-sm">1. Zero Damage, Zero Return Cost</span>
-                In normal e-commerce, returns take 7 days and clothes get ruined in boxes. In Rivaat, our rider waits at the door; unsold clothes come right back within 1 hour!
+              <div className="bg-white/5 p-5 rounded-2xl border border-white/10">
+                <span className="font-bold text-amber-200 block mb-1.5 font-serif text-sm">1. Zero Damage, Zero Return Cost</span>
+                In normal e-commerce, returns take 7 days and clothes get rumpled in boxes. On Rivaat, the rider waits briefly at the door and brings unsold pieces right back.
               </div>
-              <div className="bg-white/10 p-5 rounded-2xl border border-white/15">
-                <span className="font-bold text-amber-300 block mb-1.5 font-serif text-sm">2. Local Trust & Family Buy-in</span>
-                Customers hesitate to buy ethnic wear without showing mothers, elders, or spouses. Doorstep trial lets the entire family touch the fabric and approve!
+              <div className="bg-white/5 p-5 rounded-2xl border border-white/10">
+                <span className="font-bold text-amber-200 block mb-1.5 font-serif text-sm">2. Family Approval at Home</span>
+                Shoppers hesitate to buy silk sarees or wedding wear without showing family elders. Home trial lets the whole family feel the weave before buying.
               </div>
-              <div className="bg-white/10 p-5 rounded-2xl border border-white/15">
-                <span className="font-bold text-amber-300 block mb-1.5 font-serif text-sm">3. Instant Sub-0.1ms Catalog Sync</span>
-                You don’t need complex studios. Just snap photos on your phone; your garments are live in the local neighborhood catalog within milliseconds.
+              <div className="bg-white/5 p-5 rounded-2xl border border-white/10">
+                <span className="font-bold text-amber-200 block mb-1.5 font-serif text-sm">3. Phone Photo to Live Catalog</span>
+                No studio setup required — just click a photo from your rack and nearby customers can book it for trial right away.
               </div>
             </div>
           </div>

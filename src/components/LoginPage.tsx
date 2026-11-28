@@ -403,24 +403,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       hindi: 'ग्राहक',
       subtitle: '₹0 Home Trial • Max 10 Outfits',
       icon: User,
-      accentRing: 'ring-amber-500 border-amber-500 bg-amber-50 dark:bg-amber-950/50 text-amber-950 dark:text-amber-200',
-      btnBg: 'bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white shadow-amber-600/25',
+      accentRing: 'ring-amber-600/60 border-amber-600/70 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200',
+      btnBg: 'bg-amber-600 hover:bg-amber-700 text-stone-50 shadow-sm',
     },
     shopkeeper: {
       title: 'Shopkeeper',
       hindi: 'दुकानदार',
       subtitle: '94.5% Payout • Live Catalog',
       icon: Store,
-      accentRing: 'ring-stone-800 dark:ring-amber-400 border-stone-900 dark:border-amber-400 bg-stone-900 text-white',
-      btnBg: 'bg-stone-900 dark:bg-amber-600 hover:bg-stone-800 dark:hover:bg-amber-500 text-white shadow-stone-900/25',
+      accentRing: 'ring-stone-700/60 dark:ring-amber-500/60 border-stone-800 dark:border-amber-500/70 bg-stone-900 text-stone-50',
+      btnBg: 'bg-stone-900 dark:bg-amber-600 hover:bg-stone-800 dark:hover:bg-amber-700 text-stone-50 shadow-sm',
     },
     delivery: {
       title: 'Delivery Partner',
       hindi: 'डिलीवरी साथी',
       subtitle: 'Pickups • Doorstep Spot POS',
       icon: Bike,
-      accentRing: 'ring-sky-500 border-sky-600 bg-sky-600 text-white',
-      btnBg: 'bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-700 hover:to-blue-800 text-white shadow-sky-600/25',
+      accentRing: 'ring-sky-600/60 border-sky-600 bg-sky-600 text-stone-50',
+      btnBg: 'bg-sky-600 hover:bg-sky-700 text-stone-50 shadow-sm',
     },
   };
 
@@ -429,7 +429,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       className={`${
         isModal
           ? 'w-full'
-          : 'min-h-screen bg-[#FBF9F5] dark:bg-[#0D0B0A] flex flex-col justify-between'
+          : 'min-h-screen bg-[#F6F2EA] dark:bg-[#1B1816] flex flex-col justify-between'
       } text-stone-900 dark:text-stone-100 transition-colors duration-200`}
     >
       {/* Top Bar (Standalone First Page Only) */}
@@ -493,22 +493,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <img
               src="./rivaat-crest.svg"
               alt="Rivaat Official Crest"
-              className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 object-contain drop-shadow-xl"
+              className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 object-contain"
             />
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/60 text-[11px] font-bold">
-              <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-              <span>Hyperlocal Try-at-Home Clothing Network</span>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/70 dark:bg-stone-800/80 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-stone-700 text-[11px] font-semibold">
+              <span>Neighborhood Try-at-Home Boutiques</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black font-serif text-stone-950 dark:text-amber-50 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold font-serif text-stone-900 dark:text-stone-100 tracking-tight">
               Welcome to Rivaat
             </h1>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">
-              Log in or create an account to enter your personalized portal — or skip straight to browse outfits as a Customer.
+              Sign in or register for your portal — or browse neighborhood outfits right away.
             </p>
           </div>
 
           {/* Auth Card */}
-          <div className="bg-white dark:bg-[#161311] p-5 sm:p-7 rounded-3xl shadow-2xl border border-stone-200/90 dark:border-stone-800 space-y-5 relative transition-colors">
+          <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 sm:p-7 rounded-3xl shadow-lg border border-stone-200/90 dark:border-stone-800 space-y-5 relative transition-colors">
             {onClose && (
               <button
                 type="button"
@@ -1059,11 +1058,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type="button"
                 onClick={() => handleQuickDemo(selectedRole)}
-                className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-950/70 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 font-bold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99]"
+                className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-stone-800/70 hover:bg-amber-100/80 dark:hover:bg-stone-800 border border-amber-200/80 dark:border-stone-700 text-amber-900 dark:text-amber-200 font-semibold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99]"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>
-                  ⚡ 1-Click Demo Login as{' '}
+                  Demo Login as{' '}
                   {selectedRole === 'customer'
                     ? 'Aarav Sharma (Customer)'
                     : selectedRole === 'shopkeeper'

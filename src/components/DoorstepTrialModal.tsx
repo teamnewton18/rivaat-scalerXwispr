@@ -82,22 +82,22 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md p-0 sm:p-6 flex items-end sm:items-center justify-center animate-fade-in">
-      <div className="relative w-full max-w-4xl bg-white dark:bg-[#161311] border border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col transition-colors">
+      <div className="relative w-full max-w-4xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 rounded-t-3xl sm:rounded-3xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col transition-colors">
         
         {/* Header */}
-        <div className="p-5 sm:p-6 bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 text-white flex items-center justify-between">
+        <div className="p-5 sm:p-6 bg-stone-900 dark:bg-[#1D1916] border-b border-stone-800 text-stone-100 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white/20 backdrop-blur-md uppercase tracking-wider">
-                Live Doorstep Trial Room
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/20 text-amber-300 border border-amber-500/30">
+                Doorstep Trial Room
               </span>
-              <span className="text-orange-200 text-xs">Order #{order.id}</span>
+              <span className="text-stone-400 text-xs">Order #{order.id}</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-bold font-serif mt-1">
               {order.customerName}’s Home Trial Decision
             </h2>
-            <p className="text-xs text-orange-100 flex items-center gap-1.5 mt-0.5">
-              <Bike className="w-3.5 h-3.5 text-orange-200 fill-orange-200" /> Delivered by {order.riderName || 'Vikram Yadav (Rivaat Saathi)'}
+            <p className="text-xs text-stone-300 flex items-center gap-1.5 mt-0.5">
+              <Bike className="w-3.5 h-3.5 text-amber-300" /> Delivered by {order.riderName || 'Vikram Yadav (Rivaat Saathi)'}
             </p>
           </div>
           <button

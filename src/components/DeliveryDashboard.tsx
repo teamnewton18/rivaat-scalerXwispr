@@ -233,54 +233,54 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       {/* ======================================================== */}
       {/* 1. TOP BOUTIQUE CONTROL BAR WITH RIDER LOGO & AVATAR     */}
       {/* ======================================================== */}
-      <div className="bg-white dark:bg-[#161311] rounded-2xl border border-stone-200/90 dark:border-stone-800/80 px-4 py-2.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition-colors duration-200">
+      <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-2xl border border-stone-200/80 dark:border-stone-800/70 px-4 py-2.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition-colors duration-200">
         
         {/* Left: Rider Shift Info & Assigned Zone with Avatar Logo */}
         <div className="flex items-center gap-2.5 flex-wrap">
           <div className="flex items-center gap-2">
-            <div className="relative w-8 h-8 rounded-xl overflow-hidden border-2 border-sky-500 shadow-xs flex-shrink-0 bg-stone-100 dark:bg-stone-800">
+            <div className="relative w-8 h-8 rounded-xl overflow-hidden border border-sky-500/50 flex-shrink-0 bg-stone-100 dark:bg-stone-800">
               <img
                 src={currentUser?.avatar || 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80'}
                 alt={currentUser?.name || 'Vikram Yadav'}
                 className="w-full h-full object-cover"
               />
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-stone-900" />
+              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9F4] dark:ring-[#25211E]" />
             </div>
             <div>
               <span className="font-bold font-serif text-stone-900 dark:text-stone-100 text-xs sm:text-sm block leading-tight">
                 {currentUser?.name || 'Vikram Yadav'}
               </span>
-              <span className="text-[10px] text-sky-700 dark:text-sky-400 font-semibold flex items-center gap-1">
-                <span>{currentUser?.riderId || 'Rivaat Saathi #104'}</span> • <span>POS &amp; Thermal Printer Ready</span>
+              <span className="text-[10px] text-sky-700 dark:text-sky-300 font-medium flex items-center gap-1">
+                <span>{currentUser?.riderId || 'Rivaat Saathi #104'}</span> • <span>POS &amp; Printer Ready</span>
               </span>
             </div>
           </div>
           <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">•</span>
           <span className="text-stone-500 dark:text-stone-400 flex items-center gap-1">
             <MapPin size={12} className="text-stone-400" />
-            <span>Zone: {currentUser?.zone || 'South Delhi & Central Hub (8-10 km radius)'}</span>
+            <span>Zone: {currentUser?.zone || 'South Delhi & Central Hub (8–10 km radius)'}</span>
           </span>
           <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">•</span>
           
           {/* Status Tag */}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 font-bold text-[11px]">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 font-medium text-[11px]">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
             <span>Active Doorstep Shift • Ready for Pickup</span>
           </span>
         </div>
 
         {/* Right: Equipment Kit Status */}
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 font-bold text-[11px]">
-            <Printer size={12} className="text-purple-600 dark:text-purple-400" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300 border border-stone-200/80 dark:border-stone-800 font-medium text-[11px]">
+            <Printer size={12} className="text-stone-600 dark:text-stone-400" />
             <span>Portable Printer (98%)</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 font-bold text-[11px]">
-            <CreditCard size={12} className="text-sky-600 dark:text-sky-400" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50/70 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/50 font-medium text-[11px]">
+            <CreditCard size={12} className="text-sky-700 dark:text-sky-300" />
             <span>Wireless POS Connected</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60 font-bold text-[11px]">
-            <Banknote size={12} className="text-amber-600 dark:text-amber-400" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50/70 dark:bg-stone-900 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-stone-800 font-medium text-[11px]">
+            <Banknote size={12} className="text-amber-700 dark:text-amber-400" />
             <span>Cash Float (₹2,500)</span>
           </span>
         </div>
@@ -288,29 +288,26 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       </div>
 
       {/* ======================================================== */}
-      {/* 2. HERO SHOWCASE BANNER (EXACT SAME AS CUSTOMER)         */}
+      {/* 2. HERO SHOWCASE BANNER                                  */}
       {/* ======================================================== */}
-      <div className="bg-gradient-to-r from-[#1A1612] via-[#241E17] to-[#120F0D] rounded-3xl p-6 sm:p-8 text-white border border-amber-950/40 shadow-sm relative overflow-hidden">
-        
-        {/* Subtle decorative glow */}
-        <div className="absolute -top-12 -right-12 w-64 h-64 bg-amber-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="bg-gradient-to-r from-[#28221D] to-[#211C18] rounded-3xl p-6 sm:p-8 text-stone-100 border border-stone-700/60 shadow-sm relative overflow-hidden">
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-400/10 text-amber-300 border border-amber-400/30 flex items-center gap-1 font-serif">
-                <Crown size={12} className="text-amber-400" />
+              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-200 border border-amber-400/25 flex items-center gap-1 font-serif">
+                <Crown size={12} className="text-amber-300" />
                 Rivaat Delivery Saathi Hub
               </span>
               <span className="text-xs text-stone-400 font-serif">Shift #412 • Same-Day Dispatch</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-black font-serif tracking-tight text-white leading-tight">
-              Doorstep Trial Express & Multi-Dukaan Dispatch
+            <h1 className="text-2xl sm:text-3xl font-bold font-serif tracking-tight text-stone-100 leading-tight">
+              Doorstep Trial Express &amp; Multi-Dukaan Dispatch
             </h1>
 
-            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed font-light">
-              Local dukaano se kapde collect karein, customer ke ghar par trial karwayein, spot cash/POS swipe lein, aur bache hue kapde turant respective dukaano ko return karein. Har dukaan ka stock aur bill alag segregate rehta hai.
+            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+              Collect selected pieces from local shops, assist with doorstep fitting, settle only kept garments via Cash/POS, and return remaining items cleanly per boutique.
             </p>
           </div>
 
@@ -334,85 +331,85 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       </div>
 
       {/* ======================================================== */}
-      {/* 3. UNIFIED 4-METRIC KPI GRID (DARK THEME & MOBILE)       */}
+      {/* 3. UNIFIED 4-METRIC KPI GRID                             */}
       {/* ======================================================== */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         
         {/* Metric 1: Shops on Route */}
-        <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
               Shops on Route
             </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center border border-amber-200 dark:border-amber-800/60">
+            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-stone-800 text-amber-700 dark:text-amber-300 flex items-center justify-center border border-amber-200/70 dark:border-stone-700">
               <Store size={15} />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black font-serif text-stone-950 dark:text-stone-100">
+            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
               {shopsInOrder.length} Local Dukaans
             </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-bold text-amber-700 dark:text-amber-400">
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
               <span>Chandni Chowk, Lajpat & South Ex</span>
             </div>
           </div>
         </div>
 
         {/* Metric 2: Picked Garments */}
-        <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
               Clothes in Bag
             </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center border border-emerald-200 dark:border-emerald-800/60">
+            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center border border-emerald-200/70 dark:border-emerald-800/50">
               <ShoppingBag size={15} />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black font-serif text-stone-950 dark:text-stone-100">
+            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
               {actuallyPickedItems.length} of {order.items.length} Picked
             </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
               <span>{unpickedItems.length > 0 ? `${unpickedItems.length} left safely at shop` : 'All items in bag'}</span>
             </div>
           </div>
         </div>
 
         {/* Metric 3: Target Doorstep Value */}
-        <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
               Doorstep Trial Value
             </span>
-            <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center border border-sky-200 dark:border-sky-800/60">
+            <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 flex items-center justify-center border border-sky-200/70 dark:border-sky-800/50">
               <DollarSign size={15} />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-2xl font-black font-serif text-stone-950 dark:text-stone-100">
+            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
               ₹{order.items.reduce((acc, curr) => acc + curr.price, 0).toLocaleString('en-IN')}
             </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-bold text-sky-700 dark:text-sky-400">
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-sky-700 dark:text-sky-300">
               <span>₹0 Advance • Pay only after trying</span>
             </div>
           </div>
         </div>
 
         {/* Metric 4: Distance SLA Target */}
-        <div className="bg-white dark:bg-[#161311] p-5 rounded-2xl border border-stone-200/90 dark:border-stone-800/80 shadow-xs hover:border-amber-400/60 transition flex flex-col justify-between">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-stone-500 dark:text-stone-400 uppercase tracking-wide">
+            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
               Delivery SLA Target
             </span>
-            <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 flex items-center justify-center border border-purple-200 dark:border-purple-800/60">
+            <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-stone-700">
               <Truck size={15} />
             </div>
           </div>
           <div className="mt-3">
-            <div className="text-xl font-black font-serif text-stone-950 dark:text-stone-100">
-              Same-Day (8-10 km)
+            <div className="text-xl font-bold font-serif text-stone-900 dark:text-stone-100">
+              Same-Day (8–10 km)
             </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-bold text-purple-700 dark:text-purple-400">
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-stone-600 dark:text-stone-400">
               <span>Slot: {order.slot}</span>
             </div>
           </div>
@@ -421,20 +418,20 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       </div>
 
       {/* ======================================================== */}
-      {/* 4. UNIFIED CAPSULE STEPPER BAR (MATCHING CUSTOMER TABS)  */}
+      {/* 4. UNIFIED CAPSULE STEPPER BAR                           */}
       {/* ======================================================== */}
-      <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 pb-2.5 gap-3">
-        <div className="flex items-center gap-1.5 text-xs font-bold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
+      <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800/70 pb-2.5 gap-3">
+        <div className="flex items-center gap-1.5 text-xs font-semibold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
           
           <button
             onClick={() => setDeliveryStep('pickup')}
             className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               deliveryStep === 'pickup'
-                ? 'bg-amber-600 text-white shadow-sm'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-stone-900 dark:bg-stone-800 text-white text-[10px] flex items-center justify-center">1</span>
+            <span className="w-4 h-4 rounded-full bg-stone-800 dark:bg-stone-900/60 text-stone-100 text-[10px] flex items-center justify-center">1</span>
             <span>Pickup ({shopsInOrder.length} Shops)</span>
           </button>
 
@@ -442,11 +439,11 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             onClick={() => setDeliveryStep('transit')}
             className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               deliveryStep === 'transit'
-                ? 'bg-amber-600 text-white shadow-sm'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-stone-900 dark:bg-stone-800 text-white text-[10px] flex items-center justify-center">2</span>
+            <span className="w-4 h-4 rounded-full bg-stone-800 dark:bg-stone-900/60 text-stone-100 text-[10px] flex items-center justify-center">2</span>
             <span>Ride to Customer</span>
           </button>
 
@@ -454,11 +451,11 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             onClick={() => setDeliveryStep('doorstep_decision')}
             className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               deliveryStep === 'doorstep_decision'
-                ? 'bg-amber-600 text-white shadow-sm'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-stone-900 dark:bg-stone-800 text-white text-[10px] flex items-center justify-center">3</span>
+            <span className="w-4 h-4 rounded-full bg-stone-800 dark:bg-stone-900/60 text-stone-100 text-[10px] flex items-center justify-center">3</span>
             <span>Doorstep Trial &amp; Spot Bill</span>
           </button>
 
@@ -466,11 +463,11 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             onClick={() => setDeliveryStep('return_to_shop')}
             className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
               deliveryStep === 'return_to_shop'
-                ? 'bg-amber-600 text-white shadow-sm'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
+                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
+                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-stone-900 dark:bg-stone-800 text-white text-[10px] flex items-center justify-center">4</span>
+            <span className="w-4 h-4 rounded-full bg-stone-800 dark:bg-stone-900/60 text-stone-100 text-[10px] flex items-center justify-center">4</span>
             <span>Return to Shops</span>
           </button>
 
@@ -485,7 +482,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       {/* STEP 1: MULTI-SHOP PICKUP ITINERARY                      */}
       {/* ======================================================== */}
       {deliveryStep === 'pickup' && (
-        <div className="bg-white dark:bg-[#161311] rounded-3xl p-6 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-sm space-y-6 animate-fade-in">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl p-6 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-xs space-y-6 animate-fade-in">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider font-serif">
               <Store className="w-4 h-4" /> Step 1: Multi-Shop Pickup Itinerary
@@ -610,9 +607,9 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             <button
               onClick={handleConfirmPickup}
               disabled={actuallyPickedItems.length === 0}
-              className={`px-6 py-3.5 sm:py-3 rounded-2xl font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition ${
+              className={`px-6 py-3.5 sm:py-3 rounded-2xl font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition ${
                 actuallyPickedItems.length > 0
-                  ? 'bg-amber-600 hover:bg-amber-700 text-white shadow-amber-600/30'
+                  ? 'bg-amber-600 hover:bg-amber-700 text-stone-50'
                   : 'bg-stone-300 dark:bg-stone-800 text-stone-500 cursor-not-allowed'
               }`}
             >
@@ -631,24 +628,24 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       {/* STEP 2: TRANSIT TO CUSTOMER                              */}
       {/* ======================================================== */}
       {deliveryStep === 'transit' && (
-        <div className="bg-white dark:bg-[#161311] rounded-3xl p-6 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-sm space-y-6 animate-fade-in text-center max-w-xl mx-auto">
-          <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-400 flex items-center justify-center mx-auto shadow-md">
-            <Bike className="w-8 h-8 animate-bounce" />
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl p-6 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-xs space-y-6 animate-fade-in text-center max-w-xl mx-auto">
+          <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto border border-amber-200/70 dark:border-amber-800/40">
+            <Bike className="w-8 h-8" />
           </div>
 
           <div>
-            <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider font-serif">
+            <span className="text-xs font-semibold text-amber-700 dark:text-amber-300 font-serif">
               Multi-Shop Wardrobe in Transit
             </span>
             <h2 className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100 mt-1">
               Heading to {order.customerName}’s Home
             </h2>
             <p className="text-xs text-stone-600 dark:text-stone-400 mt-1">
-              📍 {order.deliveryAddress}
+              {order.deliveryAddress}
             </p>
           </div>
 
-          <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-4 rounded-2xl text-left text-xs text-amber-900 dark:text-amber-200 space-y-1">
+          <div className="bg-amber-50/70 dark:bg-stone-900 border border-amber-200/70 dark:border-stone-800 p-4 rounded-2xl text-left text-xs text-amber-900 dark:text-amber-200 space-y-1">
             <span className="font-bold block font-serif">Customer Note for Trial:</span>
             <p className="italic text-stone-700 dark:text-stone-300">"{order.familyNote || 'Family checking quality and fit'}"</p>
           </div>
@@ -656,15 +653,15 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <a
               href={`tel:${order.customerPhone}`}
-              className="px-4 py-3 sm:py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 text-xs font-bold flex items-center justify-center gap-2 hover:bg-stone-50 dark:hover:bg-stone-800"
+              className="px-4 py-3 sm:py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-stone-100 dark:hover:bg-stone-800"
             >
               <Phone className="w-3.5 h-3.5 text-stone-600 dark:text-stone-300" /> Call Customer
             </a>
             <button
               onClick={handleArrivedAtDoorstep}
-              className="px-6 py-3 sm:py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-600/30 flex items-center justify-center gap-2"
+              className="px-6 py-3 sm:py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-stone-50 text-xs font-semibold shadow-xs flex items-center justify-center gap-2"
             >
-              <span>Mark: Arrived at Doorstep 📍</span>
+              <span>Mark Arrived at Doorstep</span>
             </button>
           </div>
         </div>
@@ -674,7 +671,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       {/* STEP 3: DOORSTEP DECISION & SHOP-BRANDED THERMAL BILL   */}
       {/* ======================================================== */}
       {deliveryStep === 'doorstep_decision' && (
-        <div className="bg-white dark:bg-[#161311] rounded-3xl p-4 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-sm space-y-6 animate-fade-in">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl p-4 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-xs space-y-6 animate-fade-in">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-4">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider font-serif">
@@ -1021,9 +1018,9 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             <button
               onClick={handleFinishDoorstepCollection}
               disabled={keptItems.length > 0 && !paymentReceived}
-              className="w-full py-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-600/30 transition disabled:opacity-40"
+              className="w-full py-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-stone-50 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition disabled:opacity-40"
             >
-              <span>Hand Over Bill to Customer & Start Multi-Shop Return Route</span>
+              <span>Hand Over Bill to Customer &amp; Start Multi-Shop Return Route</span>
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -1034,50 +1031,50 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       {/* STEP 4: MULTI-SHOP RETURN ROUTING & SEGREGATED PAYOUTS    */}
       {/* ======================================================== */}
       {deliveryStep === 'return_to_shop' && (
-        <div className="bg-white dark:bg-[#161311] rounded-3xl p-4 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-sm space-y-6 animate-fade-in">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl p-4 sm:p-8 border border-stone-200 dark:border-stone-800 shadow-xs space-y-6 animate-fade-in">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider font-serif">
-              <RotateCcw className="w-4 h-4" /> Step 4: Multi-Shop Return Routing &amp; Segregated Payouts
+            <div className="flex items-center gap-2 text-xs font-semibold text-amber-700 dark:text-amber-300 font-serif">
+              <RotateCcw className="w-4 h-4" /> Step 4: Multi-Shop Return Routing &amp; Payouts
             </div>
             <h2 className="text-xl sm:text-2xl font-bold font-serif text-stone-900 dark:text-stone-100 mt-1">
               Return Items to Respective Stores &amp; Hand Over Payouts
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Each store only receives their own returned garments and their exact payment. Neither rider nor shopkeeper has any confusion.
+              Each store receives only its own returned garments and exact payout — zero confusion between shops.
             </p>
           </div>
 
           {/* 3-WAY INSTANT BILL DISPATCH CONFIRMATION */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-emerald-950 via-stone-900 to-teal-950 border-2 border-emerald-500 text-white space-y-3">
+          <div className="p-4 sm:p-5 rounded-2xl bg-stone-900 dark:bg-[#1D1916] border border-emerald-500/40 text-stone-100 space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-                <span className="text-xs font-black uppercase tracking-wider text-emerald-400">
-                  ⚡ 3-Way Instant Bill Synchronized (&lt; 0.05 ms)
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                <span className="text-xs font-semibold text-emerald-300">
+                  3-Way Receipt Shared Across Rider, Customer &amp; Boutiques
                 </span>
               </div>
-              <span className="text-[10px] bg-emerald-500/20 text-emerald-300 font-bold px-2 py-0.5 rounded-full border border-emerald-500/40">
-                Triple Broadcast Confirmed ✓
+              <span className="text-[10px] bg-emerald-500/15 text-emerald-300 font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30">
+                Receipt Confirmed ✓
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="bg-stone-800/80 p-3 rounded-xl border border-stone-700 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-stone-400 block">1. Delivery Boy POS</span>
-                <span className="font-bold text-white block">🖨️ Receipt Printed &amp; Saved</span>
-                <span className="text-[10px] text-emerald-400">Logged in Rider Machine #POS-104 ✓</span>
+              <div className="bg-stone-800/70 p-3 rounded-xl border border-stone-700/70 space-y-1">
+                <span className="text-[10px] font-medium text-stone-400 block">1. Delivery Partner POS</span>
+                <span className="font-semibold text-stone-100 block">Receipt Printed &amp; Saved</span>
+                <span className="text-[10px] text-emerald-300">Logged in Machine #POS-104 ✓</span>
               </div>
 
-              <div className="bg-stone-800/80 p-3 rounded-xl border border-stone-700 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-stone-400 block">2. Customer Device</span>
-                <span className="font-bold text-white block">📱 Instant Digital Bill</span>
-                <span className="text-[10px] text-emerald-400">Delivered to {order.customerName} ({order.customerPhone}) ✓</span>
+              <div className="bg-stone-800/70 p-3 rounded-xl border border-stone-700/70 space-y-1">
+                <span className="text-[10px] font-medium text-stone-400 block">2. Customer Device</span>
+                <span className="font-semibold text-stone-100 block">Digital Receipt Delivered</span>
+                <span className="text-[10px] text-emerald-300">Sent to {order.customerName} ({order.customerPhone}) ✓</span>
               </div>
 
-              <div className="bg-stone-800/80 p-3 rounded-xl border border-stone-700 space-y-1">
-                <span className="text-[10px] uppercase font-bold text-stone-400 block">3. Participating Shops</span>
-                <span className="font-bold text-white block">🏪 Instant Sales Ledgers</span>
-                <span className="text-[10px] text-emerald-400">Dispatched to {shopsInPickedOrder.length} local shops ✓</span>
+              <div className="bg-stone-800/70 p-3 rounded-xl border border-stone-700/70 space-y-1">
+                <span className="text-[10px] font-medium text-stone-400 block">3. Participating Shops</span>
+                <span className="font-semibold text-stone-100 block">Updated Sales Ledgers</span>
+                <span className="text-[10px] text-emerald-300">Shared with {shopsInPickedOrder.length} local shops ✓</span>
               </div>
             </div>
           </div>
@@ -1168,7 +1165,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             </span>
             <button
               onClick={handleCompleteReturnToShop}
-              className="px-6 py-3.5 sm:py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 transition"
+              className="px-6 py-3.5 sm:py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-stone-50 font-semibold text-xs shadow-sm flex items-center justify-center gap-2 transition"
             >
               <CheckCircle className="w-4 h-4" />
               <span>Confirm All Shops Restocked &amp; Complete</span>
@@ -1179,8 +1176,8 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
 
       {/* COMPLETED SUCCESS STATE */}
       {deliveryStep === 'completed' && (
-        <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-3xl p-6 sm:p-8 text-center space-y-4 animate-fade-in max-w-xl mx-auto">
-          <div className="w-16 h-16 bg-emerald-600 text-white rounded-full flex items-center justify-center mx-auto shadow-lg shadow-emerald-600/30">
+        <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-3xl p-6 sm:p-8 text-center space-y-4 animate-fade-in max-w-xl mx-auto">
+          <div className="w-16 h-16 bg-emerald-600 text-stone-50 rounded-full flex items-center justify-center mx-auto shadow-sm">
             <CheckCircle className="w-8 h-8" />
           </div>
 
