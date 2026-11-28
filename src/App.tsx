@@ -231,13 +231,20 @@ export const App: React.FC = () => {
   } | null>(null);
 
   // Cross-tab BroadcastChannel for multi-window ultra-low latency sync
+  const syncChannelRef = React.useRef<BroadcastChannel | null>(null);
+  const tabIdRef = React.useRef<string>(
+    `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  );
+
   React.useEffect(() => {
     if (typeof window === 'undefined' || !window.BroadcastChannel) return;
     const channel = new BroadcastChannel('rivaat_live_sync');
+    syncChannelRef.current = channel;
     channel.onmessage = (event) => {
-      if (event.data?.type === 'GARMENT_UPLOADED') {
+      if (event.data?.senderTabId === tabIdRef.current) return;
+      if (event.data?.type === 'GARMENT_UPLOADED' && event.data.garment) {
         const { garment, latencyMs } = event.data;
-        setGarments((prev) => [garment, ...prev]);
+        setGarments((prev) => (prev.some((g) => g.id === garment.id) ? prev : [garment, ...prev]));
         setLatestSyncNotification({
           title: garment.title,
           shopName: garment.shopName,
@@ -248,6 +255,9 @@ export const App: React.FC = () => {
     };
     return () => {
       channel.close();
+      if (syncChannelRef.current === channel) {
+        syncChannelRef.current = null;
+      }
     };
   }, []);
 
@@ -304,28 +314,28 @@ export const App: React.FC = () => {
 
   const handleAddGarmentByShop = (newGarment: Garment) => {
     const t0 = performance.now();
-    setGarments((prev) => [newGarment, ...prev]);
     const t1 = performance.now();
     const elapsed = Math.max(0.015, t1 - t0).toFixed(3);
-    newGarment.syncLatency = `${elapsed} ms`;
+    const syncedGarment: Garment = { ...newGarment, syncLatency: `${elapsed} ms` };
+
+    setGarments((prev) =>
+      prev.some((g) => g.id === syncedGarment.id) ? prev : [syncedGarment, ...prev]
+    );
 
     setLatestSyncNotification({
-      title: newGarment.title,
-      shopName: newGarment.shopName,
+      title: syncedGarment.title,
+      shopName: syncedGarment.shopName,
       latencyMs: `${elapsed} ms`,
       timestamp: Date.now(),
     });
 
     try {
-      if (typeof window !== 'undefined' && window.BroadcastChannel) {
-        const channel = new BroadcastChannel('rivaat_live_sync');
-        channel.postMessage({
-          type: 'GARMENT_UPLOADED',
-          garment: newGarment,
-          latencyMs: `${elapsed} ms`,
-        });
-        channel.close();
-      }
+      syncChannelRef.current?.postMessage({
+        type: 'GARMENT_UPLOADED',
+        senderTabId: tabIdRef.current,
+        garment: syncedGarment,
+        latencyMs: `${elapsed} ms`,
+      });
     } catch {
       // fallback
     }
@@ -384,14 +394,11 @@ export const App: React.FC = () => {
     }
 
     try {
-      if (typeof window !== 'undefined' && window.BroadcastChannel) {
-        const channel = new BroadcastChannel('rivaat_live_sync');
-        channel.postMessage({
-          type: 'MULTI_SHOP_SETTLEMENT',
-          event: settlementEvent,
-        });
-        channel.close();
-      }
+      syncChannelRef.current?.postMessage({
+        type: 'MULTI_SHOP_SETTLEMENT',
+        senderTabId: tabIdRef.current,
+        event: settlementEvent,
+      });
     } catch {
       // ignore
     }

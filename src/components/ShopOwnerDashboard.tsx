@@ -79,6 +79,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   const [uploadedImage, setUploadedImage] = useState<string>('https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=800&q=80');
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const [lastSyncDuration, setLastSyncDuration] = useState<string | null>(null);
+  const uploadLockRef = React.useRef<boolean>(false);
 
   // Filter garments belonging to this specific shop
   const shopGarments = useMemo(() => {
@@ -125,9 +126,15 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
 
   // 1-Click Instant Sub-0.1ms Live Sync Demo
   const handleQuickUploadTest = () => {
+    if (uploadLockRef.current) return;
+    uploadLockRef.current = true;
+    setTimeout(() => {
+      uploadLockRef.current = false;
+    }, 400);
+
     const start = performance.now();
     const demoGarment: Garment = {
-      id: `g-live-${Date.now()}`,
+      id: `g-live-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       shopId: currentShop.id,
       shopName: currentShop.name,
       shopArea: currentShop.marketArea.split(',')[0],
@@ -154,10 +161,10 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       }
     };
 
-    onAddGarment(demoGarment);
     const end = performance.now();
     const elapsed = Math.max(0.02, end - start).toFixed(3);
     demoGarment.syncLatency = `${elapsed} ms`;
+    onAddGarment(demoGarment);
     setLastSyncDuration(`${elapsed} ms`);
 
     setShowSuccessToast(true);
@@ -168,21 +175,29 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   // Submit New Garment Form
   const handleCreateGarment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title) return;
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle || uploadLockRef.current) return;
+    uploadLockRef.current = true;
+    setTimeout(() => {
+      uploadLockRef.current = false;
+    }, 400);
+
+    const parsedSizes = sizes.split(',').map((s) => s.trim()).filter(Boolean);
+    const parsedColors = colors.split(',').map((c) => c.trim()).filter(Boolean);
 
     const start = performance.now();
     const newGarment: Garment = {
-      id: `g-${Date.now()}`,
+      id: `g-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       shopId: currentShop.id,
       shopName: currentShop.name,
       shopArea: currentShop.marketArea.split(',')[0],
-      title: title,
+      title: trimmedTitle,
       category: category,
       price: Number(price),
       originalPrice: Number(originalPrice) || Number(price) * 1.5,
       fabric: fabric,
-      colors: colors.split(',').map((c) => c.trim()),
-      sizes: sizes.split(',').map((s) => s.trim()),
+      colors: parsedColors.length > 0 ? parsedColors : ['#800020'],
+      sizes: parsedSizes.length > 0 ? parsedSizes : ['Free Size'],
       images: [uploadedImage],
       model3dType: category === 'Sarees' ? 'saree' : category === 'Suits & Blazers' ? 'suit' : 'kurta',
       description: `Authentic piece from ${currentShop.name}. Inspected & guaranteed by ${currentShop.ownerName}.`,
@@ -199,10 +214,10 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       }
     };
 
-    onAddGarment(newGarment);
     const end = performance.now();
     const elapsed = Math.max(0.02, end - start).toFixed(3);
     newGarment.syncLatency = `${elapsed} ms`;
+    onAddGarment(newGarment);
     setLastSyncDuration(`${elapsed} ms`);
 
     setShowSuccessToast(true);
