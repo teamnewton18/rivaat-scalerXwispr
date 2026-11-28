@@ -19,16 +19,55 @@ import { GarmentDetailsModal } from './components/GarmentDetailsModal';
 import { TrialCartDrawer } from './components/TrialCartDrawer';
 import { DoorstepTrialModal } from './components/DoorstepTrialModal';
 import { LoginPage } from './components/LoginPage';
+import {
+  parseSharedOutfitFromLocation,
+  syncDocumentOutfitMeta,
+  syncUrlForGarmentModal,
+  ParsedSharedOutfit,
+} from './utils/outfitShare';
 
 const SESSION_USER_KEY = 'rivaat_auth_user';
 const SESSION_GUEST_KEY = 'rivaat_is_guest';
+const CUSTOM_GARMENTS_KEY = 'rivaat_custom_garments';
+
+function loadInitialGarments(): Garment[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_GARMENTS_KEY);
+    if (!raw) return MOCK_GARMENTS;
+    const custom = JSON.parse(raw) as Garment[];
+    if (!Array.isArray(custom) || custom.length === 0) return MOCK_GARMENTS;
+    const mockIds = new Set(MOCK_GARMENTS.map((g) => g.id));
+    const mergedCustom = custom.filter((g) => g && g.id && !mockIds.has(g.id));
+    return [...mergedCustom, ...MOCK_GARMENTS];
+  } catch {
+    return MOCK_GARMENTS;
+  }
+}
+
+function persistCustomGarments(list: Garment[]): void {
+  try {
+    const mockIds = new Set(MOCK_GARMENTS.map((g) => g.id));
+    const customOnly = list.filter((g) => !mockIds.has(g.id));
+    if (customOnly.length === 0) {
+      localStorage.removeItem(CUSTOM_GARMENTS_KEY);
+    } else {
+      localStorage.setItem(CUSTOM_GARMENTS_KEY, JSON.stringify(customOnly));
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export const App: React.FC = () => {
+  const [sharedOutfitParam, setSharedOutfitParam] = useState<ParsedSharedOutfit | null>(() =>
+    parseSharedOutfitFromLocation()
+  );
+
   // Shared Data States
-  const [garments, setGarments] = useState<Garment[]>(MOCK_GARMENTS);
+  const [garments, setGarments] = useState<Garment[]>(() => loadInitialGarments());
   const [shops, setShops] = useState<Shop[]>(MOCK_SHOPS);
 
-  // Persistent Auth & Guest Session
+  // Persistent Auth & Guest Session (Shared ?outfit=... deep links open straight to Storefront without blocking family)
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
     try {
       const saved = localStorage.getItem(SESSION_USER_KEY);
@@ -40,6 +79,7 @@ export const App: React.FC = () => {
 
   const [isGuest, setIsGuest] = useState<boolean>(() => {
     try {
+      if (parseSharedOutfitFromLocation()) return true;
       return localStorage.getItem(SESSION_GUEST_KEY) === 'true';
     } catch {
       return false;
@@ -81,8 +121,12 @@ export const App: React.FC = () => {
     return MOCK_SHOPS[0];
   });
 
-  // Strict Role Routing: Guest ONLY sees 'customer', Logged-in user goes directly to their role page
-  const currentDashboard: UserRole = currentUser ? currentUser.role : 'customer';
+  // Strict Role Routing: Shared ?outfit=... deep link opens Customer view; otherwise logged-in user goes to their role page
+  const currentDashboard: UserRole = sharedOutfitParam
+    ? 'customer'
+    : currentUser
+    ? currentUser.role
+    : 'customer';
 
   // Synchronized Sub-Navigation State (Shared with MobileBottomNav)
   const [customerTab, setCustomerTab] = useState<CustomerTab>('shop');
@@ -248,11 +292,23 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Modals
-  const [selectedGarmentForDetails, setSelectedGarmentForDetails] = useState<Garment | null>(null);
+  // Modals (supports opening directly from ?outfit=... shared WhatsApp link)
+  const [selectedGarmentForDetails, setSelectedGarmentForDetails] = useState<Garment | null>(() => {
+    if (!sharedOutfitParam) return null;
+    return (
+      garments.find((g) => g.id === sharedOutfitParam.outfitId) ||
+      sharedOutfitParam.fallbackGarment ||
+      null
+    );
+  });
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isTrialRoomOpen, setIsTrialRoomOpen] = useState<boolean>(false);
   const [selectedArea, setSelectedArea] = useState<string>('Lajpat Nagar');
+
+  // Persist custom shopkeeper uploads & removals so shared/reloaded sessions retain them
+  React.useEffect(() => {
+    persistCustomGarments(garments);
+  }, [garments]);
 
   // Actions
   const handleAddToTrial = (garment: Garment, size?: string, color?: string) => {
@@ -488,7 +544,28 @@ export const App: React.FC = () => {
       {selectedGarmentForDetails && (
         <GarmentDetailsModal
           garment={selectedGarmentForDetails}
-          onClose={() => setSelectedGarmentForDetails(null)}
+          initialSize={
+            sharedOutfitParam?.outfitId === selectedGarmentForDetails.id
+              ? sharedOutfitParam.size
+              : undefined
+          }
+          initialColor={
+            sharedOutfitParam?.outfitId === selectedGarmentForDetails.id
+              ? sharedOutfitParam.color
+              : undefined
+          }
+          sharedFamilyNote={
+            sharedOutfitParam?.outfitId === selectedGarmentForDetails.id
+              ? sharedOutfitParam.note
+              : undefined
+          }
+          isSharedView={sharedOutfitParam?.outfitId === selectedGarmentForDetails.id}
+          onClose={() => {
+            setSelectedGarmentForDetails(null);
+            setSharedOutfitParam(null);
+            syncUrlForGarmentModal(null);
+            syncDocumentOutfitMeta(null);
+          }}
           onAddToTrial={handleAddToTrial}
           isInTrial={trialItems.some((item) => item.id === selectedGarmentForDetails.id)}
         />
