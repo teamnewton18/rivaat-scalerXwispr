@@ -1,5 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { TrialOrder, TrialItem, UserProfile } from '../types';
+import { CustomerBillModal } from './CustomerBillModal';
+import { buildSettlementEventFromItems } from '../utils/settlementBill';
 import confetti from 'canvas-confetti';
 import {
   Bike,
@@ -83,6 +85,8 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
   const [paymentMode, setPaymentMode] = useState<'cash' | 'pos_machine' | 'upi' | 'card_web'>('cash');
   const [paymentReceived, setPaymentReceived] = useState<boolean>(false);
   const [showThermalReceipt, setShowThermalReceipt] = useState<boolean>(true);
+  const [isBillModalOpen, setIsBillModalOpen] = useState<boolean>(false);
+  const [billAutoPrint, setBillAutoPrint] = useState<boolean>(false);
 
   // Compute all scheduled shops in original order (for Step 1 pickup itinerary)
   const shopsInOrder = useMemo(() => {
@@ -699,42 +703,59 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
           )}
 
           {/* Spot Bill Generator Action & Thermal Receipt Display */}
-          <div className="p-4 bg-stone-50 rounded-2xl border border-stone-300 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="no-print p-4 bg-stone-50 dark:bg-stone-900/70 rounded-2xl border border-stone-300 dark:border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 flex items-center justify-center flex-shrink-0">
                 <Printer className="w-5 h-5" />
               </div>
               <div>
-                <span className="font-bold text-xs text-stone-900 block font-serif">
+                <span className="font-bold text-xs text-stone-900 dark:text-stone-100 block font-serif">
                   Rivaat Multi-Shop Thermal Bill Generator (Machine #POS-104)
                 </span>
-                <span className="text-[11px] text-stone-500">
+                <span className="text-[11px] text-stone-500 dark:text-stone-400">
                   Itemized by local shop names so customer knows where each cloth was bought.
                 </span>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowThermalReceipt(!showThermalReceipt)}
-              className="px-4 py-2 bg-stone-900 text-white rounded-xl text-xs font-bold hover:bg-amber-600 transition flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <FileText className="w-3.5 h-3.5" />
-              {showThermalReceipt ? 'Hide Printed Receipt' : '🖨️ View Printed Multi-Shop Receipt'}
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setShowThermalReceipt(!showThermalReceipt)}
+                className="px-3.5 py-2 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 rounded-xl text-xs font-semibold hover:bg-stone-100 dark:hover:bg-stone-800 transition flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                {showThermalReceipt ? 'Hide Receipt' : 'View Multi-Shop Receipt'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!showThermalReceipt) {
+                    setShowThermalReceipt(true);
+                    window.requestAnimationFrame(() => window.setTimeout(() => window.print(), 60));
+                  } else {
+                    window.print();
+                  }
+                }}
+                className="px-4 py-2 bg-stone-900 dark:bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-stone-800 dark:hover:bg-amber-700 transition flex items-center gap-1.5 whitespace-nowrap shadow-sm"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Bill</span>
+              </button>
+            </div>
           </div>
 
           {/* OFFICIAL THERMAL PRINTED RECEIPT WITH SHOP BRANDING */}
           {showThermalReceipt && (
-            <div className="p-6 bg-stone-100 rounded-3xl border-2 border-dashed border-stone-400 max-w-lg mx-auto font-mono text-xs space-y-3 shadow-inner">
+            <div className="printable-bill p-6 bg-stone-100 text-stone-900 rounded-3xl border-2 border-dashed border-stone-400 max-w-lg mx-auto font-mono text-xs space-y-3 shadow-inner">
               <div className="text-center border-b border-stone-300 pb-2">
                 <h3 className="font-black text-sm text-stone-900">RIVAAT TECHNOLOGIES</h3>
-                <p className="text-[10px] text-stone-500">Aapki Local Dukaan, Ghar Par • Doorstep Trial & Buy</p>
-                <p className="text-[10px] text-stone-500">INVOICE: #{order.id}-POS • GSTIN: 07AAACR9214L1Z3</p>
-                <p className="text-[10px] text-stone-400">Date: {new Date().toLocaleDateString('en-IN')} {new Date().toLocaleTimeString('en-IN')}</p>
+                <p className="text-[10px] text-stone-600">Aapki Local Dukaan, Ghar Par • Doorstep Trial & Buy</p>
+                <p className="text-[10px] text-stone-600">INVOICE: #{order.id}-POS • GSTIN: 07AAACR9214L1Z3</p>
+                <p className="text-[10px] text-stone-500">Date: {new Date().toLocaleDateString('en-IN')} {new Date().toLocaleTimeString('en-IN')}</p>
               </div>
 
-              <div className="text-[11px] space-y-0.5 border-b border-stone-300 pb-2">
+              <div className="text-[11px] text-stone-800 space-y-0.5 border-b border-stone-300 pb-2">
                 <p><strong>Customer:</strong> {order.customerName}</p>
                 <p><strong>Address:</strong> {order.deliveryAddress}</p>
                 <p><strong>Rider Agent:</strong> {order.riderName}</p>
@@ -757,7 +778,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                         </div>
                       ))
                     ) : (
-                      <p className="text-[10px] text-stone-400 italic pl-2">No items kept from this store</p>
+                      <p className="text-[10px] text-stone-500 italic pl-2">No items kept from this store</p>
                     )}
 
                     <div className="text-right text-[10px] font-bold text-stone-700 pr-1">
@@ -767,12 +788,12 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                 ))}
               </div>
 
-              <div className="border-t border-b border-stone-300 py-2 space-y-1 text-[11px]">
+              <div className="border-t border-b border-stone-300 py-2 space-y-1 text-[11px] text-stone-800">
                 <div className="flex justify-between">
                   <span>Total Clothes Kept:</span>
                   <span className="font-bold">{keptItems.length} items</span>
                 </div>
-                <div className="flex justify-between text-stone-500">
+                <div className="flex justify-between text-stone-600">
                   <span>Total Clothes Returned:</span>
                   <span>{returnedItems.length} items (Routing back to shops)</span>
                 </div>
@@ -946,9 +967,22 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                   3-Way Receipt Shared Across Rider, Customer &amp; Boutiques
                 </span>
               </div>
-              <span className="text-[10px] bg-emerald-500/15 text-emerald-300 font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30">
-                Receipt Confirmed ✓
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] bg-emerald-500/15 text-emerald-300 font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30">
+                  Receipt Confirmed ✓
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBillAutoPrint(true);
+                    setIsBillModalOpen(true);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold transition flex items-center gap-1"
+                >
+                  <Printer className="w-3 h-3" />
+                  <span>Print Bill</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -1092,13 +1126,44 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             </div>
           </div>
 
-          <button
-            onClick={() => setDeliveryStep('pickup')}
-            className="px-6 py-3 rounded-xl bg-stone-900 dark:bg-amber-600 text-white font-bold text-xs hover:bg-stone-800 transition"
-          >
-            Reset / Simulate Next Order
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setBillAutoPrint(true);
+                setIsBillModalOpen(true);
+              }}
+              className="px-5 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition flex items-center gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Print Bill</span>
+            </button>
+            <button
+              onClick={() => setDeliveryStep('pickup')}
+              className="px-6 py-3 rounded-xl bg-stone-900 dark:bg-stone-800 text-white font-bold text-xs hover:bg-stone-800 transition"
+            >
+              Reset / Simulate Next Order
+            </button>
+          </div>
         </div>
+      )}
+
+      {/* Printable Rider Bill Modal (Step 4 & Completed) */}
+      {isBillModalOpen && (
+        <CustomerBillModal
+          settlement={buildSettlementEventFromItems({
+            orderId: order.id,
+            customerName: order.customerName,
+            paymentMethod: paymentMode.toUpperCase(),
+            keptItems,
+            returnedItems,
+          })}
+          autoPrint={billAutoPrint}
+          onClose={() => {
+            setIsBillModalOpen(false);
+            setBillAutoPrint(false);
+          }}
+        />
       )}
 
     </div>

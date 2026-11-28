@@ -37,6 +37,7 @@ import {
   Shirt,
   Scissors,
   Flame,
+  Printer,
   X
 } from 'lucide-react';
 
@@ -93,6 +94,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   
   // Instant Delivered Digital Bill Modal State
   const [isBillModalOpen, setIsBillModalOpen] = useState<boolean>(false);
+  const [billAutoPrint, setBillAutoPrint] = useState<boolean>(false);
   const [showBillBanner, setShowBillBanner] = useState<boolean>(true);
   
   // Specific shop opened to view its catalog
@@ -226,10 +228,25 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
-              onClick={() => setIsBillModalOpen(true)}
-              className="px-2.5 py-1 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium rounded-md text-xs transition"
+              type="button"
+              onClick={() => {
+                setBillAutoPrint(false);
+                setIsBillModalOpen(true);
+              }}
+              className="px-2.5 py-1 border border-stone-300/80 dark:border-stone-700 hover:bg-stone-200/60 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium rounded-md text-xs transition"
             >
               View Invoice
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBillAutoPrint(true);
+                setIsBillModalOpen(true);
+              }}
+              className="px-2.5 py-1 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium rounded-md text-xs transition flex items-center gap-1"
+            >
+              <Printer size={12} />
+              <span>Print Bill</span>
             </button>
             <button onClick={() => setShowBillBanner(false)} className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 px-1">
               ✕
@@ -707,7 +724,11 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {isBillModalOpen && latestSettlementEvent && (
         <CustomerBillModal
           settlement={latestSettlementEvent}
-          onClose={() => setIsBillModalOpen(false)}
+          autoPrint={billAutoPrint}
+          onClose={() => {
+            setIsBillModalOpen(false);
+            setBillAutoPrint(false);
+          }}
         />
       )}
 

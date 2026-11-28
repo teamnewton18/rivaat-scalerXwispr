@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { TrialOrder, TrialItem } from '../types';
+import { CustomerBillModal } from './CustomerBillModal';
+import { buildSettlementEventFromItems } from '../utils/settlementBill';
 import confetti from 'canvas-confetti';
 import {
   X,
@@ -14,6 +16,7 @@ import {
   Bike,
   Store,
   Receipt,
+  Printer,
   RotateCcw
 } from 'lucide-react';
 
@@ -40,6 +43,8 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
 
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card_machine' | 'upi' | 'card_web'>('cash');
   const [isSettled, setIsSettled] = useState<boolean>(false);
+  const [showBillModal, setShowBillModal] = useState<boolean>(false);
+  const [billAutoPrint, setBillAutoPrint] = useState<boolean>(false);
 
   const shopsInOrder = React.useMemo(() => {
     const map: Record<string, { shopId: string; shopName: string; shopArea: string; items: TrialItem[] }> = {};
@@ -81,7 +86,8 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md p-0 sm:p-6 flex items-end sm:items-center justify-center animate-fade-in">
+    <>
+    <div className={`fixed inset-0 z-50 overflow-y-auto bg-black/75 backdrop-blur-md p-0 sm:p-6 flex items-end sm:items-center justify-center animate-fade-in ${showBillModal ? 'no-print' : ''}`}>
       <div className="relative w-full max-w-4xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200 dark:border-stone-800 text-stone-900 dark:text-stone-100 rounded-t-3xl sm:rounded-3xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col transition-colors">
         
         {/* Header */}
@@ -386,17 +392,29 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
                     <span>Instant Shop Payout</span>
                   </div>
                   <p className="text-stone-600 text-[11px]">
-                    The shopkeeper receives ₹{(totalKeptAmount * 0.92).toFixed(0)} directly into their UPI account.
+                    The shopkeeper receives ₹{Math.round(totalKeptAmount * 0.945).toLocaleString('en-IN')} directly into their UPI account.
                   </p>
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
                 <button
+                  type="button"
+                  onClick={() => {
+                    setBillAutoPrint(true);
+                    setShowBillModal(true);
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Bill</span>
+                </button>
+                <button
+                  type="button"
                   onClick={onClose}
                   className="px-6 py-2.5 rounded-xl bg-stone-900 text-white font-bold text-xs hover:bg-stone-800 transition"
                 >
-                  Done & Back to Shopping
+                  Done &amp; Back to Shopping
                 </button>
               </div>
             </div>
@@ -405,5 +423,22 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
         </div>
       </div>
     </div>
+    {showBillModal && (
+      <CustomerBillModal
+        settlement={buildSettlementEventFromItems({
+          orderId: order.id,
+          customerName: order.customerName,
+          paymentMethod: paymentMethod.toUpperCase(),
+          keptItems,
+          returnedItems,
+        })}
+        autoPrint={billAutoPrint}
+        onClose={() => {
+          setShowBillModal(false);
+          setBillAutoPrint(false);
+        }}
+      />
+    )}
+    </>
   );
 };

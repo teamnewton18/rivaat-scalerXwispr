@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { Garment, Shop, TrialOrder, LiveSettlementEvent } from '../types';
 import { TOTAL_LOCAL_ECONOMY_STATS } from '../data/impactDatabase';
+import { CustomerBillModal } from './CustomerBillModal';
+import { buildShopLedgerSettlement } from '../utils/settlementBill';
 import {
   Store,
   DollarSign,
@@ -34,6 +36,7 @@ import {
   Filter,
   CreditCard,
   Banknote,
+  Printer,
   Trash2
 } from 'lucide-react';
 
@@ -152,6 +155,8 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   const [sortBy, setSortBy] = useState<'revenue' | 'units' | 'price' | 'rating'>('revenue');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showSettlementAlert, setShowSettlementAlert] = useState<boolean>(true);
+  const [activePrintBill, setActivePrintBill] = useState<LiveSettlementEvent | null>(null);
+  const [billAutoPrint, setBillAutoPrint] = useState<boolean>(false);
 
   // Upload Form State
   const [title, setTitle] = useState('');
@@ -389,9 +394,20 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+            <span className="hidden sm:inline text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
               94.5% Direct Payout
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                setBillAutoPrint(true);
+                setActivePrintBill(latestSettlementEvent);
+              }}
+              className="px-2.5 py-1 rounded-md bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-xs transition flex items-center gap-1"
+            >
+              <Printer className="w-3 h-3" />
+              <span>Print Bill</span>
+            </button>
             <button onClick={() => setShowSettlementAlert(false)} className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 px-1">
               ✕
             </button>
@@ -695,29 +711,102 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             </div>
 
             <div className="divide-y divide-stone-100 dark:divide-stone-800">
+              {latestSettlementEvent &&
+                latestSettlementEvent.orderId !== 'RVT-89241' &&
+                latestSettlementEvent.orderId !== 'RVT-88912' && (
+                <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="space-y-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-stone-900 dark:text-stone-100">
+                        Order #{latestSettlementEvent.orderId}
+                      </span>
+                      <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
+                        ✓ Live Settled
+                      </span>
+                      <span className="text-stone-400 text-[11px]">Just Now</span>
+                    </div>
+                    <p className="text-stone-600 dark:text-stone-400">
+                      Customer: <strong className="text-stone-900 dark:text-stone-200">{latestSettlementEvent.customerName}</strong> • {latestSettlementEvent.paymentMethod}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-end gap-3">
+                    <div className="text-left sm:text-right">
+                      <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
+                        +₹{Math.round(latestSettlementEvent.totalAmount * 0.945).toLocaleString('en-IN')} Payout Credited
+                      </div>
+                      <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
+                        Customer Paid ₹{latestSettlementEvent.totalAmount.toLocaleString('en-IN')} (94.5% Direct)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBillAutoPrint(true);
+                        setActivePrintBill(latestSettlementEvent);
+                      }}
+                      className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Print Bill</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-stone-900 dark:text-stone-100">Order #RVT-89241</span>
                     <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
-                      ✓ Kept & Paid
+                      ✓ Kept &amp; Paid
                     </span>
                     <span className="text-stone-400 text-[11px]">Today, 4:15 PM</span>
                   </div>
                   <p className="text-stone-600 dark:text-stone-400">
-                    Customer: <strong className="text-stone-900 dark:text-stone-200">Aarav Sharma & Family</strong> • Lajpat Nagar III
+                    Customer: <strong className="text-stone-900 dark:text-stone-200">Aarav Sharma &amp; Family</strong> • Lajpat Nagar III
                   </p>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400">
                     Kept: <strong className="text-stone-800 dark:text-stone-200">Banarasi Katan Silk Saree with Zari Border</strong> (Free Size)
                   </p>
                 </div>
-                <div className="text-right sm:text-right">
-                  <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
-                    +₹3,307 Payout Credited
+                <div className="flex items-center justify-between sm:justify-end gap-3">
+                  <div className="text-left sm:text-right">
+                    <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
+                      +₹3,307 Payout Credited
+                    </div>
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
+                      Customer Paid ₹3,499 (94.5% Direct • 5.5% Cut)
+                    </span>
                   </div>
-                  <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                    Customer Paid ₹3,499 (94.5% Direct • 5.5% Cut)
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBillAutoPrint(true);
+                      setActivePrintBill(
+                        latestSettlementEvent?.orderId === 'RVT-89241'
+                          ? latestSettlementEvent
+                          : buildShopLedgerSettlement({
+                              orderId: 'RVT-89241',
+                              customerName: 'Aarav Sharma & Family',
+                              paymentMethod: 'DOORSTEP CASH / UPI',
+                              shop: currentShop,
+                              keptLines: [
+                                {
+                                  id: 'rvt-89241-item-1',
+                                  title: 'Banarasi Katan Silk Saree with Zari Border',
+                                  size: 'Free Size',
+                                  price: 3499,
+                                  fabric: 'Pure Katan Silk',
+                                },
+                              ],
+                            })
+                      );
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print Bill</span>
+                  </button>
                 </div>
               </div>
 
@@ -737,13 +826,42 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                     Kept: <strong className="text-stone-800 dark:text-stone-200">Tussar Silk Kurti with Kantha Hand-Stitch</strong> (Size L)
                   </p>
                 </div>
-                <div className="text-right sm:text-right">
-                  <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
-                    +₹1,606 Payout Credited
+                <div className="flex items-center justify-between sm:justify-end gap-3">
+                  <div className="text-left sm:text-right">
+                    <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
+                      +₹1,606 Payout Credited
+                    </div>
+                    <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
+                      Customer Paid ₹1,699 via UPI (94.5% Direct)
+                    </span>
                   </div>
-                  <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                    Customer Paid ₹1,699 via UPI (94.5% Direct)
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBillAutoPrint(true);
+                      setActivePrintBill(
+                        buildShopLedgerSettlement({
+                          orderId: 'RVT-88912',
+                          customerName: 'Pooja Singhania',
+                          paymentMethod: 'UPI',
+                          shop: currentShop,
+                          keptLines: [
+                            {
+                              id: 'rvt-88912-item-1',
+                              title: 'Tussar Silk Kurti with Kantha Hand-Stitch',
+                              size: 'L',
+                              price: 1699,
+                              fabric: 'Tussar Silk',
+                            },
+                          ],
+                        })
+                      );
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print Bill</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1169,6 +1287,18 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Printable Shopkeeper Bill Modal */}
+      {activePrintBill && (
+        <CustomerBillModal
+          settlement={activePrintBill}
+          autoPrint={billAutoPrint}
+          onClose={() => {
+            setActivePrintBill(null);
+            setBillAutoPrint(false);
+          }}
+        />
       )}
 
     </div>
