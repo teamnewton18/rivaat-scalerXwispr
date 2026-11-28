@@ -33,6 +33,15 @@ function normalizeIndianPhone(rawPhone?: string): string | null {
  * Generates a shareable deep-link directly to an outfit, preserving selected size/color/note.
  * For custom-uploaded pieces not in MOCK_GARMENTS, includes lightweight fallback preview metadata.
  */
+function getShareBaseUrl(): string {
+  if (typeof window === 'undefined') return 'https://rivaat.vercel.app/';
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  if (cap?.isNativePlatform?.() || window.location.protocol === 'capacitor:') {
+    return 'https://rivaat.vercel.app/';
+  }
+  return `${window.location.origin}${window.location.pathname}`;
+}
+
 export function buildOutfitShareUrl(
   garment: Garment,
   options?: {
@@ -42,10 +51,7 @@ export function buildOutfitShareUrl(
     includeFallbackMeta?: boolean;
   }
 ): string {
-  const baseUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}`
-      : 'https://rivaat.vercel.app/';
+  const baseUrl = getShareBaseUrl();
 
   const params = new URLSearchParams();
   params.set('outfit', garment.id);

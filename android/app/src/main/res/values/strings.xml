@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rivaat</string>
+    <string name="title_activity_main">Rivaat</string>
+    <string name="package_name">com.rivaat.app</string>
+    <string name="custom_url_scheme">com.rivaat.app</string>
+</resources>
