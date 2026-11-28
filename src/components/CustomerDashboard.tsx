@@ -186,56 +186,47 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       )}
       
       {/* ======================================================== */}
-      {/* 1. SLIM BOUTIQUE CONTROL BAR (LOCATION + DYNAMIC SLA)    */}
+      {/* 1. CLEAN LOCATION & SEARCH ROW                           */}
       {/* ======================================================== */}
-      <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-2xl border border-stone-200/80 dark:border-stone-800/70 px-4 py-2.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition-colors duration-200">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs pb-3 border-b border-stone-200/70 dark:border-stone-800/70">
         
-        {/* Left: Location & PIN dropdown */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="w-6 h-6 rounded-lg bg-amber-600/15 dark:bg-amber-400/10 flex items-center justify-center text-amber-700 dark:text-amber-300 flex-shrink-0 border border-amber-300/40 dark:border-amber-700/30">
-            <Crown size={12} />
-          </div>
-          <span className="flex items-center gap-1 font-semibold text-stone-700 dark:text-stone-300">
-            <MapPin size={13} className="text-amber-700 dark:text-amber-400" />
-            <span>Delivering To:</span>
+        <div className="flex items-center gap-2.5 flex-wrap text-stone-600 dark:text-stone-400">
+          <span className="flex items-center gap-1 font-medium text-stone-700 dark:text-stone-300">
+            <MapPin size={13} className="text-stone-500 dark:text-stone-400" />
+            <span>Area</span>
           </span>
           <select
             value={selectedArea}
             onChange={(e) => setSelectedArea(e.target.value)}
-            className="font-semibold text-stone-900 dark:text-stone-100 bg-stone-100 dark:bg-stone-900 border border-stone-300/80 dark:border-stone-700 rounded-xl px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-600 cursor-pointer text-xs"
+            className="font-medium text-stone-900 dark:text-stone-100 bg-[#FCF9F4] dark:bg-stone-900 border border-stone-300/80 dark:border-stone-700 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-600 cursor-pointer text-xs"
           >
             {availableAreas.map((area) => (
               <option key={area} value={area}>
-                {area} (PIN: {AREA_PIN_MAP[area]?.pin})
+                {area} ({AREA_PIN_MAP[area]?.pin})
               </option>
             ))}
           </select>
-          <span className="text-stone-400 dark:text-stone-600 hidden sm:inline">•</span>
-          
-          {/* Dynamic Distance SLA Tag */}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 font-medium text-[11px]">
-            <Truck size={12} className="text-emerald-600 dark:text-emerald-400" />
-            <span>Same-day trial (8–10 km) • 2 days outside</span>
+          <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">·</span>
+          <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+            Same-day home trial within 10 km · 2 days beyond
           </span>
         </div>
 
-        {/* Right: Quick Search input */}
-        <div className="flex items-center gap-2 w-full md:w-72">
-          <div className="relative w-full">
-            <Search size={13} className="text-stone-400 absolute left-3 top-2.5" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search silk sarees, anarkalis, sherwanis..."
-              className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl border border-stone-300/80 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:bg-[#FCF9F4] dark:focus:bg-stone-800 focus:outline-none focus:ring-1 focus:ring-amber-600"
-            />
-            {searchQuery && (
-              <button onClick={() => setSearchQuery('')} className="absolute right-2.5 top-2.5 text-stone-400">
-                <X size={12} />
-              </button>
-            )}
-          </div>
+        {/* Search input */}
+        <div className="relative w-full md:w-72">
+          <Search size={13} className="text-stone-400 absolute left-3 top-2.5" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search silk sarees, anarkalis, sherwanis..."
+            className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-stone-300/80 dark:border-stone-700 bg-[#FCF9F4] dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-600"
+          />
+          {searchQuery && (
+            <button onClick={() => setSearchQuery('')} className="absolute right-2.5 top-2 text-stone-400">
+              <X size={12} />
+            </button>
+          )}
         </div>
 
       </div>
@@ -244,17 +235,17 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {/* 2. COMPACT DISMISSABLE SETTLEMENT INVOICE NOTIFICATION   */}
       {/* ======================================================== */}
       {latestSettlementEvent && showBillBanner && (
-        <div className="bg-[#FCF9F4] dark:bg-[#25211E] text-stone-800 dark:text-stone-200 rounded-2xl px-4 py-2.5 shadow-xs flex items-center justify-between gap-3 text-xs border border-stone-200/90 dark:border-stone-700/70 animate-fade-in">
+        <div className="bg-[#FCF9F4] dark:bg-[#25211E] text-stone-800 dark:text-stone-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs border border-stone-200/90 dark:border-stone-800 animate-fade-in">
           <div className="flex items-center gap-2.5 truncate">
-            <Crown size={15} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
+            <FileCheck size={14} className="text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <span className="truncate">
-              <strong className="text-stone-900 dark:text-stone-100">Receipt Ready:</strong> Order #{latestSettlementEvent.orderId} (₹{latestSettlementEvent.totalAmount.toLocaleString('en-IN')}) shared with you, your rider &amp; shops.
+              <strong className="font-medium text-stone-900 dark:text-stone-100">Receipt Ready:</strong> Order #{latestSettlementEvent.orderId} (₹{latestSettlementEvent.totalAmount.toLocaleString('en-IN')}) shared with you, your rider &amp; shops.
             </span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <button
               onClick={() => setIsBillModalOpen(true)}
-              className="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-stone-50 font-semibold rounded-lg text-xs transition"
+              className="px-2.5 py-1 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium rounded-md text-xs transition"
             >
               View Invoice
             </button>
@@ -266,63 +257,52 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       )}
 
       {/* ======================================================== */}
-      {/* 3. STORE NAVIGATION TABS (Shop vs Sales Tracker vs Shops)*/}
+      {/* 3. UNDERLINED EDITORIAL NAVIGATION TABS                  */}
       {/* ======================================================== */}
       {!selectedShopDetail && (
-        <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800/70 pb-2.5 gap-3">
-          <div className="flex items-center gap-1.5 text-xs font-semibold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
+        <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800/80 gap-4">
+          <div className="flex items-center gap-5 sm:gap-7 text-xs sm:text-sm font-medium overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto">
             
             <button
               onClick={() => setActiveTab('shop')}
-              className={`px-3.5 sm:px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
+              className={`pb-3 border-b-2 transition whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'shop'
-                  ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
+                  ? 'border-stone-900 dark:border-amber-400 text-stone-900 dark:text-stone-100'
+                  : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
             >
-              <Sparkles size={14} className={activeTab === 'shop' ? 'text-amber-200 dark:text-stone-100' : ''} />
-              <span>Designer Outfits</span>
+              Designer Outfits
             </button>
 
-            {/* User Feature: Kaun sa product bika aur kitni sales aayi */}
             <button
               onClick={() => setActiveTab('sales_tracker')}
-              className={`px-3.5 sm:px-4 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
+              className={`pb-3 border-b-2 transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'sales_tracker'
-                  ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
+                  ? 'border-stone-900 dark:border-amber-400 text-stone-900 dark:text-stone-100'
+                  : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
             >
-              <TrendingUp size={14} className={activeTab === 'sales_tracker' ? 'text-amber-200 dark:text-stone-100' : 'text-amber-700 dark:text-amber-400'} />
               <span>Product Sales Tracker</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[9px] font-bold ${
-                activeTab === 'sales_tracker'
-                  ? 'bg-stone-50/20 text-stone-50'
-                  : 'bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300'
-              }`}>
-                Live
-              </span>
+              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">· Live</span>
             </button>
 
             <button
               onClick={() => setActiveTab('dukaans')}
-              className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
+              className={`pb-3 border-b-2 transition whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'dukaans'
-                  ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
+                  ? 'border-stone-900 dark:border-amber-400 text-stone-900 dark:text-stone-100'
+                  : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
             >
-              <Store size={14} />
-              <span>Iconic Dukaans ({shops.length})</span>
+              Iconic Dukaans ({shops.length})
             </button>
           </div>
 
-          {/* Trial Wardrobe Bag Button (Desktop) */}
           <button
             onClick={onOpenTrialCart}
-            className="hidden md:flex items-center gap-2 px-4 py-2 rounded-xl bg-stone-900 dark:bg-stone-800 hover:bg-amber-700 dark:hover:bg-amber-600 text-stone-50 text-xs font-semibold shadow-xs transition active:scale-95 whitespace-nowrap flex-shrink-0 border border-stone-800/30 dark:border-stone-700"
+            className="hidden md:flex items-center gap-1.5 pb-2.5 text-xs font-medium text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 whitespace-nowrap flex-shrink-0 tabular-nums"
           >
-            <ShoppingBag size={14} className="text-amber-300" />
+            <ShoppingBag size={14} />
             <span>₹0 Trial Bag ({trialItems.length}/10)</span>
           </button>
         </div>
@@ -334,30 +314,28 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {activeTab === 'shop' && !selectedShopDetail && (
         <div className="space-y-8 animate-fade-in">
           
-          {/* Section A: HIGHLIGHTED TOP-SELLING ENSEMBLES STRIP */}
-          {/* Directly surfaces: "Kaun sa product bika, kitna bika & kitni sales aayi" */}
+          {/* Section A: TOP-SELLING ENSEMBLES */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-baseline justify-between gap-4">
               <div>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-400 font-serif">
-                  <Crown size={14} /> Customer Favorites • Tried &amp; Loved Nearby
-                </div>
-                <h3 className="text-lg sm:text-xl font-bold font-serif text-stone-900 dark:text-stone-100 mt-0.5">
-                  Top-Selling Outfits Loved by Delhi Shoppers
+                <h3 className="text-lg sm:text-xl font-medium font-serif text-stone-900 dark:text-stone-100">
+                  Most Tried &amp; Loved Nearby
                 </h3>
+                <p className="text-xs text-stone-500 dark:text-stone-400">
+                  Outfits Delhi families kept most often after home trials
+                </p>
               </div>
               <button
                 onClick={() => setActiveTab('sales_tracker')}
-                className="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:text-amber-800 flex items-center gap-1 flex-shrink-0"
+                className="text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 flex items-center gap-1 flex-shrink-0 underline underline-offset-4"
               >
-                <span className="hidden sm:inline">View Full Sales Leaderboard</span>
+                <span className="hidden sm:inline">View leaderboard</span>
                 <span className="sm:hidden">Leaderboard</span>
-                <ArrowRight size={13} />
               </button>
             </div>
 
-            {/* Top 3 Bestsellers Showcase Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {/* Top 3 Bestsellers Clean Horizontal Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {garmentsRankedBySales.slice(0, 3).map((bestseller, rankIdx) => {
                 const sla = getDeliverySLA(selectedArea, bestseller.shopId, bestseller.shopArea);
                 const isInTrial = trialItems.some((it) => it.id === bestseller.id);
@@ -365,117 +343,94 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 return (
                   <div
                     key={bestseller.id}
-                    className="p-3.5 rounded-3xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800/70 shadow-xs flex gap-3.5 items-center justify-between hover:shadow-md transition"
+                    className="p-3 rounded-xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800/70 flex gap-3 items-center justify-between transition"
                   >
-                    <div className="relative w-22 h-28 rounded-2xl overflow-hidden bg-stone-100 dark:bg-stone-800 flex-shrink-0">
+                    <div
+                      onClick={() => onOpenDetailsModal(bestseller)}
+                      className="relative w-16 h-20 rounded-lg overflow-hidden bg-stone-100 dark:bg-stone-800 flex-shrink-0 cursor-pointer"
+                    >
                       <img
                         src={bestseller.images[0]}
                         alt={bestseller.title}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-stone-900/85 text-amber-200 text-[9px] font-bold font-serif">
-                        Rank #{rankIdx + 1}
-                      </div>
                     </div>
 
-                    <div className="flex-1 min-w-0 space-y-1">
-                      {/* Shop Logo Avatar + Name */}
-                      <div className="flex items-center gap-1.5 truncate">
-                        <img
-                          src={shops.find((s) => s.id === bestseller.shopId)?.avatarImage || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'}
-                          alt={bestseller.shopName}
-                          className="w-4 h-4 rounded-full object-cover border border-amber-400/50 flex-shrink-0"
-                        />
-                        <span className="text-[10px] text-stone-500 dark:text-stone-400 font-medium truncate">
-                          {bestseller.shopName} ({bestseller.shopArea})
-                        </span>
+                    <div className="flex-1 min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 truncate">
+                        <span className="font-medium text-stone-400 tabular-nums">0{rankIdx + 1}</span>
+                        <span>·</span>
+                        <span className="truncate">{bestseller.shopName}</span>
                       </div>
-                      <h4 className="font-bold text-xs text-stone-900 dark:text-stone-100 truncate font-serif">
+                      <h4
+                        onClick={() => onOpenDetailsModal(bestseller)}
+                        className="font-medium text-xs text-stone-900 dark:text-stone-100 truncate cursor-pointer hover:underline"
+                      >
                         {bestseller.title}
                       </h4>
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="font-bold text-sm text-stone-900 dark:text-stone-100 font-serif">₹{bestseller.price.toLocaleString('en-IN')}</span>
-                        <span className="text-[10px] line-through text-stone-400 dark:text-stone-500">₹{bestseller.originalPrice.toLocaleString('en-IN')}</span>
+                      <div className="flex items-baseline gap-1.5 tabular-nums pt-0.5">
+                        <span className="font-semibold text-xs text-stone-900 dark:text-stone-100">₹{bestseller.price.toLocaleString('en-IN')}</span>
+                        <span className="text-[11px] line-through text-stone-400 dark:text-stone-500">₹{bestseller.originalPrice.toLocaleString('en-IN')}</span>
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400">· {bestseller.unitsSold} bika</span>
                       </div>
-
-                      {/* Explicit Sales Stats Pill */}
-                      <div className="flex items-center gap-1.5 text-[10px] font-semibold text-amber-900 dark:text-amber-300 bg-amber-50/80 dark:bg-stone-900/70 px-2 py-0.5 rounded-md border border-stone-200/70 dark:border-stone-800">
-                        <span>{bestseller.unitsSold} bika</span>
-                        <span className="text-stone-300 dark:text-stone-600">•</span>
-                        <span className="text-emerald-700 dark:text-emerald-400">₹{(bestseller.totalSalesGenerated / 1000).toFixed(0)}k sales</span>
-                      </div>
-
-                      {/* SLA */}
-                      <div className="text-[10px] text-stone-500 dark:text-stone-400 font-semibold">
-                        <span className={sla.isDelayed ? "text-amber-800 dark:text-amber-400 font-bold" : "text-emerald-700 dark:text-emerald-400 font-bold"}>
-                          {sla.slaLabel}
-                        </span>
+                      <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                        {sla.badgeText}
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-1.5 flex-shrink-0">
-                      <button
-                        onClick={() => onOpenDetailsModal(bestseller)}
-                        className="p-2 rounded-xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 text-xs"
-                        title="View details"
-                      >
-                        <Eye size={14} />
-                      </button>
-                      <button
-                        onClick={() => onAddToTrial(bestseller)}
-                        disabled={isInTrial}
-                        className={`p-2 rounded-xl text-xs font-bold transition ${
-                          isInTrial ? 'bg-emerald-600 text-white' : 'bg-stone-900 dark:bg-amber-600 hover:bg-amber-600 text-white'
-                        }`}
-                        title="Add to trial"
-                      >
-                        <ShoppingBag size={14} />
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => onAddToTrial(bestseller)}
+                      disabled={isInTrial}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium flex-shrink-0 transition ${
+                        isInTrial
+                          ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-stone-900 dark:bg-stone-800 hover:bg-stone-800 dark:hover:bg-stone-700 text-stone-50'
+                      }`}
+                    >
+                      {isInTrial ? 'In bag' : 'Try ₹0'}
+                    </button>
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Section B: CATEGORY PILLS BAR */}
-          <div className="space-y-4">
+          {/* Section B: CLEAN CATEGORY FILTER BAR */}
+          <div className="space-y-5">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
               {categories.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
-                const IconComp = cat.icon;
                 return (
                   <button
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
-                    className={`flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition active:scale-95 border flex-shrink-0 ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition border flex-shrink-0 ${
                       isSelected
-                        ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 border-stone-800 dark:border-amber-500/60 shadow-xs'
-                        : 'bg-[#FCF9F4] dark:bg-stone-900 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 border-stone-200/80 dark:border-stone-800'
+                        ? 'bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 border-stone-900 dark:border-stone-100'
+                        : 'bg-transparent hover:bg-stone-200/50 dark:hover:bg-stone-800/70 text-stone-600 dark:text-stone-300 border-stone-300/70 dark:border-stone-800'
                     }`}
                   >
-                    <IconComp size={14} className={isSelected ? 'text-amber-200 dark:text-stone-100' : 'text-stone-500 dark:text-stone-400'} />
-                    <span>{cat.label}</span>
+                    {cat.label}
                   </button>
                 );
               })}
             </div>
 
-            {/* Section C: ALL GARMENTS PRODUCT RACK (GRID OF CLOTHES) */}
+            {/* Section C: CLEAN PHOTOGRAPHY-FIRST CLOTHING RACK */}
             {filteredGarments.length === 0 ? (
-              <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl p-8 sm:p-12 text-center border border-stone-200 dark:border-stone-800 space-y-2">
-                <ShoppingBag size={42} className="text-stone-300 dark:text-stone-600 mx-auto" />
-                <h4 className="font-bold text-stone-900 dark:text-stone-100">No outfits found matching "{searchQuery}"</h4>
-                <p className="text-xs text-stone-500 dark:text-stone-400">Try clearing your search query or picking another category.</p>
+              <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-xl p-8 sm:p-12 text-center border border-stone-200 dark:border-stone-800 space-y-2">
+                <ShoppingBag size={32} className="text-stone-400 mx-auto" />
+                <h4 className="font-medium text-stone-900 dark:text-stone-100">No outfits found matching "{searchQuery}"</h4>
+                <p className="text-xs text-stone-500 dark:text-stone-400">Try clearing your search or switching category.</p>
                 <button
                   onClick={() => { setSelectedCategory('All'); setSearchQuery(''); }}
-                  className="px-4 py-2 bg-amber-600 text-stone-50 font-semibold rounded-xl text-xs"
+                  className="px-4 py-2 bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 font-medium rounded-lg text-xs"
                 >
                   Reset Filters
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-8">
                 {filteredGarments.map((garment) => {
                   const isInTrial = trialItems.some((item) => item.id === garment.id);
                   const isFav = !!favorites[garment.id];
@@ -484,135 +439,96 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   return (
                     <div
                       key={garment.id}
-                      className="group rounded-3xl border border-stone-200/80 dark:border-stone-800/70 bg-[#FCF9F4] dark:bg-[#25211E] overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
+                      className="group flex flex-col justify-between"
                     >
                       <div>
-                        {/* Image Container with Badges */}
-                        <div className="relative aspect-[3/4] overflow-hidden bg-stone-100 dark:bg-stone-800">
+                        {/* Clean Unobstructed Photograph */}
+                        <div
+                          onClick={() => onOpenDetailsModal(garment)}
+                          className="relative aspect-[3/4] rounded-xl overflow-hidden bg-stone-200/60 dark:bg-stone-800 cursor-pointer"
+                        >
                           <img
                             src={garment.images[0]}
                             alt={garment.title}
-                            className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
                           />
 
-                          {/* Top Shop Crest Tag with Real Shop Avatar Logo */}
-                          <div className="absolute top-2.5 left-2.5 bg-stone-950/90 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-lg border border-white/15 flex items-center gap-1.5 shadow-sm">
-                            <img
-                              src={shops.find((s) => s.id === garment.shopId)?.avatarImage || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80'}
-                              alt={garment.shopName}
-                              className="w-3.5 h-3.5 rounded-full object-cover border border-amber-400/80 flex-shrink-0"
-                            />
-                            <span className="truncate max-w-[110px] text-amber-200">{garment.shopName}</span>
-                          </div>
-
-                          {/* Wishlist Heart Button */}
                           <button
                             onClick={(e) => toggleFavorite(garment.id, e)}
-                            className={`absolute top-2.5 right-2.5 p-1.5 rounded-full backdrop-blur-md transition shadow ${
-                              isFav ? 'bg-rose-600 text-white' : 'bg-white/80 dark:bg-stone-900/80 hover:bg-white text-stone-700 dark:text-stone-300'
+                            aria-label="Save outfit"
+                            className={`absolute top-2.5 right-2.5 p-2 rounded-full backdrop-blur-sm transition ${
+                              isFav
+                                ? 'bg-rose-600 text-white'
+                                : 'bg-[#FCF9F4]/80 dark:bg-[#1B1816]/70 text-stone-700 dark:text-stone-200 hover:bg-[#FCF9F4]'
                             }`}
                           >
                             <Heart size={14} className={isFav ? 'fill-white' : ''} />
                           </button>
-
-                          {/* Fabric Tag */}
-                          <div className="absolute bottom-2.5 left-2.5 bg-stone-900/80 backdrop-blur-md text-amber-200 text-[10px] font-medium px-2 py-0.5 rounded-lg border border-amber-400/20">
-                            {garment.fabric}
-                          </div>
-
-                          {/* Quick Inspect Button Overlay */}
-                          <button
-                            onClick={() => onOpenDetailsModal(garment)}
-                            className="absolute bottom-2.5 right-2.5 bg-white/95 dark:bg-stone-900/95 hover:bg-amber-600 hover:text-white text-stone-900 dark:text-stone-100 px-2.5 py-1 rounded-lg text-[10px] font-extrabold shadow transition flex items-center gap-1"
-                          >
-                            <Eye size={11} />
-                            <span>Inspect</span>
-                          </button>
                         </div>
 
-                        {/* Details */}
-                        <div className="p-4 space-y-2">
-                          <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 font-semibold">
-                            <span>{garment.shopArea}</span>
-                            <span className="flex items-center gap-0.5 text-amber-600 dark:text-amber-400 font-bold">
-                              <Star size={12} className="fill-amber-500 text-amber-500" /> {garment.rating}
+                        {/* Editorial Info Block Below Photo */}
+                        <div className="pt-3 space-y-1">
+                          <div className="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400">
+                            <span className="truncate pr-2">{garment.shopName} · {garment.shopArea}</span>
+                            <span className="flex items-center gap-0.5 text-stone-600 dark:text-stone-300 flex-shrink-0 tabular-nums">
+                              ★ {garment.rating}
                             </span>
                           </div>
 
-                          <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100 leading-snug line-clamp-2 font-serif">
+                          <h3
+                            onClick={() => onOpenDetailsModal(garment)}
+                            className="font-medium text-sm text-stone-900 dark:text-stone-100 leading-snug line-clamp-1 cursor-pointer hover:underline"
+                          >
                             {garment.title}
                           </h3>
 
-                          {/* Price */}
-                          <div className="flex items-baseline gap-2 pt-0.5">
-                            <span className="text-base font-extrabold text-stone-950 dark:text-stone-100 font-serif">
-                              ₹{garment.price.toLocaleString('en-IN')}
-                            </span>
-                            <span className="text-xs line-through text-stone-400 dark:text-stone-500">
-                              ₹{garment.originalPrice.toLocaleString('en-IN')}
-                            </span>
-                            <span className="text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/60">
-                              {Math.round(((garment.originalPrice - garment.price) / garment.originalPrice) * 100)}% OFF
-                            </span>
-                          </div>
+                          <p className="text-xs text-stone-500 dark:text-stone-400 truncate">
+                            {garment.fabric} · {sla.badgeText}
+                          </p>
 
-                          {/* Product Sales Metric */}
-                          <div className="flex items-center justify-between text-[10px] font-semibold py-1 px-2 rounded-lg bg-stone-100/80 dark:bg-stone-900/70 border border-stone-200/60 dark:border-stone-800 text-stone-700 dark:text-stone-300">
-                            <span className="flex items-center gap-1">
-                              <TrendingUp size={11} className="text-amber-700 dark:text-amber-400" />
-                              <span>{garment.unitsSold} Bika</span>
-                            </span>
-                            <span className="text-emerald-700 dark:text-emerald-400 font-bold">
-                              ₹{(garment.totalSalesGenerated / 1000).toFixed(0)}k Sales
-                            </span>
-                          </div>
-
-                          {/* Delivery SLA Badge (User Request) */}
-                          <div className="pt-0.5">
-                            <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${sla.colorClass} ${sla.bgClass}`}>
-                              <Truck size={11} />
-                              <span>{sla.badgeText}</span>
+                          <div className="flex items-baseline justify-between pt-1 tabular-nums">
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                                ₹{garment.price.toLocaleString('en-IN')}
+                              </span>
+                              <span className="text-xs line-through text-stone-400 dark:text-stone-500">
+                                ₹{garment.originalPrice.toLocaleString('en-IN')}
+                              </span>
+                            </div>
+                            <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                              {garment.unitsSold} bika
                             </span>
                           </div>
                         </div>
                       </div>
 
-                      {/* Actions */}
-                      <div className="p-4 pt-0 space-y-2">
-                        <div className="grid grid-cols-2 gap-2">
-                          <button
-                            onClick={() => onOpenDetailsModal(garment)}
-                            className="py-2.5 px-2 rounded-xl border border-stone-200 dark:border-stone-700 hover:border-amber-500 bg-stone-50 dark:bg-stone-900 hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-900 dark:text-stone-100 text-xs font-bold flex items-center justify-center gap-1.5 transition"
-                          >
-                            <Eye size={13} className="text-amber-600 dark:text-amber-400" />
-                            <span>Fabric</span>
-                          </button>
-
-                          <button
-                            onClick={() => onAddToTrial(garment)}
-                            disabled={isInTrial}
-                            data-cursor="trial"
-                            className={`py-2.5 px-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm ${
-                              isInTrial
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-stone-900 dark:bg-amber-600 hover:bg-amber-600 text-white'
-                            }`}
-                          >
-                            {isInTrial ? (
-                              <>
-                                <CheckCircle2 size={13} className="text-emerald-300" />
-                                <span>In Bag ✓</span>
-                              </>
-                            ) : (
-                              <>
-                                <ShoppingBag size={13} className="text-amber-300 dark:text-stone-950" />
-                                <span>Try at Home (₹0)</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
+                      {/* Subtle Actions */}
+                      <div className="pt-3 flex items-center gap-2">
+                        <button
+                          onClick={() => onAddToTrial(garment)}
+                          disabled={isInTrial}
+                          className={`flex-1 py-2 px-3 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition ${
+                            isInTrial
+                              ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-600/30'
+                              : 'bg-stone-900 dark:bg-stone-800 hover:bg-amber-700 dark:hover:bg-amber-700 text-stone-50 border border-transparent dark:border-stone-700/80'
+                          }`}
+                        >
+                          {isInTrial ? (
+                            <>
+                              <CheckCircle2 size={13} />
+                              <span>In Bag ✓</span>
+                            </>
+                          ) : (
+                            <span>Try at Home — ₹0</span>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => onOpenDetailsModal(garment)}
+                          className="py-2 px-3 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-200/50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium transition"
+                        >
+                          Details
+                        </button>
                       </div>
-
                     </div>
                   );
                 })}
@@ -630,57 +546,59 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {activeTab === 'sales_tracker' && !selectedShopDetail && (
         <div className="space-y-6 animate-fade-in">
           
-          {/* Summary Strip */}
-          <div className="bg-gradient-to-r from-[#28221D] to-[#211C18] text-stone-100 rounded-3xl p-6 shadow-sm border border-stone-700/60 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          {/* Summary Header Strip */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-stone-200/80 dark:border-stone-800">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-200 text-xs font-semibold border border-amber-400/25 mb-2">
-                <Crown size={14} className="text-amber-300" />
-                <span>Verified Storefront Sales</span>
-              </div>
-              <h2 className="text-2xl font-bold font-serif text-stone-100">
+              <h2 className="text-2xl font-medium font-serif text-stone-900 dark:text-stone-100">
                 Kaun Sa Product Bika &amp; Kitni Sales Aayi
               </h2>
-              <p className="text-xs text-stone-300 max-w-xl mt-1 leading-relaxed">
+              <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xl mt-1">
                 Every outfit purchased after a doorstep trial across Delhi, with verified units sold and direct revenue to local boutiques.
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="bg-white/10 border border-white/15 p-3.5 rounded-2xl text-center">
-                <span className="text-[10px] font-semibold text-amber-200 block">Total Pieces Bika</span>
-                <span className="text-xl font-bold font-serif text-stone-100">{grandTotalUnitsSold} Units</span>
+            <div className="flex items-center divide-x divide-stone-200 dark:divide-stone-800 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800 rounded-xl">
+              <div className="px-4 py-2.5">
+                <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Total Pieces Bika</span>
+                <span className="text-lg font-semibold text-stone-900 dark:text-stone-100 tabular-nums">{grandTotalUnitsSold} Units</span>
               </div>
-              <div className="bg-white/10 border border-white/15 p-3.5 rounded-2xl text-center">
-                <span className="text-[10px] font-semibold text-emerald-300 block">Total Sales Generated</span>
-                <span className="text-xl font-bold font-serif text-emerald-300">₹{grandTotalProductSales.toLocaleString('en-IN')}</span>
+              <div className="px-4 py-2.5">
+                <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Total Sales Generated</span>
+                <span className="text-lg font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">₹{grandTotalProductSales.toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
 
-          {/* Sorter Buttons */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#FCF9F4] dark:bg-[#25211E] p-3.5 rounded-2xl border border-stone-200 dark:border-stone-800">
-            <span className="text-xs font-semibold text-stone-700 dark:text-stone-300">Sort Outfits by:</span>
+          {/* Sorter Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span className="text-xs text-stone-500 dark:text-stone-400">Sort outfits by:</span>
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setSalesSortBy('revenue')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap flex-shrink-0 ${
-                  salesSortBy === 'revenue' ? 'bg-amber-600 text-stone-50' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex-shrink-0 border ${
+                  salesSortBy === 'revenue'
+                    ? 'bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 border-stone-900 dark:border-stone-100'
+                    : 'border-stone-300/70 dark:border-stone-800 text-stone-600 dark:text-stone-300'
                 }`}
               >
                 Highest Sales (₹)
               </button>
               <button
                 onClick={() => setSalesSortBy('units')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap flex-shrink-0 ${
-                  salesSortBy === 'units' ? 'bg-amber-600 text-stone-50' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex-shrink-0 border ${
+                  salesSortBy === 'units'
+                    ? 'bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 border-stone-900 dark:border-stone-100'
+                    : 'border-stone-300/70 dark:border-stone-800 text-stone-600 dark:text-stone-300'
                 }`}
               >
                 Most Pieces Bika
               </button>
               <button
                 onClick={() => setSalesSortBy('rating')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap flex-shrink-0 ${
-                  salesSortBy === 'rating' ? 'bg-amber-600 text-stone-50' : 'bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300'
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex-shrink-0 border ${
+                  salesSortBy === 'rating'
+                    ? 'bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 border-stone-900 dark:border-stone-100'
+                    : 'border-stone-300/70 dark:border-stone-800 text-stone-600 dark:text-stone-300'
                 }`}
               >
                 Top Rated
@@ -697,56 +615,49 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               return (
                 <div
                   key={garment.id}
-                  className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-3xl border border-stone-200 dark:border-stone-800 p-4 shadow-xs hover:shadow-md transition flex flex-col sm:flex-row gap-4 justify-between"
+                  className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-xl border border-stone-200/80 dark:border-stone-800 p-4 flex flex-col sm:flex-row gap-4 justify-between"
                 >
-                  <div className="flex gap-3.5">
-                    <div className="relative w-24 h-32 rounded-2xl overflow-hidden bg-stone-100 dark:bg-stone-800 flex-shrink-0">
+                  <div className="flex gap-3.5 min-w-0">
+                    <div className="relative w-20 h-28 rounded-lg overflow-hidden bg-stone-100 dark:bg-stone-800 flex-shrink-0">
                       <img
                         src={garment.images[0]}
                         alt={garment.title}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-stone-950/80 text-amber-300 text-[11px] font-black font-serif flex items-center justify-center border border-amber-400/40">
-                        #{idx + 1}
-                      </div>
                     </div>
 
-                    <div className="space-y-1.5 min-w-0">
-                      <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-200 dark:border-amber-800/60 inline-block">
-                        {garment.shopName} ({garment.shopArea})
+                    <div className="space-y-1 min-w-0">
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">
+                        #{idx + 1} · {garment.shopName} ({garment.shopArea})
                       </span>
-                      <h4 className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100 font-serif leading-snug line-clamp-2">
+                      <h4 className="font-medium text-sm text-stone-900 dark:text-stone-100 leading-snug line-clamp-2">
                         {garment.title}
                       </h4>
-                      <div className="flex items-baseline gap-2 pt-0.5">
-                        <span className="text-sm font-extrabold text-stone-950 dark:text-stone-100 font-serif">
+                      <div className="flex items-baseline gap-2 pt-0.5 tabular-nums">
+                        <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
                           ₹{garment.price.toLocaleString('en-IN')}
                         </span>
-                        <span className="text-[11px] line-through text-stone-400 dark:text-stone-500">
+                        <span className="text-xs line-through text-stone-400 dark:text-stone-500">
                           ₹{garment.originalPrice.toLocaleString('en-IN')}
                         </span>
                       </div>
-                      <div className="pt-0.5">
-                        <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md border ${sla.colorClass} ${sla.bgClass}`}>
-                          <Truck size={11} />
-                          <span>{sla.badgeText}</span>
-                        </span>
+                      <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                        {sla.badgeText}
                       </div>
                     </div>
                   </div>
 
-                  {/* Explicit Sales Numbers */}
-                  <div className="sm:border-l sm:border-stone-100 dark:sm:border-stone-800 sm:pl-4 flex sm:flex-col justify-between sm:justify-center items-center sm:items-start gap-2 bg-stone-50 dark:bg-stone-900/60 sm:bg-transparent dark:sm:bg-transparent p-3 sm:p-0 rounded-2xl">
+                  <div className="sm:border-l sm:border-stone-200/80 dark:sm:border-stone-800 sm:pl-4 flex sm:flex-col justify-between sm:justify-center items-center sm:items-start gap-2 tabular-nums">
                     <div>
-                      <span className="text-[10px] font-medium text-stone-500 dark:text-stone-400 block">Kitna Product Bika</span>
-                      <div className="text-base sm:text-lg font-bold text-amber-700 dark:text-amber-300 font-serif">
-                        {garment.unitsSold} Pieces Bika
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Pieces sold</span>
+                      <div className="text-base font-semibold text-stone-900 dark:text-stone-100">
+                        {garment.unitsSold} bika
                       </div>
                     </div>
 
                     <div>
-                      <span className="text-[10px] font-medium text-stone-500 dark:text-stone-400 block">Total Sales Aayi</span>
-                      <div className="text-base sm:text-lg font-bold text-emerald-700 dark:text-emerald-400 font-serif">
+                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Total sales</span>
+                      <div className="text-base font-semibold text-emerald-700 dark:text-emerald-400">
                         ₹{garment.totalSalesGenerated.toLocaleString('en-IN')}
                       </div>
                     </div>
@@ -754,11 +665,11 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                     <button
                       onClick={() => onAddToTrial(garment)}
                       disabled={isInTrial}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition whitespace-nowrap ${
-                        isInTrial ? 'bg-emerald-600 text-stone-50' : 'bg-stone-900 dark:bg-amber-600 hover:bg-amber-700 text-stone-50'
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
+                        isInTrial ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300' : 'bg-stone-900 dark:bg-stone-800 hover:bg-amber-700 text-stone-50'
                       }`}
                     >
-                      {isInTrial ? 'In Trial Bag ✓' : 'Add to ₹0 Trial'}
+                      {isInTrial ? 'In Bag ✓' : 'Try at Home — ₹0'}
                     </button>
                   </div>
                 </div>
@@ -775,7 +686,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {activeTab === 'dukaans' && !selectedShopDetail && (
         <div className="space-y-6 animate-fade-in">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
+            <h2 className="text-xl sm:text-2xl font-medium font-serif text-stone-900 dark:text-stone-100">
               Iconic Generational Dukaans of Delhi
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -783,7 +694,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {shops.map((shop) => {
               const shopClothes = garments.filter((g) => g.shopId === shop.id);
               const sla = getDeliverySLA(selectedArea, shop.id, shop.marketArea);
@@ -792,19 +703,19 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 <div
                   key={shop.id}
                   onClick={() => setSelectedShopDetail(shop)}
-                  className="group cursor-pointer rounded-3xl border border-stone-200 dark:border-stone-800 bg-[#FCF9F4] dark:bg-[#25211E] overflow-hidden shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between"
+                  className="group cursor-pointer rounded-xl border border-stone-200/80 dark:border-stone-800 bg-[#FCF9F4] dark:bg-[#25211E] overflow-hidden hover:border-stone-400 dark:hover:border-stone-700 transition flex flex-col justify-between"
                 >
                   <div>
                     <div className="relative h-44 overflow-hidden">
                       <img
                         src={shop.bannerImage}
                         alt={shop.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
                       
-                      <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md text-white text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
-                        <Star size={13} className="text-amber-400 fill-amber-400" />
+                      <div className="absolute top-3 right-3 bg-black/55 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-lg flex items-center gap-1 tabular-nums">
+                        <Star size={12} className="text-amber-300 fill-amber-300" />
                         {shop.rating} ({shop.reviewCount})
                       </div>
 
@@ -812,38 +723,38 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                         <img
                           src={shop.avatarImage}
                           alt={shop.ownerName}
-                          className="w-12 h-12 rounded-xl object-cover border-2 border-amber-400 shadow"
+                          className="w-11 h-11 rounded-lg object-cover border border-white/40"
                         />
                         <div className="text-white">
-                          <h3 className="font-bold font-serif text-lg leading-tight">{shop.name}</h3>
-                          <p className="text-xs text-amber-200">Owner: {shop.ownerName}</p>
+                          <h3 className="font-medium font-serif text-lg leading-tight">{shop.name}</h3>
+                          <p className="text-xs text-stone-200">Owner: {shop.ownerName}</p>
                         </div>
                       </div>
                     </div>
 
-                    <div className="p-5 space-y-3">
+                    <div className="p-4 space-y-2">
                       <div className="flex items-center justify-between gap-2 text-xs flex-wrap">
                         <span className="flex items-center gap-1 text-stone-600 dark:text-stone-300">
-                          <MapPin size={13} className="text-amber-600 dark:text-amber-400" /> {shop.marketArea}
+                          <MapPin size={12} className="text-stone-400" /> {shop.marketArea}
                         </span>
-                        <span className={`font-bold px-2.5 py-0.5 rounded-full border text-[11px] ${sla.colorClass} ${sla.bgClass}`}>
+                        <span className="font-medium text-emerald-700 dark:text-emerald-400 text-[11px]">
                           {sla.slaLabel}
                         </span>
                       </div>
                       <p className="text-xs text-stone-600 dark:text-stone-400 line-clamp-2">
-                        {shop.address}. Preserving traditional handlooms since {shop.estSince}.
+                        {shop.address} · Est. {shop.estSince}
                       </p>
                     </div>
                   </div>
 
-                  <div className="p-5 pt-3 border-t border-stone-100 dark:border-stone-800 mt-2 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-xl">
+                  <div className="px-4 py-3 border-t border-stone-200/70 dark:border-stone-800 flex items-center justify-between">
+                    <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums">
                       {shopClothes.length} Outfits Available
                     </span>
-                    <button className="px-4 py-2 rounded-xl bg-amber-600 text-stone-50 font-semibold text-xs group-hover:bg-amber-700 transition flex items-center gap-1">
+                    <span className="text-xs font-medium text-stone-900 dark:text-stone-100 flex items-center gap-1 group-hover:underline">
                       <span>Browse Rack</span>
-                      <ChevronRight size={14} />
-                    </button>
+                      <ChevronRight size={13} />
+                    </span>
                   </div>
                 </div>
               );
@@ -859,34 +770,34 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
         <div className="space-y-6 animate-fade-in">
           <button
             onClick={() => setSelectedShopDetail(null)}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-stone-600 dark:text-stone-300 hover:text-amber-600 transition bg-[#FCF9F4] dark:bg-stone-900 px-3.5 py-2 rounded-xl border border-stone-200 dark:border-stone-800 shadow-xs"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 transition"
           >
-            <ArrowLeft size={15} />
+            <ArrowLeft size={14} />
             <span>Back to All Outfits</span>
           </button>
 
-          {/* Banner */}
-          <div className="relative rounded-3xl overflow-hidden bg-stone-900 text-stone-100 p-6 sm:p-8 shadow-sm">
+          {/* Shop Header */}
+          <div className="relative rounded-xl overflow-hidden bg-stone-900 text-stone-100 p-6 sm:p-7">
             <img
               src={selectedShopDetail.bannerImage}
               alt={selectedShopDetail.name}
-              className="absolute inset-0 w-full h-full object-cover opacity-35"
+              className="absolute inset-0 w-full h-full object-cover opacity-30"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#28221D] via-[#28221D]/85 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#211C18] via-[#211C18]/85 to-transparent" />
 
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <img
                   src={selectedShopDetail.avatarImage}
                   alt={selectedShopDetail.ownerName}
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-cover border-2 border-amber-400/60 shadow-sm"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg object-cover border border-white/25"
                 />
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold font-serif text-stone-100">
+                  <h1 className="text-2xl font-medium font-serif text-stone-100">
                     {selectedShopDetail.name}
                   </h1>
                   <p className="text-xs text-stone-300 mt-1">
-                    Owner: {selectedShopDetail.ownerName} • {selectedShopDetail.address}
+                    {selectedShopDetail.ownerName} · {selectedShopDetail.address}
                   </p>
                 </div>
               </div>
@@ -894,9 +805,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               {(() => {
                 const sla = getDeliverySLA(selectedArea, selectedShopDetail.id, selectedShopDetail.marketArea);
                 return (
-                  <div className="bg-white/10 backdrop-blur-md border border-white/15 p-3.5 rounded-2xl text-xs space-y-1">
-                    <span className="text-stone-300 block">Distance to your PIN: {sla.distanceKm.toFixed(1)} km</span>
-                    <span className={`font-semibold ${sla.isDelayed ? "text-amber-300" : "text-emerald-300"}`}>
+                  <div className="bg-black/30 border border-white/15 px-3.5 py-2.5 rounded-lg text-xs space-y-0.5 tabular-nums">
+                    <span className="text-stone-300 block">Distance: {sla.distanceKm.toFixed(1)} km</span>
+                    <span className={`font-medium ${sla.isDelayed ? "text-amber-300" : "text-emerald-300"}`}>
                       {sla.slaLabel}
                     </span>
                   </div>
@@ -906,53 +817,56 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           </div>
 
           {/* Clothes grid for this shop */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-8">
             {shopGarments.map((garment) => {
               const isInTrial = trialItems.some((item) => item.id === garment.id);
               return (
                 <div
                   key={garment.id}
-                  className="group rounded-3xl border border-stone-200 dark:border-stone-800 bg-[#FCF9F4] dark:bg-[#25211E] overflow-hidden shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                  className="group flex flex-col justify-between"
                 >
-                  <div className="relative aspect-[3/4] overflow-hidden bg-stone-100 dark:bg-stone-800">
-                    <img
-                      src={garment.images[0]}
-                      alt={garment.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                    />
-                    <div className="absolute bottom-2.5 left-2.5 bg-black/60 text-white text-[10px] font-medium px-2 py-0.5 rounded-lg">
-                      {garment.fabric}
+                  <div>
+                    <div
+                      onClick={() => onOpenDetailsModal(garment)}
+                      className="relative aspect-[3/4] rounded-xl overflow-hidden bg-stone-200/60 dark:bg-stone-800 cursor-pointer"
+                    >
+                      <img
+                        src={garment.images[0]}
+                        alt={garment.title}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
+                      />
+                    </div>
+
+                    <div className="pt-3 space-y-1">
+                      <h3
+                        onClick={() => onOpenDetailsModal(garment)}
+                        className="font-medium text-sm text-stone-900 dark:text-stone-100 line-clamp-1 cursor-pointer hover:underline"
+                      >
+                        {garment.title}
+                      </h3>
+                      <p className="text-xs text-stone-500 dark:text-stone-400">
+                        {garment.fabric} · {garment.unitsSold} bika
+                      </p>
+                      <div className="flex items-baseline gap-2 tabular-nums pt-0.5">
+                        <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                          ₹{garment.price.toLocaleString('en-IN')}
+                        </span>
+                        <span className="text-xs line-through text-stone-400 dark:text-stone-500">
+                          ₹{garment.originalPrice.toLocaleString('en-IN')}
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="p-4 space-y-1.5">
-                    <h3 className="font-bold text-sm text-stone-900 dark:text-stone-100 font-serif line-clamp-2">
-                      {garment.title}
-                    </h3>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-base font-bold text-stone-900 dark:text-stone-100 font-serif">
-                        ₹{garment.price.toLocaleString('en-IN')}
-                      </span>
-                      <span className="text-xs line-through text-stone-400 dark:text-stone-500">
-                        ₹{garment.originalPrice.toLocaleString('en-IN')}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between text-[10px] font-semibold py-1 px-2 rounded-lg bg-stone-100 dark:bg-stone-900/70 text-stone-700 dark:text-stone-300">
-                      <span>{garment.unitsSold} Bika</span>
-                      <span className="text-emerald-700 dark:text-emerald-400">₹{(garment.totalSalesGenerated / 1000).toFixed(0)}k Sales</span>
-                    </div>
-                  </div>
-
-                  <div className="p-4 pt-0">
+                  <div className="pt-3">
                     <button
                       onClick={() => onAddToTrial(garment)}
                       disabled={isInTrial}
-                      className={`w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition ${
-                        isInTrial ? 'bg-emerald-600 text-white' : 'bg-stone-900 dark:bg-amber-600 hover:bg-amber-600 text-white'
+                      className={`w-full py-2 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition ${
+                        isInTrial ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-600/30' : 'bg-stone-900 dark:bg-stone-800 hover:bg-amber-700 text-stone-50'
                       }`}
                     >
-                      {isInTrial ? 'In Trial Bag ✓' : 'Add to ₹0 Trial Bag'}
+                      {isInTrial ? 'In Bag ✓' : 'Try at Home — ₹0'}
                     </button>
                   </div>
                 </div>

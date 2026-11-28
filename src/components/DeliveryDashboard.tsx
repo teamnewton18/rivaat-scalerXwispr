@@ -231,244 +231,137 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
     <div className="space-y-5 sm:space-y-6 pb-24 md:pb-12 animate-fade-in font-sans">
       
       {/* ======================================================== */}
-      {/* 1. TOP BOUTIQUE CONTROL BAR WITH RIDER LOGO & AVATAR     */}
+      {/* 1. CLEAN RIDER HEADER                                    */}
       {/* ======================================================== */}
-      <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-2xl border border-stone-200/80 dark:border-stone-800/70 px-4 py-2.5 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs transition-colors duration-200">
-        
-        {/* Left: Rider Shift Info & Assigned Zone with Avatar Logo */}
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="flex items-center gap-2">
-            <div className="relative w-8 h-8 rounded-xl overflow-hidden border border-sky-500/50 flex-shrink-0 bg-stone-100 dark:bg-stone-800">
-              <img
-                src={currentUser?.avatar || 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80'}
-                alt={currentUser?.name || 'Vikram Yadav'}
-                className="w-full h-full object-cover"
-              />
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-[#FCF9F4] dark:ring-[#25211E]" />
-            </div>
-            <div>
-              <span className="font-bold font-serif text-stone-900 dark:text-stone-100 text-xs sm:text-sm block leading-tight">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-stone-200/80 dark:border-stone-800/80">
+        <div className="flex items-start sm:items-center gap-3.5">
+          <img
+            src={currentUser?.avatar || 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80'}
+            alt={currentUser?.name || 'Vikram Yadav'}
+            className="w-11 h-11 rounded-xl object-cover border border-stone-200 dark:border-stone-800 flex-shrink-0 bg-stone-100 dark:bg-stone-800"
+          />
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl sm:text-2xl font-medium font-serif text-stone-900 dark:text-stone-100 leading-tight">
                 {currentUser?.name || 'Vikram Yadav'}
-              </span>
-              <span className="text-[10px] text-sky-700 dark:text-sky-300 font-medium flex items-center gap-1">
-                <span>{currentUser?.riderId || 'Rivaat Saathi #104'}</span> • <span>POS &amp; Printer Ready</span>
+              </h1>
+              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                · Shift active ({currentUser?.riderId || 'Rivaat Saathi #104'})
               </span>
             </div>
-          </div>
-          <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">•</span>
-          <span className="text-stone-500 dark:text-stone-400 flex items-center gap-1">
-            <MapPin size={12} className="text-stone-400" />
-            <span>Zone: {currentUser?.zone || 'South Delhi & Central Hub (8–10 km radius)'}</span>
-          </span>
-          <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">•</span>
-          
-          {/* Status Tag */}
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/50 font-medium text-[11px]">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>Active Doorstep Shift • Ready for Pickup</span>
-          </span>
-        </div>
-
-        {/* Right: Equipment Kit Status */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-stone-100 dark:bg-stone-900 text-stone-700 dark:text-stone-300 border border-stone-200/80 dark:border-stone-800 font-medium text-[11px]">
-            <Printer size={12} className="text-stone-600 dark:text-stone-400" />
-            <span>Portable Printer (98%)</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-50/70 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/50 font-medium text-[11px]">
-            <CreditCard size={12} className="text-sky-700 dark:text-sky-300" />
-            <span>Wireless POS Connected</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50/70 dark:bg-stone-900 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-stone-800 font-medium text-[11px]">
-            <Banknote size={12} className="text-amber-700 dark:text-amber-400" />
-            <span>Cash Float (₹2,500)</span>
-          </span>
-        </div>
-
-      </div>
-
-      {/* ======================================================== */}
-      {/* 2. HERO SHOWCASE BANNER                                  */}
-      {/* ======================================================== */}
-      <div className="bg-gradient-to-r from-[#28221D] to-[#211C18] rounded-3xl p-6 sm:p-8 text-stone-100 border border-stone-700/60 shadow-sm relative overflow-hidden">
-        
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-200 border border-amber-400/25 flex items-center gap-1 font-serif">
-                <Crown size={12} className="text-amber-300" />
-                Rivaat Delivery Saathi Hub
-              </span>
-              <span className="text-xs text-stone-400 font-serif">Shift #412 • Same-Day Dispatch</span>
-            </div>
-
-            <h1 className="text-2xl sm:text-3xl font-bold font-serif tracking-tight text-stone-100 leading-tight">
-              Doorstep Trial Express &amp; Multi-Dukaan Dispatch
-            </h1>
-
-            <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
-              Collect selected pieces from local shops, assist with doorstep fitting, settle only kept garments via Cash/POS, and return remaining items cleanly per boutique.
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
+              Zone: {currentUser?.zone || 'South Delhi & Central Hub'} · Printer 98% · Wireless POS ready · Cash float ₹2,500
             </p>
           </div>
-
-          <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 flex-shrink-0">
-            <div className="bg-white/10 px-4 py-2.5 rounded-xl border border-white/15 text-xs">
-              <span className="text-stone-400 block text-[10px] uppercase font-bold">Current Target</span>
-              <span className="font-bold text-amber-300 font-serif text-sm">
-                Order #{order.id} • {order.customerName}
-              </span>
-            </div>
-            <a
-              href={`tel:${order.customerPhone}`}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5"
-            >
-              <Phone size={13} />
-              <span>Call Customer ({order.customerPhone})</span>
-            </a>
-          </div>
         </div>
 
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <span className="text-xs text-stone-600 dark:text-stone-300 font-medium tabular-nums">
+            Order #{order.id} · {order.customerName}
+          </span>
+          <a
+            href={`tel:${order.customerPhone}`}
+            className="px-3.5 py-2 rounded-lg bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-xs transition flex items-center gap-1.5"
+          >
+            <Phone size={13} />
+            <span>Call Customer</span>
+          </a>
+        </div>
       </div>
 
       {/* ======================================================== */}
-      {/* 3. UNIFIED 4-METRIC KPI GRID                             */}
+      {/* 2. UNIFIED 4-COLUMN SHIFT SUMMARY STRIP                  */}
       {/* ======================================================== */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        
-        {/* Metric 1: Shops on Route */}
-        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-              Shops on Route
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-50 dark:bg-stone-800 text-amber-700 dark:text-amber-300 flex items-center justify-center border border-amber-200/70 dark:border-stone-700">
-              <Store size={15} />
-            </div>
+      <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-xl border border-stone-200/80 dark:border-stone-800/80 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-stone-200/80 dark:divide-stone-800/80 tabular-nums">
+        <div className="p-4 sm:p-5">
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">Shops on Route</span>
+          <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
+            {shopsInOrder.length} Local Dukaans
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
-              {shopsInOrder.length} Local Dukaans
-            </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
-              <span>Chandni Chowk, Lajpat & South Ex</span>
-            </div>
-          </div>
+          <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
+            Chandni Chowk, Lajpat &amp; South Ex
+          </span>
         </div>
 
-        {/* Metric 2: Picked Garments */}
-        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-              Clothes in Bag
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center border border-emerald-200/70 dark:border-emerald-800/50">
-              <ShoppingBag size={15} />
-            </div>
+        <div className="p-4 sm:p-5">
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">Clothes in Bag</span>
+          <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
+            {actuallyPickedItems.length} of {order.items.length} Picked
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
-              {actuallyPickedItems.length} of {order.items.length} Picked
-            </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-              <span>{unpickedItems.length > 0 ? `${unpickedItems.length} left safely at shop` : 'All items in bag'}</span>
-            </div>
-          </div>
+          <span className="text-[11px] text-emerald-700 dark:text-emerald-400 block mt-0.5">
+            {unpickedItems.length > 0 ? `${unpickedItems.length} left safely at shop` : 'All items in bag'}
+          </span>
         </div>
 
-        {/* Metric 3: Target Doorstep Value */}
-        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-              Doorstep Trial Value
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 flex items-center justify-center border border-sky-200/70 dark:border-sky-800/50">
-              <DollarSign size={15} />
-            </div>
+        <div className="p-4 sm:p-5">
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">Doorstep Trial Value</span>
+          <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
+            ₹{order.items.reduce((acc, curr) => acc + curr.price, 0).toLocaleString('en-IN')}
           </div>
-          <div className="mt-3">
-            <div className="text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
-              ₹{order.items.reduce((acc, curr) => acc + curr.price, 0).toLocaleString('en-IN')}
-            </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-sky-700 dark:text-sky-300">
-              <span>₹0 Advance • Pay only after trying</span>
-            </div>
-          </div>
+          <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
+            ₹0 advance · Pay only after trying
+          </span>
         </div>
 
-        {/* Metric 4: Distance SLA Target */}
-        <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 rounded-2xl border border-stone-200/80 dark:border-stone-800/70 shadow-xs transition flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-              Delivery SLA Target
-            </span>
-            <div className="w-8 h-8 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 flex items-center justify-center border border-stone-200 dark:border-stone-700">
-              <Truck size={15} />
-            </div>
+        <div className="p-4 sm:p-5">
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">Delivery Target</span>
+          <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
+            Same-Day (8–10 km)
           </div>
-          <div className="mt-3">
-            <div className="text-xl font-bold font-serif text-stone-900 dark:text-stone-100">
-              Same-Day (8–10 km)
-            </div>
-            <div className="flex items-center gap-1.5 mt-1 text-[11px] font-medium text-stone-600 dark:text-stone-400">
-              <span>Slot: {order.slot}</span>
-            </div>
-          </div>
+          <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5 truncate">
+            {order.slot}
+          </span>
         </div>
-
       </div>
 
       {/* ======================================================== */}
-      {/* 4. UNIFIED CAPSULE STEPPER BAR                           */}
+      {/* 3. UNDERLINED STEPPER TABS                               */}
       {/* ======================================================== */}
-      <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800/70 pb-2.5 gap-3">
-        <div className="flex items-center gap-1.5 text-xs font-semibold overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto pb-0.5">
+      <div className="flex items-center justify-between border-b border-stone-200/80 dark:border-stone-800/80 gap-3">
+        <div className="flex items-center gap-5 sm:gap-7 text-xs sm:text-sm font-medium overflow-x-auto no-scrollbar flex-nowrap w-full md:w-auto">
           
           <button
             onClick={() => setDeliveryStep('pickup')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
+            className={`pb-3 border-b-2 transition whitespace-nowrap flex-shrink-0 ${
               deliveryStep === 'pickup'
-                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
+                ? 'border-stone-900 dark:border-amber-400 text-stone-900 dark:text-stone-100'
+                : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-stone-800 dark:bg-stone-900/60 text-stone-100 text-[10px] flex items-center justify-center">1</span>
-            <span>Pickup ({shopsInOrder.length} Shops)</span>
+            1. Pickup ({shopsInOrder.length} Shops)
           </button>
 
           <button
             onClick={() => setDeliveryStep('transit')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
+            className={`pb-3 border-b-2 transition whitespace-nowrap flex-shrink-0 ${
               deliveryStep === 'transit'
-                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
+                ? 'border-stone-900 dark:border-amber-400 text-stone-900 dark:text-stone-100'
+                : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-stone-800 dark:bg-stone-900/60 text-stone-100 text-[10px] flex items-center justify-center">2</span>
-            <span>Ride to Customer</span>
+            2. Ride to Customer
           </button>
 
           <button
             onClick={() => setDeliveryStep('doorstep_decision')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
+            className={`pb-3 border-b-2 transition whitespace-nowrap flex-shrink-0 ${
               deliveryStep === 'doorstep_decision'
-                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
+                ? 'border-stone-900 dark:border-amber-400 text-stone-900 dark:text-stone-100'
+                : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-stone-800 dark:bg-stone-900/60 text-stone-100 text-[10px] flex items-center justify-center">3</span>
-            <span>Doorstep Trial &amp; Spot Bill</span>
+            3. Doorstep Trial &amp; Spot Bill
           </button>
 
           <button
             onClick={() => setDeliveryStep('return_to_shop')}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
+            className={`pb-3 border-b-2 transition whitespace-nowrap flex-shrink-0 ${
               deliveryStep === 'return_to_shop'
-                ? 'bg-stone-900 dark:bg-amber-600 text-stone-50 shadow-xs'
-                : 'text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800'
+                ? 'border-stone-900 dark:border-amber-400 text-stone-900 dark:text-stone-100'
+                : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            <span className="w-4 h-4 rounded-full bg-stone-800 dark:bg-stone-900/60 text-stone-100 text-[10px] flex items-center justify-center">4</span>
-            <span>Return to Shops</span>
+            4. Return to Shops
           </button>
 
         </div>

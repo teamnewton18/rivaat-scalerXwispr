@@ -493,21 +493,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <img
               src="./rivaat-crest.svg"
               alt="Rivaat Official Crest"
-              className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 object-contain"
+              className="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 object-contain"
             />
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/70 dark:bg-stone-800/80 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-stone-700 text-[11px] font-semibold">
-              <span>Neighborhood Try-at-Home Boutiques</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-bold font-serif text-stone-900 dark:text-stone-100 tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-medium font-serif text-stone-900 dark:text-stone-100 tracking-tight">
               Welcome to Rivaat
             </h1>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">
-              Sign in or register for your portal — or browse neighborhood outfits right away.
+              Sign in or create an account, or browse nearby outfits directly as a customer.
             </p>
           </div>
 
           {/* Auth Card */}
-          <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 sm:p-7 rounded-3xl shadow-lg border border-stone-200/90 dark:border-stone-800 space-y-5 relative transition-colors">
+          <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 sm:p-7 rounded-2xl shadow-sm border border-stone-200/80 dark:border-stone-800 space-y-5 relative transition-colors">
             {onClose && (
               <button
                 type="button"
@@ -520,8 +517,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
             {/* 1. ROLE SELECTOR (3 PORTALS) */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 block">
-                1. Choose Your Portal Role
+              <label className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
+                Continue as
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {(['customer', 'shopkeeper', 'delivery'] as UserRole[]).map((role) => {
@@ -533,19 +530,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       key={role}
                       type="button"
                       onClick={() => handleRoleSwitch(role)}
-                      className={`p-2.5 sm:p-3 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-1 min-h-[76px] active:scale-[0.98] ${
+                      className={`p-2.5 sm:p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 min-h-[70px] ${
                         active
-                          ? `${meta.accentRing} ring-2 shadow-sm`
-                          : 'bg-stone-50 dark:bg-stone-900/70 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 hover:border-amber-400/60'
+                          ? 'border-stone-900 dark:border-stone-200 bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900'
+                          : 'bg-stone-50 dark:bg-stone-900/70 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 hover:border-stone-400'
                       }`}
                     >
-                      <IconComp className="w-5 h-5" />
-                      <span className="text-[11px] sm:text-xs font-extrabold leading-tight">
+                      <IconComp className="w-4 h-4" />
+                      <span className="text-xs font-medium leading-tight">
                         {meta.title}
                       </span>
                       <span
-                        className={`text-[9px] font-semibold hidden sm:block ${
-                          active ? 'opacity-90' : 'text-stone-400 dark:text-stone-500'
+                        className={`text-[10px] hidden sm:block ${
+                          active ? 'opacity-75' : 'text-stone-400 dark:text-stone-500'
                         }`}
                       >
                         {meta.hindi}
@@ -554,7 +551,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   );
                 })}
               </div>
-              <p className="text-[11px] text-center text-stone-500 dark:text-stone-400 pt-0.5 font-medium">
+              <p className="text-[11px] text-center text-stone-500 dark:text-stone-400 pt-0.5">
                 {roleMeta[selectedRole].subtitle}
               </p>
             </div>
@@ -1053,14 +1050,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               </button>
             </form>
 
-            {/* 1-Click Demo Login Shortcut */}
+            {/* Demo Login Shortcut & Guest Browse */}
             <div className="pt-3 border-t border-stone-200 dark:border-stone-800 space-y-2.5">
               <button
                 type="button"
                 onClick={() => handleQuickDemo(selectedRole)}
-                className="w-full py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-stone-800/70 hover:bg-amber-100/80 dark:hover:bg-stone-800 border border-amber-200/80 dark:border-stone-700 text-amber-900 dark:text-amber-200 font-semibold text-xs flex items-center justify-center gap-2 transition active:scale-[0.99]"
+                className="w-full py-2.5 px-3 rounded-xl bg-stone-100 dark:bg-stone-900/70 hover:bg-stone-200/70 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 font-medium text-xs flex items-center justify-center gap-2 transition"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>
                   Demo Login as{' '}
                   {selectedRole === 'customer'
@@ -1075,31 +1071,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <button
                 type="button"
                 onClick={onSkip}
-                className="w-full py-3 px-4 rounded-2xl bg-stone-100 dark:bg-stone-900 hover:bg-stone-200/80 dark:hover:bg-stone-800 border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 font-bold text-xs flex flex-col items-center justify-center gap-0.5 transition active:scale-[0.99]"
+                className="w-full py-2.5 px-4 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-900 text-stone-700 dark:text-stone-300 text-xs flex flex-col items-center justify-center gap-0.5 transition"
               >
-                <span className="flex items-center gap-1.5 text-stone-900 dark:text-white font-extrabold">
+                <span className="flex items-center gap-1.5 text-stone-900 dark:text-stone-100 font-medium">
                   <span>Skip for now — Browse Customer Storefront</span>
-                  <SkipForward className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  <SkipForward className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
                 </span>
-                <span className="text-[10px] text-stone-500 dark:text-stone-400 font-normal">
-                  Guest access opens the Customer Page only (Log in later anytime)
+                <span className="text-[11px] text-stone-500 dark:text-stone-400">
+                  Opens the Customer view without signing in
                 </span>
               </button>
             </div>
           </div>
 
-          {/* Trust Badges Footer inside Auth Page */}
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-[11px] text-stone-500 dark:text-stone-400 font-medium">
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> ₹0 Advance Payment
-            </span>
-            <span className="flex items-center gap-1">
-              <Truck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" /> Same-Day Trial (≤10 km)
-            </span>
-            <span className="flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-rose-500" /> 5.5% Merchant Fee Only
-            </span>
-          </div>
+          <p className="mt-5 text-center text-xs text-stone-500 dark:text-stone-400">
+            ₹0 advance payment · Same-day trial within 10 km · 5.5% shop fee
+          </p>
         </div>
       </div>
 

@@ -536,17 +536,15 @@ export const App: React.FC = () => {
             <img
               src="./rivaat-crest.svg"
               alt="Rivaat Crest Logo"
-              className="w-11 h-11 object-contain flex-shrink-0"
+              className="w-9 h-9 object-contain flex-shrink-0"
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-stone-100 font-bold font-serif text-lg tracking-tight">Rivaat</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-900/40 text-amber-300 border border-amber-700/40">
-                  रिवात
-                </span>
+                <span className="text-stone-100 font-medium font-serif text-base tracking-tight">Rivaat</span>
+                <span className="text-xs text-stone-400">· रिवात</span>
               </div>
               <p className="text-xs text-stone-400">
-                Reviving Local Clothing Shops Through Doorstep Trials &amp; Express Delivery
+                Local boutiques, doorstep home trials &amp; same-day delivery
               </p>
             </div>
           </div>

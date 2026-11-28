@@ -11,6 +11,7 @@
   body {
     @apply bg-[#F6F2EA] text-stone-900 font-sans selection:bg-amber-700 selection:text-stone-50 transition-colors duration-200 overflow-x-hidden;
     -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "cv01";
   }
 
   html.dark body {
