@@ -143,38 +143,26 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
             </h2>
 
             {/* Price Section */}
-            <div className="mt-3 flex items-baseline gap-3">
-              <span className="text-2xl sm:text-3xl font-black text-stone-900 dark:text-stone-100">
+            <div className="mt-3 flex items-baseline gap-3 tabular-nums">
+              <span className="text-2xl font-semibold text-stone-900 dark:text-stone-100">
                 ₹{garment.price.toLocaleString('en-IN')}
               </span>
               <span className="text-sm line-through text-stone-400">
                 ₹{garment.originalPrice.toLocaleString('en-IN')}
               </span>
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800/40">
-                {Math.round(((garment.originalPrice - garment.price) / garment.originalPrice) * 100)}% OFF
+              <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                {Math.round(((garment.originalPrice - garment.price) / garment.originalPrice) * 100)}% off
               </span>
             </div>
 
-            {/* Product Sales & Revenue Proof (User Request) */}
-            <div className="mt-3 p-3 rounded-2xl bg-amber-500/10 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 text-amber-950 dark:text-amber-200 flex items-center justify-between text-xs">
-              <div>
-                <span className="text-[10px] uppercase font-bold text-stone-500 dark:text-stone-400 block">Kitna Product Bika</span>
-                <span className="text-sm font-black text-amber-800 dark:text-amber-300 font-serif">🔥 {garment.unitsSold} Verified Pieces Sold</span>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] uppercase font-bold text-stone-500 dark:text-stone-400 block">Total Sales Generated</span>
-                <span className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-serif">₹{garment.totalSalesGenerated.toLocaleString('en-IN')}</span>
-              </div>
-            </div>
-
             {/* Zero Advance Home Trial Highlight */}
-            <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-orange-50 to-amber-50 dark:from-stone-900 dark:to-stone-950 border border-orange-200/90 dark:border-amber-900/40 shadow-sm space-y-1">
-              <div className="flex items-center gap-2 text-orange-950 dark:text-amber-200 font-extrabold text-xs">
-                <ShieldCheck className="w-4 h-4 text-orange-600 dark:text-amber-400 fill-orange-200" />
-                <span>₹0 Advance Payment • Try with Family at Home</span>
+            <div className="mt-4 p-4 rounded-xl bg-stone-100/80 dark:bg-stone-900/70 border border-stone-200/80 dark:border-stone-800 space-y-1">
+              <div className="flex items-center gap-2 text-stone-900 dark:text-stone-100 font-medium text-xs">
+                <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+                <span>₹0 Advance · Try with Family at Home</span>
               </div>
               <p className="text-xs text-stone-600 dark:text-stone-400 leading-relaxed">
-                Add to your trial bag now without paying anything online. Same-Day doorstep fitting within ~8-10 km radius. Check fitting, touch the fabric, and pay only for what you keep!
+                Add to your bag now without paying anything online. Same-day doorstep fitting within 10 km — pay only for what you keep.
               </p>
             </div>
 
@@ -277,21 +265,21 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
                 onAddToTrial(garment, selectedSize, selectedColor);
               }}
               disabled={isInTrial}
-              className={`w-full py-4 px-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 shadow-xl transition ${
+              className={`w-full py-3.5 px-4 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition ${
                 isInTrial
-                  ? 'bg-emerald-600 text-white cursor-default'
-                  : 'bg-stone-900 dark:bg-amber-600 hover:bg-orange-600 dark:hover:bg-amber-700 text-white shadow-orange-600/20 active:scale-[0.98]'
+                  ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 border border-emerald-600/30 cursor-default'
+                  : 'bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900'
               }`}
             >
               {isInTrial ? (
                 <>
-                  <CheckCircle2 className="w-5 h-5 text-white fill-emerald-300" />
-                  <span>Added to Home Trial Bag (₹0)</span>
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Added to Bag (₹0)</span>
                 </>
               ) : (
                 <>
-                  <ShoppingBag className="w-5 h-5 fill-orange-200" />
-                  <span>Add to Doorstep Trial Bag • ₹0 Advance</span>
+                  <ShoppingBag className="w-4 h-4" />
+                  <span>Add to Bag • ₹0 Advance</span>
                 </>
               )}
             </button>

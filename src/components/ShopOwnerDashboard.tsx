@@ -33,13 +33,15 @@ import {
   Search,
   Filter,
   CreditCard,
-  Banknote
+  Banknote,
+  Trash2
 } from 'lucide-react';
 
 interface ShopOwnerDashboardProps {
   currentShop: Shop;
   garments: Garment[];
   onAddGarment: (newGarment: Garment) => void;
+  onRemoveGarment?: (garmentId: string) => void;
   activeOrders: TrialOrder[];
   latestSettlementEvent?: LiveSettlementEvent | null;
   activeTab?: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits';
@@ -132,6 +134,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   currentShop,
   garments,
   onAddGarment,
+  onRemoveGarment,
   activeOrders,
   latestSettlementEvent,
   activeTab: controlledTab,
@@ -633,28 +636,42 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                     </div>
                   </div>
 
-                  {/* Right: Clean Divided Ledger Figures (No Coloured Icon Boxes) */}
-                  <div className="grid grid-cols-3 divide-x divide-stone-200/80 dark:divide-stone-800 border-t md:border-t-0 pt-3 md:pt-0 border-stone-200/80 dark:border-stone-800 tabular-nums md:w-[390px] flex-shrink-0">
-                    <div className="pr-3">
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Samaan Bika</span>
-                      <div className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
-                        {garment.unitsSold || 0} Pcs
+                  {/* Right: Clean Divided Ledger Figures + Remove Action */}
+                  <div className="flex items-center gap-4 border-t md:border-t-0 pt-3 md:pt-0 border-stone-200/80 dark:border-stone-800">
+                    <div className="grid grid-cols-3 divide-x divide-stone-200/80 dark:divide-stone-800 flex-1 tabular-nums md:w-[370px] flex-shrink-0">
+                      <div className="pr-3">
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Samaan Bika</span>
+                        <div className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
+                          {garment.unitsSold || 0} Pcs
+                        </div>
+                      </div>
+
+                      <div className="px-3">
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Sales Aayi</span>
+                        <div className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
+                          ₹{(garment.totalSalesGenerated || 0).toLocaleString('en-IN')}
+                        </div>
+                      </div>
+
+                      <div className="pl-3">
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Net (94.5%)</span>
+                        <div className="text-base sm:text-lg font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
+                          ₹{netPayout.toLocaleString('en-IN')}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="px-3">
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Sales Aayi</span>
-                      <div className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
-                        ₹{(garment.totalSalesGenerated || 0).toLocaleString('en-IN')}
-                      </div>
-                    </div>
-
-                    <div className="pl-3">
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Net (94.5%)</span>
-                      <div className="text-base sm:text-lg font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
-                        ₹{netPayout.toLocaleString('en-IN')}
-                      </div>
-                    </div>
+                    {onRemoveGarment && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveGarment(garment.id)}
+                        aria-label={`Remove ${garment.title}`}
+                        title="Remove product from catalog"
+                        className="p-2 rounded-lg text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition flex-shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -827,11 +844,25 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                   className="w-16 h-20 object-cover rounded-lg border border-stone-200 dark:border-stone-700 flex-shrink-0"
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-1.5 text-[10px]">
-                    <span className="font-medium text-emerald-700 dark:text-emerald-400">
-                      Live in Catalog ✓
-                    </span>
-                    <span className="text-stone-400">· {garment.category}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[10px] truncate">
+                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                        Live in Catalog ✓
+                      </span>
+                      <span className="text-stone-400">· {garment.category}</span>
+                    </div>
+                    {onRemoveGarment && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveGarment(garment.id)}
+                        aria-label={`Remove ${garment.title}`}
+                        className="text-[11px] font-medium text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 transition flex-shrink-0"
+                        title="Remove product from catalog"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Remove</span>
+                      </button>
+                    )}
                   </div>
                   <h4 className="text-sm font-medium text-stone-900 dark:text-stone-100 truncate mt-0.5">{garment.title}</h4>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{garment.fabric}</p>

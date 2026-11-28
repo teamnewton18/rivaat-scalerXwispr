@@ -170,10 +170,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               onClick={onOpenTrialCart}
               className="px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-xs flex items-center gap-1.5 transition tabular-nums"
-              aria-label="Open Trial Bag"
+              aria-label="Open Bag"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Trial Bag</span>
+              <span className="hidden sm:inline">Bag</span>
               <span className="text-[11px] opacity-80">({trialItemsCount})</span>
             </button>
           )}

@@ -59,8 +59,8 @@ interface CustomerDashboardProps {
     timestamp: number;
   } | null;
   latestSettlementEvent?: LiveSettlementEvent | null;
-  activeTab?: 'shop' | 'sales_tracker' | 'dukaans';
-  onTabChange?: (tab: 'shop' | 'sales_tracker' | 'dukaans') => void;
+  activeTab?: 'shop' | 'dukaans';
+  onTabChange?: (tab: 'shop' | 'dukaans') => void;
   isGuest?: boolean;
   onOpenLoginPage?: () => void;
 }
@@ -83,10 +83,10 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   isGuest = false,
   onOpenLoginPage,
 }) => {
-  // Active Tab: 'shop' | 'sales_tracker' | 'dukaans'
-  const [internalTab, setInternalTab] = useState<'shop' | 'sales_tracker' | 'dukaans'>('shop');
+  // Active Tab: 'shop' | 'dukaans'
+  const [internalTab, setInternalTab] = useState<'shop' | 'dukaans'>('shop');
   const activeTab = controlledTab ?? internalTab;
-  const setActiveTab = (tab: 'shop' | 'sales_tracker' | 'dukaans') => {
+  const setActiveTab = (tab: 'shop' | 'dukaans') => {
     setInternalTab(tab);
     onTabChange?.(tab);
   };
@@ -102,7 +102,6 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
-  const [salesSortBy, setSalesSortBy] = useState<'revenue' | 'units' | 'rating'>('revenue');
 
   // Categories
   const categories = [
@@ -134,26 +133,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
     });
   }, [garments, selectedCategory, searchQuery]);
 
-  // Garments sorted by Product Sales Analytics
-  const garmentsRankedBySales = useMemo(() => {
-    return [...garments].sort((a, b) => {
-      if (salesSortBy === 'revenue') {
-        return (b.totalSalesGenerated || 0) - (a.totalSalesGenerated || 0);
-      } else if (salesSortBy === 'units') {
-        return (b.unitsSold || 0) - (a.unitsSold || 0);
-      } else {
-        return b.rating - a.rating;
-      }
-    });
-  }, [garments, salesSortBy]);
-
-  // Macro Sales Counters
-  const grandTotalProductSales = useMemo(() => {
-    return garments.reduce((acc, g) => acc + (g.totalSalesGenerated || 0), 0);
-  }, [garments]);
-
-  const grandTotalUnitsSold = useMemo(() => {
-    return garments.reduce((acc, g) => acc + (g.unitsSold || 0), 0);
+  // Featured picks sorted gently by customer rating for storefront highlight
+  const featuredOutfits = useMemo(() => {
+    return [...garments].sort((a, b) => b.rating - a.rating);
   }, [garments]);
 
   // Garments for specifically selected shop
@@ -275,18 +257,6 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
             </button>
 
             <button
-              onClick={() => setActiveTab('sales_tracker')}
-              className={`pb-3 border-b-2 transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
-                activeTab === 'sales_tracker'
-                  ? 'border-stone-900 dark:border-amber-400 text-stone-900 dark:text-stone-100'
-                  : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
-              }`}
-            >
-              <span>Product Sales Tracker</span>
-              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">· Live</span>
-            </button>
-
-            <button
               onClick={() => setActiveTab('dukaans')}
               className={`pb-3 border-b-2 transition whitespace-nowrap flex-shrink-0 ${
                 activeTab === 'dukaans'
@@ -303,7 +273,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
             className="hidden md:flex items-center gap-1.5 pb-2.5 text-xs font-medium text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 whitespace-nowrap flex-shrink-0 tabular-nums"
           >
             <ShoppingBag size={14} />
-            <span>₹0 Trial Bag ({trialItems.length}/10)</span>
+            <span>Bag ({trialItems.length}/10)</span>
           </button>
         </div>
       )}
@@ -314,29 +284,28 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       {activeTab === 'shop' && !selectedShopDetail && (
         <div className="space-y-8 animate-fade-in">
           
-          {/* Section A: TOP-SELLING ENSEMBLES */}
+          {/* Section A: FEATURED FAVORITES */}
           <div className="space-y-3">
             <div className="flex items-baseline justify-between gap-4">
               <div>
                 <h3 className="text-lg sm:text-xl font-medium font-serif text-stone-900 dark:text-stone-100">
-                  Most Tried &amp; Loved Nearby
+                  Popular Nearby
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
-                  Outfits Delhi families kept most often after home trials
+                  Handloom weaves and boutique pieces available for home trial
                 </p>
               </div>
               <button
-                onClick={() => setActiveTab('sales_tracker')}
+                onClick={() => setActiveTab('dukaans')}
                 className="text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 flex items-center gap-1 flex-shrink-0 underline underline-offset-4"
               >
-                <span className="hidden sm:inline">View leaderboard</span>
-                <span className="sm:hidden">Leaderboard</span>
+                Browse all boutiques
               </button>
             </div>
 
-            {/* Top 3 Bestsellers Clean Horizontal Strip */}
+            {/* Featured Picks Horizontal Strip */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {garmentsRankedBySales.slice(0, 3).map((bestseller, rankIdx) => {
+              {featuredOutfits.slice(0, 3).map((bestseller) => {
                 const sla = getDeliverySLA(selectedArea, bestseller.shopId, bestseller.shopArea);
                 const isInTrial = trialItems.some((it) => it.id === bestseller.id);
 
@@ -358,9 +327,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
 
                     <div className="flex-1 min-w-0 space-y-0.5">
                       <div className="flex items-center gap-1.5 text-[11px] text-stone-500 dark:text-stone-400 truncate">
-                        <span className="font-medium text-stone-400 tabular-nums">0{rankIdx + 1}</span>
-                        <span>·</span>
                         <span className="truncate">{bestseller.shopName}</span>
+                        <span>·</span>
+                        <span>★ {bestseller.rating}</span>
                       </div>
                       <h4
                         onClick={() => onOpenDetailsModal(bestseller)}
@@ -371,7 +340,6 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                       <div className="flex items-baseline gap-1.5 tabular-nums pt-0.5">
                         <span className="font-semibold text-xs text-stone-900 dark:text-stone-100">₹{bestseller.price.toLocaleString('en-IN')}</span>
                         <span className="text-[11px] line-through text-stone-400 dark:text-stone-500">₹{bestseller.originalPrice.toLocaleString('en-IN')}</span>
-                        <span className="text-[11px] text-stone-500 dark:text-stone-400">· {bestseller.unitsSold} bika</span>
                       </div>
                       <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
                         {sla.badgeText}
@@ -387,7 +355,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                           : 'bg-stone-900 dark:bg-stone-800 hover:bg-stone-800 dark:hover:bg-stone-700 text-stone-50'
                       }`}
                     >
-                      {isInTrial ? 'In bag' : 'Try ₹0'}
+                      {isInTrial ? 'In Bag' : 'Add to Bag'}
                     </button>
                   </div>
                 );
@@ -495,8 +463,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                                 ₹{garment.originalPrice.toLocaleString('en-IN')}
                               </span>
                             </div>
-                            <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                              {garment.unitsSold} bika
+                            <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+                              ₹0 Trial
                             </span>
                           </div>
                         </div>
@@ -540,148 +508,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       )}
 
       {/* ======================================================== */}
-      {/* 5. FULL PRODUCT SALES & REVENUE LEADERBOARD TAB          */}
-      {/* (Dedicated Table: "Kaun sa product bika & kitni sales aayi") */}
-      {/* ======================================================== */}
-      {activeTab === 'sales_tracker' && !selectedShopDetail && (
-        <div className="space-y-6 animate-fade-in">
-          
-          {/* Summary Header Strip */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-stone-200/80 dark:border-stone-800">
-            <div>
-              <h2 className="text-2xl font-medium font-serif text-stone-900 dark:text-stone-100">
-                Kaun Sa Product Bika &amp; Kitni Sales Aayi
-              </h2>
-              <p className="text-xs text-stone-500 dark:text-stone-400 max-w-xl mt-1">
-                Every outfit purchased after a doorstep trial across Delhi, with verified units sold and direct revenue to local boutiques.
-              </p>
-            </div>
-
-            <div className="flex items-center divide-x divide-stone-200 dark:divide-stone-800 bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800 rounded-xl">
-              <div className="px-4 py-2.5">
-                <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Total Pieces Bika</span>
-                <span className="text-lg font-semibold text-stone-900 dark:text-stone-100 tabular-nums">{grandTotalUnitsSold} Units</span>
-              </div>
-              <div className="px-4 py-2.5">
-                <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Total Sales Generated</span>
-                <span className="text-lg font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">₹{grandTotalProductSales.toLocaleString('en-IN')}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Sorter Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <span className="text-xs text-stone-500 dark:text-stone-400">Sort outfits by:</span>
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-              <button
-                onClick={() => setSalesSortBy('revenue')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex-shrink-0 border ${
-                  salesSortBy === 'revenue'
-                    ? 'bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 border-stone-900 dark:border-stone-100'
-                    : 'border-stone-300/70 dark:border-stone-800 text-stone-600 dark:text-stone-300'
-                }`}
-              >
-                Highest Sales (₹)
-              </button>
-              <button
-                onClick={() => setSalesSortBy('units')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex-shrink-0 border ${
-                  salesSortBy === 'units'
-                    ? 'bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 border-stone-900 dark:border-stone-100'
-                    : 'border-stone-300/70 dark:border-stone-800 text-stone-600 dark:text-stone-300'
-                }`}
-              >
-                Most Pieces Bika
-              </button>
-              <button
-                onClick={() => setSalesSortBy('rating')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap flex-shrink-0 border ${
-                  salesSortBy === 'rating'
-                    ? 'bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 border-stone-900 dark:border-stone-100'
-                    : 'border-stone-300/70 dark:border-stone-800 text-stone-600 dark:text-stone-300'
-                }`}
-              >
-                Top Rated
-              </button>
-            </div>
-          </div>
-
-          {/* Product Sales Leaderboard Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {garmentsRankedBySales.map((garment, idx) => {
-              const isInTrial = trialItems.some((item) => item.id === garment.id);
-              const sla = getDeliverySLA(selectedArea, garment.shopId, garment.shopArea);
-
-              return (
-                <div
-                  key={garment.id}
-                  className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-xl border border-stone-200/80 dark:border-stone-800 p-4 flex flex-col sm:flex-row gap-4 justify-between"
-                >
-                  <div className="flex gap-3.5 min-w-0">
-                    <div className="relative w-20 h-28 rounded-lg overflow-hidden bg-stone-100 dark:bg-stone-800 flex-shrink-0">
-                      <img
-                        src={garment.images[0]}
-                        alt={garment.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-
-                    <div className="space-y-1 min-w-0">
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">
-                        #{idx + 1} · {garment.shopName} ({garment.shopArea})
-                      </span>
-                      <h4 className="font-medium text-sm text-stone-900 dark:text-stone-100 leading-snug line-clamp-2">
-                        {garment.title}
-                      </h4>
-                      <div className="flex items-baseline gap-2 pt-0.5 tabular-nums">
-                        <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                          ₹{garment.price.toLocaleString('en-IN')}
-                        </span>
-                        <span className="text-xs line-through text-stone-400 dark:text-stone-500">
-                          ₹{garment.originalPrice.toLocaleString('en-IN')}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                        {sla.badgeText}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="sm:border-l sm:border-stone-200/80 dark:sm:border-stone-800 sm:pl-4 flex sm:flex-col justify-between sm:justify-center items-center sm:items-start gap-2 tabular-nums">
-                    <div>
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Pieces sold</span>
-                      <div className="text-base font-semibold text-stone-900 dark:text-stone-100">
-                        {garment.unitsSold} bika
-                      </div>
-                    </div>
-
-                    <div>
-                      <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Total sales</span>
-                      <div className="text-base font-semibold text-emerald-700 dark:text-emerald-400">
-                        ₹{garment.totalSalesGenerated.toLocaleString('en-IN')}
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => onAddToTrial(garment)}
-                      disabled={isInTrial}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap ${
-                        isInTrial ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300' : 'bg-stone-900 dark:bg-stone-800 hover:bg-amber-700 text-stone-50'
-                      }`}
-                    >
-                      {isInTrial ? 'In Bag ✓' : 'Try at Home — ₹0'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* 6. SHOPS DIRECTORY                                       */}
+      {/* 5. SHOPS DIRECTORY                                       */}
       {/* ======================================================== */}
       {activeTab === 'dukaans' && !selectedShopDetail && (
         <div className="space-y-6 animate-fade-in">
@@ -845,7 +672,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                         {garment.title}
                       </h3>
                       <p className="text-xs text-stone-500 dark:text-stone-400">
-                        {garment.fabric} · {garment.unitsSold} bika
+                        {garment.fabric} · ★ {garment.rating}
                       </p>
                       <div className="flex items-baseline gap-2 tabular-nums pt-0.5">
                         <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">

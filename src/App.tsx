@@ -171,24 +171,8 @@ export const App: React.FC = () => {
     setIsLoginPageOpen(false);
   };
 
-  // Customer Cart & Orders
-  const [trialItems, setTrialItems] = useState<TrialItem[]>([
-    {
-      ...MOCK_GARMENTS[0],
-      selectedSize: 'Free Size',
-      selectedColor: '#800020',
-    },
-    {
-      ...MOCK_GARMENTS[1],
-      selectedSize: 'M',
-      selectedColor: '#047857',
-    },
-    {
-      ...MOCK_GARMENTS[2],
-      selectedSize: '40',
-      selectedColor: '#D97706',
-    },
-  ]);
+  // Customer Bag (Starts Empty) & Orders
+  const [trialItems, setTrialItems] = useState<TrialItem[]>([]);
 
   const [activeOrder, setActiveOrder] = useState<TrialOrder | null>(INITIAL_ACTIVE_ORDER);
 
@@ -250,6 +234,10 @@ export const App: React.FC = () => {
           latencyMs: latencyMs,
           timestamp: Date.now(),
         });
+      } else if (event.data?.type === 'GARMENT_REMOVED' && event.data.garmentId) {
+        const removedId = event.data.garmentId as string;
+        setGarments((prev) => prev.filter((g) => g.id !== removedId));
+        setTrialItems((prev) => prev.filter((item) => item.id !== removedId));
       }
     };
     return () => {
@@ -334,6 +322,22 @@ export const App: React.FC = () => {
         senderTabId: tabIdRef.current,
         garment: syncedGarment,
         latencyMs: `${elapsed} ms`,
+      });
+    } catch {
+      // fallback
+    }
+  };
+
+  const handleRemoveGarmentByShop = (garmentId: string) => {
+    setGarments((prev) => prev.filter((g) => g.id !== garmentId));
+    setTrialItems((prev) => prev.filter((item) => item.id !== garmentId));
+    setSelectedGarmentForDetails((curr) => (curr?.id === garmentId ? null : curr));
+
+    try {
+      syncChannelRef.current?.postMessage({
+        type: 'GARMENT_REMOVED',
+        senderTabId: tabIdRef.current,
+        garmentId,
       });
     } catch {
       // fallback
@@ -462,6 +466,7 @@ export const App: React.FC = () => {
             currentShop={currentShop}
             garments={garments}
             onAddGarment={handleAddGarmentByShop}
+            onRemoveGarment={handleRemoveGarmentByShop}
             activeOrders={activeOrder ? [activeOrder] : []}
             latestSettlementEvent={latestSettlementEvent}
             activeTab={shopTab}

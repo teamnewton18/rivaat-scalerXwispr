@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { UserRole, UserProfile } from '../types';
 
-export type CustomerTab = 'shop' | 'sales_tracker' | 'dukaans';
+export type CustomerTab = 'shop' | 'dukaans';
 export type ShopTab = 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits';
 export type DeliveryStep = 'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed';
 
@@ -51,59 +51,46 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FCF9F4]/95 dark:bg-[#1F1B18]/95 backdrop-blur-lg border-t border-stone-200 dark:border-stone-800 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-safe">
       {currentDashboard === 'customer' && (
-        <div className="grid grid-cols-5 h-16 px-1">
+        <div className="grid grid-cols-4 h-16 px-1">
           <button
             type="button"
             onClick={() => setCustomerTab('shop')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition ${
               customerTab === 'shop'
-                ? 'text-amber-600 dark:text-amber-400'
+                ? 'text-stone-900 dark:text-amber-300'
                 : 'text-stone-500 dark:text-stone-400'
             }`}
           >
-            <Sparkles className="w-5 h-5" />
+            <Sparkles className="w-4 h-4" />
             <span>Explore</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setCustomerTab('sales_tracker')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
-              customerTab === 'sales_tracker'
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-stone-500 dark:text-stone-400'
-            }`}
-          >
-            <TrendingUp className="w-5 h-5" />
-            <span>Top Sales</span>
-          </button>
-
-          <button
-            type="button"
             onClick={onOpenTrialCart}
-            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-stone-900 dark:text-amber-100 relative"
+            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-stone-900 dark:text-stone-100 relative"
           >
-            <div className="relative p-1.5 rounded-xl bg-amber-600 text-white shadow-md -mt-3 border-2 border-[#FCF9F4] dark:border-[#1F1B18]">
-              <ShoppingBag className="w-5 h-5" />
+            <div className="relative p-1.5 rounded-lg bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900">
+              <ShoppingBag className="w-4 h-4" />
               {trialItemsCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-stone-950 text-amber-300 text-[10px] font-black flex items-center justify-center border border-amber-400">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-600 text-stone-50 text-[10px] font-semibold flex items-center justify-center">
                   {trialItemsCount}
                 </span>
               )}
             </div>
-            <span>Trial Bag</span>
+            <span>Bag</span>
           </button>
 
           <button
             type="button"
             onClick={() => setCustomerTab('dukaans')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition ${
               customerTab === 'dukaans'
-                ? 'text-amber-600 dark:text-amber-400'
+                ? 'text-stone-900 dark:text-amber-300'
                 : 'text-stone-500 dark:text-stone-400'
             }`}
           >
-            <Store className="w-5 h-5" />
+            <Store className="w-4 h-4" />
             <span>Dukaans</span>
           </button>
 

@@ -74,17 +74,18 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
         <div className="p-5 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between sticky top-0 bg-[#FCF9F4]/95 dark:bg-[#25211E]/95 backdrop-blur-md z-10">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg font-bold font-serif text-stone-900 dark:text-amber-100">Rivaat Home Trial Bag</h2>
-              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 dark:bg-amber-950/80 text-orange-800 dark:text-amber-300 border border-orange-200 dark:border-amber-700/60">
-                {items.length} / {maxItems} Clothes
+              <h2 className="text-lg font-medium font-serif text-stone-900 dark:text-stone-100">Your Bag</h2>
+              <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums">
+                ({items.length} / {maxItems})
               </span>
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Ghar pe pehno, fir kharido • ₹0 Upfront Payment
+              Try at home first · ₹0 upfront payment
             </p>
           </div>
           <button
             onClick={onClose}
+            aria-label="Close Bag"
             className="p-2 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-500 dark:text-stone-400 transition"
           >
             <X className="w-5 h-5" />
@@ -138,9 +139,9 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
           {/* Items List */}
           {items.length === 0 ? (
             <div className="text-center py-12 text-stone-400 dark:text-stone-500">
-              <HeartHandshake className="w-12 h-12 mx-auto text-stone-300 dark:text-stone-600 mb-3" />
-              <p className="text-sm font-semibold text-stone-600 dark:text-stone-300">Your Home Trial bag is empty</p>
-              <p className="text-xs text-stone-400 dark:text-stone-500 mt-1">Browse nearby local shops and add up to 10 clothes to try at home!</p>
+              <HeartHandshake className="w-10 h-10 mx-auto text-stone-300 dark:text-stone-600 mb-3" />
+              <p className="text-sm font-medium text-stone-700 dark:text-stone-300">Your bag is empty</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400 mt-1">Add up to 10 outfits from local boutiques to try at home.</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -307,14 +308,13 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
             <button
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="w-full py-3.5 px-4 rounded-2xl bg-amber-600 hover:bg-amber-700 text-stone-50 font-bold text-sm flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition"
+              className="w-full py-3 px-4 rounded-xl bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-sm flex items-center justify-center gap-2 transition"
             >
               {isSubmitting ? (
                 <span>Assigning Rivaat Partner...</span>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4" />
-                  Confirm Free Doorstep Trial Bag
+                  Confirm Bag for Free Home Trial
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </>
               )}
