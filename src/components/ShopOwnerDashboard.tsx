@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Garment, Shop, TrialOrder, LiveSettlementEvent } from '../types';
+import { TOTAL_LOCAL_ECONOMY_STATS } from '../data/impactDatabase';
 import {
   Store,
   DollarSign,
@@ -1110,7 +1111,49 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       {/* ======================================================== */}
       {activeTab === 'benefits' && (
         <div className="space-y-6 animate-fade-in">
-          <div className="p-8 rounded-3xl bg-gradient-to-r from-[#1A1612] via-[#241E17] to-[#120F0D] text-white space-y-4 border border-amber-950/40">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
+              Local Clothing Shops Sales &amp; Growth Index
+            </h2>
+            <p className="text-xs text-stone-500 dark:text-stone-400">
+              Verified merchant metrics showing how local clothing boutiques grow on Rivaat (5.5% commission • 94.5% kept).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Total Sales via Rivaat</span>
+              <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 font-serif">
+                ₹{TOTAL_LOCAL_ECONOMY_STATS.totalSalesGenerated.toLocaleString('en-IN')}
+              </div>
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                <TrendingUp size={13} /> +{TOTAL_LOCAL_ECONOMY_STATS.averageGrowthPct}% Surge
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Dead-Stock Reduced</span>
+              <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-serif">
+                {TOTAL_LOCAL_ECONOMY_STATS.averageDeadStockReduction}%
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Craft Families</span>
+              <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 font-serif">
+                {TOTAL_LOCAL_ECONOMY_STATS.totalArtisansSupported} Families
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
+              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Repeat Trial Rate</span>
+              <div className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-400 font-serif">
+                {TOTAL_LOCAL_ECONOMY_STATS.customerRetentionPct}%
+              </div>
+            </div>
+          </div>
+
+          <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#1A1612] via-[#241E17] to-[#120F0D] text-white space-y-4 border border-amber-950/40">
             <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider font-serif">
               <Sparkles className="w-4 h-4" /> The Rivaat Hyperlocal Revolution
             </div>

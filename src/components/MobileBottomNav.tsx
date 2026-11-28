@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { UserRole, UserProfile } from '../types';
 
-export type CustomerTab = 'shop' | 'sales_tracker' | 'dukaans' | 'impact';
+export type CustomerTab = 'shop' | 'sales_tracker' | 'dukaans';
 export type ShopTab = 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits';
 export type DeliveryStep = 'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed';
 

@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from 'react';
 import { Garment, Shop, TrialItem, TrialOrder, LiveSettlementEvent } from '../types';
-import { MOCK_SHOP_IMPACT_DATA, TOTAL_LOCAL_ECONOMY_STATS } from '../data/impactDatabase';
 import { getDeliverySLA, AREA_PIN_MAP } from '../data/deliveryEstimate';
 import { CustomerBillModal } from './CustomerBillModal';
 import { LucidIcon } from './LucidIcon';
@@ -29,7 +28,6 @@ import {
   Calendar,
   Check,
   TrendingUp,
-  BarChart3,
   Award,
   Users,
   ArrowUpRight,
@@ -61,8 +59,8 @@ interface CustomerDashboardProps {
     timestamp: number;
   } | null;
   latestSettlementEvent?: LiveSettlementEvent | null;
-  activeTab?: 'shop' | 'sales_tracker' | 'dukaans' | 'impact';
-  onTabChange?: (tab: 'shop' | 'sales_tracker' | 'dukaans' | 'impact') => void;
+  activeTab?: 'shop' | 'sales_tracker' | 'dukaans';
+  onTabChange?: (tab: 'shop' | 'sales_tracker' | 'dukaans') => void;
   isGuest?: boolean;
   onOpenLoginPage?: () => void;
 }
@@ -85,10 +83,10 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   isGuest = false,
   onOpenLoginPage,
 }) => {
-  // Active Tab: 'shop' | 'sales_tracker' | 'dukaans' | 'impact'
-  const [internalTab, setInternalTab] = useState<'shop' | 'sales_tracker' | 'dukaans' | 'impact'>('shop');
+  // Active Tab: 'shop' | 'sales_tracker' | 'dukaans'
+  const [internalTab, setInternalTab] = useState<'shop' | 'sales_tracker' | 'dukaans'>('shop');
   const activeTab = controlledTab ?? internalTab;
-  const setActiveTab = (tab: 'shop' | 'sales_tracker' | 'dukaans' | 'impact') => {
+  const setActiveTab = (tab: 'shop' | 'sales_tracker' | 'dukaans') => {
     setInternalTab(tab);
     onTabChange?.(tab);
   };
@@ -312,18 +310,6 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
             >
               <Store size={14} />
               <span>Iconic Dukaans ({shops.length})</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('impact')}
-              className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0 ${
-                activeTab === 'impact'
-                  ? 'bg-stone-950 dark:bg-amber-600 text-white shadow-sm'
-                  : 'text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-800'
-              }`}
-            >
-              <BarChart3 size={14} />
-              <span>Growth Index</span>
             </button>
           </div>
 
@@ -867,56 +853,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
       )}
 
       {/* ======================================================== */}
-      {/* 7. LOCAL RETAILERS GROWTH INDEX (IMPACT DB)              */}
-      {/* ======================================================== */}
-      {activeTab === 'impact' && !selectedShopDetail && (
-        <div className="space-y-6 animate-fade-in">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold font-serif text-stone-900 dark:text-stone-100">
-              Local Clothing Shops Sales & Growth Index
-            </h2>
-            <p className="text-xs text-stone-500 dark:text-stone-400">
-              Verified data on how local stores grow with continuous Rivaat adoption.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Total Sales via Rivaat</span>
-              <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 font-serif">
-                ₹{TOTAL_LOCAL_ECONOMY_STATS.totalSalesGenerated.toLocaleString('en-IN')}
-              </div>
-              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                <TrendingUp size={13} /> +{TOTAL_LOCAL_ECONOMY_STATS.averageGrowthPct}% Surge
-              </p>
-            </div>
-
-            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Dead-Stock Reduced</span>
-              <div className="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 font-serif">
-                {TOTAL_LOCAL_ECONOMY_STATS.averageDeadStockReduction}%
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Craft Families</span>
-              <div className="text-xl sm:text-2xl font-black text-stone-900 dark:text-stone-100 font-serif">
-                {TOTAL_LOCAL_ECONOMY_STATS.totalArtisansSupported} Families
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-[#161311] p-4 sm:p-5 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-xs space-y-1">
-              <span className="text-[11px] font-bold text-stone-500 dark:text-stone-400 uppercase">Repeat Trial Rate</span>
-              <div className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-400 font-serif">
-                {TOTAL_LOCAL_ECONOMY_STATS.customerRetentionPct}%
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ======================================================== */}
-      {/* 8. SINGLE SHOP DETAILS CATALOG VIEW                      */}
+      {/* 7. SINGLE SHOP DETAILS CATALOG VIEW                      */}
       {/* ======================================================== */}
       {selectedShopDetail && (
         <div className="space-y-6 animate-fade-in">
