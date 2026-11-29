@@ -4,6 +4,7 @@ import { getDeliverySLA, AREA_PIN_MAP } from '../data/deliveryEstimate';
 import { CustomerBillModal } from './CustomerBillModal';
 import { garmentMatchesSearch, shopMatchesSearch } from '../utils/catalogSearch';
 import { sanitizeCssHexColor } from '../utils/security';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   Crown,
   Gem,
@@ -93,6 +94,7 @@ const GarmentStoreCard: React.FC<GarmentStoreCardProps> = ({
   onAddToTrial,
   onOpenShop,
 }) => {
+  const { t } = useLanguage();
   const sla = getDeliverySLA(selectedArea, garment.shopId, garment.shopArea);
   const discountPct =
     garment.originalPrice > garment.price
@@ -265,10 +267,10 @@ const GarmentStoreCard: React.FC<GarmentStoreCardProps> = ({
           {isInTrial ? (
             <>
               <CheckCircle2 size={13} />
-              <span>In Bag ✓</span>
+              <span>{t('inTrialBag')}</span>
             </>
           ) : (
-            <span>Try at Home — ₹0</span>
+            <span>{t('tryAtHome')} — ₹0</span>
           )}
         </button>
         <button
@@ -276,7 +278,7 @@ const GarmentStoreCard: React.FC<GarmentStoreCardProps> = ({
           onClick={onOpenDetails}
           className="py-2 px-3 rounded-xl border border-stone-300/80 dark:border-stone-700 hover:bg-stone-200/60 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300 text-xs font-medium transition"
         >
-          Details
+          {t('quickLook')}
         </button>
       </div>
     </div>
@@ -306,6 +308,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   onSelectShopDetail,
   voiceSignal,
 }) => {
+  const { t } = useLanguage();
   const [internalTab, setInternalTab] = useState<'shop' | 'dukaans'>('shop');
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = (tab: 'shop' | 'dukaans') => {
@@ -353,12 +356,12 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   }, [voiceSignal, latestSettlementEvent]);
 
   const categories = [
-    { id: 'All', label: 'All Collections', icon: Sparkles },
-    { id: 'Sarees', label: 'Banarasi & Silk Sarees', icon: Gem },
-    { id: 'Kurtas & Ethnic', label: 'Anarkalis & Kurtas', icon: Crown },
-    { id: 'Suits & Blazers', label: "Men's Sherwani & Suits", icon: Shirt },
-    { id: 'Shirts & Casuals', label: 'Pure Linen & Casuals', icon: Scissors },
-    { id: 'Dresses', label: 'Hand-Block Dresses', icon: Flame },
+    { id: 'All', label: t('catAll'), icon: Sparkles },
+    { id: 'Sarees', label: t('catSarees'), icon: Gem },
+    { id: 'Kurtas & Ethnic', label: t('catKurtas'), icon: Crown },
+    { id: 'Suits & Blazers', label: t('catSuits'), icon: Shirt },
+    { id: 'Shirts & Casuals', label: t('catShirts'), icon: Scissors },
+    { id: 'Dresses', label: t('catDresses'), icon: Flame },
   ];
 
   const availableAreas = Object.keys(AREA_PIN_MAP);
@@ -470,7 +473,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search outfits, fabrics, shops, areas (e.g. Chandni Chowk)..."
+              placeholder={t('searchPlaceholder')}
               className="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-stone-300/80 dark:border-stone-700 bg-[#FCF9F4] dark:bg-stone-900 text-stone-900 dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-600"
             />
             {searchQuery && (
@@ -572,7 +575,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
             >
-              Designer Outfits
+              {t('tabDesignerOutfits')}
             </button>
 
             <button
@@ -584,7 +587,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
               }`}
             >
-              Iconic Dukaans ({shops.length})
+              {t('tabLocalBoutiques')} ({shops.length})
             </button>
           </div>
 
@@ -602,7 +605,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               }`}
             >
               <Heart size={13} className={showSavedOnly ? 'fill-rose-600 dark:fill-rose-400' : ''} />
-              <span>Saved ({savedCount})</span>
+              <span>{t('savedLabel')} ({savedCount})</span>
             </button>
 
             <button
@@ -611,7 +614,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               className="flex items-center gap-1.5 text-xs font-medium text-stone-700 dark:text-stone-300 hover:text-stone-900 dark:hover:text-stone-100 whitespace-nowrap tabular-nums"
             >
               <ShoppingBag size={14} />
-              <span>Bag ({trialItems.length}/10)</span>
+              <span>{t('bag')} ({trialItems.length}/10)</span>
             </button>
           </div>
         </div>
@@ -631,17 +634,15 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               <div className="space-y-2.5">
                 <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-900/5 dark:bg-amber-400/10 border border-amber-800/15 dark:border-amber-400/20 text-[10px] font-semibold tracking-[0.14em] uppercase text-amber-900 dark:text-amber-300">
                   <Sparkles size={11} />
-                  <span>Wedding &amp; Festive Vault ’26 · Delhi Ateliers</span>
+                  <span>{t('heroBadge')}</span>
                 </div>
 
                 <h1 className="font-serif text-2xl sm:text-3xl leading-[1.15] tracking-tight text-stone-900 dark:text-stone-100 font-medium">
-                  Heirloom Silk &amp; Handlooms, Tried in Your Living Room.
+                  {t('heroTitle')}
                 </h1>
 
                 <p className="text-xs sm:text-[13px] text-stone-600 dark:text-stone-300 leading-relaxed max-w-xl">
-                  Curated directly from generational shops of <strong>Chandni Chowk</strong>,{' '}
-                  <strong>Karol Bagh</strong>, <strong>Lajpat Nagar</strong> &amp; <strong>South Ex</strong>. Try up to
-                  10 outfits at home for ₹0 advance — family inspects drape &amp; weave before paying a single rupee.
+                  {t('heroDesc')}
                 </p>
               </div>
 
@@ -651,7 +652,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                     href="#rivaat-catalog-rack"
                     className="px-4 py-2 rounded-xl bg-stone-900 dark:bg-stone-100 hover:bg-amber-800 dark:hover:bg-amber-200 text-stone-50 dark:text-stone-900 font-medium text-xs transition inline-flex items-center gap-2"
                   >
-                    <span>Explore Festive Collection</span>
+                    <span>{t('heroExploreCta')}</span>
                     <ChevronRight size={14} />
                   </a>
 
@@ -661,22 +662,22 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                     className="px-4 py-2 rounded-xl border border-stone-300 dark:border-stone-700 hover:bg-stone-200/50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-xs transition inline-flex items-center gap-1.5"
                   >
                     <Store size={13} />
-                    <span>Browse {shops.length} Heritage Dukaans</span>
+                    <span>{t('heroBrowseShopsCta')} ({shops.length})</span>
                   </button>
                 </div>
 
                 <div className="pt-2 border-t border-stone-200/80 dark:border-stone-800 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-stone-500 dark:text-stone-400">
                   <span className="inline-flex items-center gap-1.5">
                     <ShieldCheck size={13} className="text-emerald-700 dark:text-emerald-400" />
-                    <span>Silk Mark &amp; Handloom Verified</span>
+                    <span>{t('trustSilkMark')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Bike size={13} className="text-amber-700 dark:text-amber-400" />
-                    <span>Same-Day Rider Dispatch</span>
+                    <span>{t('trustSameDay')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Award size={13} className="text-stone-600 dark:text-stone-300" />
-                    <span>Zero Return Fee</span>
+                    <span>{t('trustZeroReturn')}</span>
                   </span>
                 </div>
               </div>
@@ -737,8 +738,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 01
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-stone-900 dark:text-stone-100 truncate">Curate Up to 10 Pieces</p>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">Mix sarees, kurtas &amp; suits</p>
+                <p className="text-xs font-medium text-stone-900 dark:text-stone-100 truncate">{t('step1Title')}</p>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{t('step1Sub')}</p>
               </div>
             </div>
 
@@ -747,8 +748,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 02
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-stone-900 dark:text-stone-100 truncate">Same-Day Boutique Rider</p>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">Free 30-min home trial visit</p>
+                <p className="text-xs font-medium text-stone-900 dark:text-stone-100 truncate">{t('step2Title')}</p>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{t('step2Sub')}</p>
               </div>
             </div>
 
@@ -757,8 +758,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 03
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-stone-900 dark:text-stone-100 truncate">Pay Only What You Keep</p>
-                <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">Spot UPI / card / cash bill</p>
+                <p className="text-xs font-medium text-stone-900 dark:text-stone-100 truncate">{t('step3Title')}</p>
+                <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">{t('step3Sub')}</p>
               </div>
             </div>
           </div>
@@ -803,7 +804,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 }`}
               >
                 <Heart size={12} className={showSavedOnly ? 'fill-white' : ''} />
-                <span>Saved ({savedCount})</span>
+                <span>{t('savedLabel')} ({savedCount})</span>
               </button>
             </div>
 
@@ -812,10 +813,10 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               <div>
                 <h2 className="text-base sm:text-lg font-medium font-serif text-stone-900 dark:text-stone-100 inline-block mr-2">
                   {showSavedOnly
-                    ? 'Saved Wardrobe'
+                    ? t('savedWardrobeHeading')
                     : selectedCategory === 'All'
-                    ? 'Curated Boutique Rack'
-                    : categories.find((c) => c.id === selectedCategory)?.label || 'Curated Outfits'}
+                    ? t('curatedRackHeading')
+                    : categories.find((c) => c.id === selectedCategory)?.label || t('curatedRackHeading')}
                 </h2>
                 <span className="text-[11px] text-stone-500 dark:text-stone-400 tabular-nums">
                   ({filteredGarments.length} {filteredGarments.length === 1 ? 'piece' : 'pieces'})
@@ -825,7 +826,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               <div className="flex items-center gap-2">
                 <span className="text-stone-400 dark:text-stone-500 inline-flex items-center gap-1 text-[11px]">
                   <ArrowUpDown size={12} />
-                  <span className="hidden sm:inline">Sort:</span>
+                  <span className="hidden sm:inline">{t('sortLabel')}</span>
                 </span>
                 <select
                   aria-label="Sort outfits"
@@ -833,11 +834,11 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
                   className="text-xs font-medium bg-[#FCF9F4] dark:bg-stone-900 text-stone-800 dark:text-stone-200 border border-stone-300/80 dark:border-stone-700 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-1 focus:ring-amber-600 cursor-pointer"
                 >
-                  <option value="featured">Recommended</option>
-                  <option value="rating">Highest Rated</option>
-                  <option value="price_asc">Price: Low to High</option>
-                  <option value="price_desc">Price: High to Low</option>
-                  <option value="discount">Biggest Savings</option>
+                  <option value="featured">{t('sortRecommended')}</option>
+                  <option value="rating">{t('sortRating')}</option>
+                  <option value="price_asc">{t('sortPriceAsc')}</option>
+                  <option value="price_desc">{t('sortPriceDesc')}</option>
+                  <option value="discount">{t('sortDiscount')}</option>
                 </select>
               </div>
             </div>
@@ -909,7 +910,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   }}
                   className="px-4 py-2 bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 font-medium rounded-lg text-xs"
                 >
-                  Reset Filters
+                  {t('resetFilters')}
                 </button>
               </div>
             ) : (
@@ -948,10 +949,10 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <h2 className="text-xl sm:text-2xl font-medium font-serif text-stone-900 dark:text-stone-100">
-                Iconic Generational Dukaans of Delhi
+                {t('iconicDirectoryHeading')}
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Browse directly from generational master weavers and heritage boutiques.
+                {t('iconicDirectorySub')}
               </p>
             </div>
             {searchQuery.trim() && (
@@ -986,7 +987,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                       : 'bg-transparent hover:bg-stone-200/50 dark:hover:bg-stone-800/70 text-stone-600 dark:text-stone-300 border-stone-300/70 dark:border-stone-800'
                   }`}
                 >
-                  {bazaar === 'All' ? `All Historic Bazaars (${shops.length})` : bazaar}
+                  {bazaar === 'All' ? `${t('allBazaars')} (${shops.length})` : bazaar}
                 </button>
               );
             })}
@@ -1009,7 +1010,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 }}
                 className="px-4 py-2 bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 font-medium rounded-lg text-xs"
               >
-                Show All Dukaans
+                {t('showAllBoutiques')}
               </button>
             </div>
           ) : (

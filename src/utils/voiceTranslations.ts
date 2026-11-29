@@ -1,5 +1,6 @@
 export type VoiceLang =
   | 'en-IN'
+  | 'hinglish'
   | 'hi-IN'
   | 'bn-IN'
   | 'te-IN'
@@ -39,6 +40,20 @@ export const VOICE_LANGUAGES: VoiceLanguageMeta[] = [
       ],
       shopkeeper: ['Show my sales', 'Show catalog', 'Open upload', 'Sort by price', 'Print bill'],
       delivery: ['Step 3 bill', 'Payment UPI', 'Show receipt', 'Print bill', 'Next step'],
+    },
+  },
+  {
+    code: 'hinglish',
+    shortLabel: 'HG',
+    englishName: 'Hinglish',
+    nativeName: 'Hinglish',
+    voicePerson: 'Neerja',
+    edgeVoice: 'en-IN-NeerjaExpressiveNeural',
+    placeholder: 'Bolein ya likhein: “Chandni Chowk dukaans dikhao”, “Banarasi saree dikhao”…',
+    sampleChips: {
+      customer: ['Chandni Chowk dukaans dikhao', 'Banarasi saree dikhao', 'Mera bag kholo', 'Bill print karo'],
+      shopkeeper: ['Meri sales dikhao', 'Catalog dikhao', 'Upload kholo', 'Bill print karo'],
+      delivery: ['Step 3 bill', 'Payment UPI', 'Rasid dikhao', 'Bill print karo'],
     },
   },
   {
@@ -160,6 +175,45 @@ export function getVoiceLanguageMeta(code: VoiceLang): VoiceLanguageMeta {
 }
 
 export const REGIONAL_VOICE_REPLIES: Record<Exclude<VoiceLang, 'en-IN'>, Record<string, string>> = {
+  hinglish: {
+    welcome: 'Namaste! Rivaat mein swagat hai. Batayein aaj kya dekhna chahenge?',
+    mic_blocked: 'Is browser mein live mic blocked hai. Neeche type karein ya button dabayein.',
+    theme_dark: 'Dark theme chalu kar diya hai.',
+    theme_light: 'Light theme chalu kar diya hai.',
+    close_overlay: 'Theek hai, band kar diya hai.',
+    print_bill: 'Bill taiyaar hai, print view khol rahe hain.',
+    view_invoice: 'Aapka digital invoice dikha rahe hain.',
+    open_bag: 'Aapka trial bag khol diya hai. Yahan se zero advance trial book karein.',
+    open_trial_room: 'Doorstep trial room khol diya hai.',
+    dukaans_tab: 'Aas-paas ki mashhoor local dukaans dikha rahe hain.',
+    explore_tab: 'Designer kapdon ka storefront dikha rahe hain.',
+    shops_in_area: 'Is area ki verified dukaans dikha rahe hain.',
+    shops_search: 'Aapki search ke mutabik local dukaans dikha rahe hain.',
+    area_updated: 'Aapka delivery area update kar diya gaya hai.',
+    cat_sarees: 'Ji bilkul, yeh rahi hamari Banarasi aur pure silk sarees.',
+    cat_kurtas: 'Anarkali aur handloom kurtas dikha rahe hain.',
+    cat_suits: 'Sherwani aur tailored blazers dikha rahe hain.',
+    cat_shirts: 'Linen aur casual shirts dikha rahe hain.',
+    cat_dresses: 'Hand-block dresses dikha rahe hain.',
+    reset_filters: 'Sabhi filters hata diye gaye hain.',
+    whatsapp_share: 'Family se poochne ke liye WhatsApp share khol diya hai.',
+    bag_added: 'Yeh outfit aapke bag mein add ho gaya hai. Home trial bilkul free hai.',
+    inspect_garment: 'Kapde ki detail aur photos khol rahe hain.',
+    open_shop: 'Dukaan ka storefront khol diya hai.',
+    search_results: 'Aapki search ke hisaab se outfits dikha rahe hain.',
+    shop_sales: 'Dukaandaar ka sales aur payout ledger khol diya hai.',
+    shop_orders: 'Active home trial orders dikha rahe hain.',
+    shop_catalog: 'Dukaan ka live catalog khol diya hai.',
+    shop_upload: 'Naya kapda upload karne ka form khol diya hai.',
+    shop_quick_upload: 'Naya demo kapda catalog mein add ho gaya hai.',
+    shop_sort: 'Sales list sort kar di gayi hai.',
+    delivery_step3: 'Step 3 doorstep trial aur spot bill khol diya hai.',
+    delivery_upi: 'UPI QR payment mode select kar liya hai.',
+    delivery_cash: 'Cash payment mode select kar liya hai.',
+    delivery_receipt_show: 'Thermal rasid dikha rahe hain.',
+    delivery_next: 'Agle delivery step par aa gaye hain.',
+    unrecognized: 'Maaf kijiye, samajh nahi aaya. Saree dikhao ya Bill print karo try karein.',
+  },
   'hi-IN': {
     welcome: 'नमस्ते! रिवात में आपका स्वागत है। बताइए क्या देखना चाहेंगे?',
     mic_blocked: 'इस ब्राउज़र में लाइव माइक ब्लॉक है। नीचे लिखें या बटन दबाएं, मैं बोलकर जवाब दूँगी।',

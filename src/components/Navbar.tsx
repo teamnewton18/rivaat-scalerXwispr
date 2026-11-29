@@ -13,6 +13,9 @@ import {
   UserCheck
 } from 'lucide-react';
 import { UserRole, UserProfile, Shop } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
+import { AppLanguageCode } from '../i18n/appTranslations';
+import { LanguageSelector } from './LanguageSelector';
 
 interface NavbarProps {
   currentDashboard: UserRole;
@@ -30,6 +33,7 @@ interface NavbarProps {
   isVoiceListening?: boolean;
   isVoiceBarOpen?: boolean;
   onToggleVoiceAssistant?: () => void;
+  onAppLanguageChange?: (lang: AppLanguageCode) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -47,7 +51,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   isVoiceListening = false,
   isVoiceBarOpen = false,
   onToggleVoiceAssistant,
+  onAppLanguageChange,
 }) => {
+  const { appLang, t } = useLanguage();
   return (
     <header className="sticky top-0 z-40 bg-[#F6F2EA]/95 dark:bg-[#1B1816]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-3">
@@ -62,11 +68,18 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div className="min-w-0 flex items-baseline gap-2">
             <span className="text-lg sm:text-xl font-medium font-serif tracking-tight text-stone-900 dark:text-stone-100 whitespace-nowrap">
-              Rivaat
+              {appLang === 'en-IN' ? 'Rivaat' : `${t('brandName')}`}
             </span>
-            <span className="hidden sm:inline text-xs text-stone-400 dark:text-stone-500 font-serif">
-              रिवात
-            </span>
+            {appLang !== 'en-IN' && appLang !== 'hinglish' && (
+              <span className="hidden sm:inline text-xs text-stone-400 dark:text-stone-500 font-serif">
+                Rivaat
+              </span>
+            )}
+            {appLang === 'hinglish' && (
+              <span className="hidden sm:inline text-xs text-stone-400 dark:text-stone-500 font-serif">
+                रिवात
+              </span>
+            )}
           </div>
         </div>
 
@@ -76,10 +89,10 @@ export const Navbar: React.FC<NavbarProps> = ({
             <>
               <MapPin className="w-3.5 h-3.5 text-stone-400 dark:text-stone-500" />
               <span>
-                Delivering to <strong className="font-medium text-stone-800 dark:text-stone-200">{selectedArea || 'Lajpat Nagar'}</strong>
+                {t('deliveringTo')} <strong className="font-medium text-stone-800 dark:text-stone-200">{selectedArea || 'Lajpat Nagar'}</strong>
               </span>
               <span className="text-stone-300 dark:text-stone-700">·</span>
-              <span>₹0 Home Trial (8–10 km · Same-Day)</span>
+              <span>{t('homeTrialSla')}</span>
             </>
           ) : currentDashboard === 'shopkeeper' ? (
             <>
@@ -96,20 +109,22 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {currentShop?.name || currentUser?.shopName || 'Meena Vastra & Handlooms'}
               </span>
               <span className="text-stone-300 dark:text-stone-700">·</span>
-              <span>94.5% direct payout</span>
+              <span>{t('directPayout')}</span>
             </>
           ) : (
             <>
               <Bike className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span className="font-medium text-stone-800 dark:text-stone-200">{currentUser?.name || 'Vikram Yadav'}</span>
               <span className="text-stone-300 dark:text-stone-700">·</span>
-              <span>Shift active ({currentUser?.riderId || 'RIDER-104'})</span>
+              <span>{t('shiftActive')} ({currentUser?.riderId || 'RIDER-104'})</span>
             </>
           )}
         </div>
 
-        {/* Right Actions: Voice, Theme, User & Bag */}
-        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        {/* Right Actions: Language, Voice, Theme, User & Bag */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
+          <LanguageSelector compact onLanguageChange={onAppLanguageChange} />
+
           {onToggleVoiceAssistant && (
             <button
               type="button"
@@ -121,11 +136,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ? 'bg-stone-900 dark:bg-amber-600 text-white'
                   : 'hover:bg-stone-200/70 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300'
               }`}
-              title="Voice Commands (English & Hinglish)"
+              title={t('voiceTitle')}
               aria-label="Voice Assistant"
             >
               <Mic className="w-4 h-4" />
-              <span className="hidden xl:inline">Voice</span>
+              <span className="hidden xl:inline">{t('voice')}</span>
             </button>
           )}
 
@@ -159,19 +174,19 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
                 <span className="text-[11px] text-stone-500 dark:text-stone-400 block leading-tight">
                   {currentUser.role === 'shopkeeper'
-                    ? 'Shopkeeper'
+                    ? t('roleShopkeeper')
                     : currentUser.role === 'delivery'
-                    ? 'Delivery Partner'
-                    : 'Customer'}
+                    ? t('roleDelivery')
+                    : t('roleCustomer')}
                 </span>
               </div>
               <button
                 onClick={onLogout}
                 className="px-2 py-1 text-stone-500 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-100 rounded-lg transition text-xs font-medium flex items-center gap-1"
-                title="Log Out / Switch Portal"
+                title={t('logOutSwitch')}
               >
                 <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Log Out</span>
+                <span className="hidden sm:inline">{t('logOut')}</span>
               </button>
             </div>
           ) : (
@@ -182,7 +197,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="px-3 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 hover:bg-stone-200/50 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-xs flex items-center gap-1.5 transition"
                 >
                   <LogIn className="w-3.5 h-3.5" />
-                  <span>Log In</span>
+                  <span>{t('logIn')}</span>
                 </button>
               )}
             </div>
@@ -195,7 +210,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-label="Open Bag"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Bag</span>
+              <span className="hidden sm:inline">{t('bag')}</span>
               <span className="text-[11px] opacity-80">({trialItemsCount})</span>
             </button>
           )}

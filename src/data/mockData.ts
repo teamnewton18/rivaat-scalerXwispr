@@ -315,7 +315,7 @@ export const INITIAL_ACTIVE_ORDER: TrialOrder = {
   createdAt: 'Just now',
   totalItemsCount: 6,
   familyNote: 'Mom and elder sister will review fabric & drape before final buy.',
-  riderName: 'Vikram Yadav (Rivaat Saathi #104)',
+  riderName: 'Vikram Yadav (Partner #104)',
   riderPhone: '+91 98100 23456',
   status: 'at_doorstep_trying',
   items: [

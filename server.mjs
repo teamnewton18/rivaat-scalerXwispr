@@ -1,5 +1,6 @@
 import http from 'http';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -39,6 +40,32 @@ const BASE_CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+function isTrustworthyOrigin(req) {
+  if (req.headers['x-forwarded-proto'] === 'https') return true;
+  const host = String(req.headers.host || '').toLowerCase();
+  return (
+    host === 'localhost' ||
+    host.startsWith('localhost:') ||
+    host === '127.0.0.1' ||
+    host.startsWith('127.0.0.1:') ||
+    host === '[::1]' ||
+    host.startsWith('[::1]:')
+  );
+}
+
+function getLanUrls(port) {
+  const urls = [];
+  const interfaces = os.networkInterfaces();
+  for (const entries of Object.values(interfaces)) {
+    for (const entry of entries || []) {
+      if (entry.family === 'IPv4' && !entry.internal) {
+        urls.push(`http://${entry.address}:${port}`);
+      }
+    }
+  }
+  return urls;
+}
+
 function buildSecurityHeaders(req) {
   const isHttps = req.headers['x-forwarded-proto'] === 'https';
   const headers = {
@@ -48,12 +75,14 @@ function buildSecurityHeaders(req) {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy':
       'camera=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), microphone=(self)',
-    'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'X-Permitted-Cross-Domain-Policies': 'none',
     'Cache-Control': 'no-store',
   };
 
+  if (isTrustworthyOrigin(req)) {
+    headers['Cross-Origin-Opener-Policy'] = 'same-origin';
+  }
   if (isHttps) {
     headers['Strict-Transport-Security'] = 'max-age=63072000; includeSubDomains; preload';
   }
@@ -173,5 +202,9 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Rivaat web server running at http://0.0.0.0:${PORT}`);
+  console.log(`Rivaat web server running on all interfaces (port ${PORT}):`);
+  console.log(`  - Local:   http://localhost:${PORT}`);
+  for (const url of getLanUrls(PORT)) {
+    console.log(`  - Network: ${url}  (share with friends on same Wi-Fi/LAN)`);
+  }
 });

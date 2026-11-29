@@ -722,7 +722,7 @@ function matchCustomerCommand({
     return {
       type: 'SWITCH_CUSTOMER_TAB',
       tab: 'dukaans',
-      summary: 'Showing Iconic Local Dukaans.',
+      summary: 'Showing Iconic Local Boutiques.',
       spokenText: buildReply(lang, 'dukaans_tab', 'Showing iconic neighborhood boutiques near you.'),
       voiceClip: 'dukaans_tab',
     };

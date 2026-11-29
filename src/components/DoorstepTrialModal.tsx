@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { TrialOrder, TrialItem } from '../types';
+import { TrialOrder, TrialItem, ShopSettlementSummary } from '../types';
 import { CustomerBillModal } from './CustomerBillModal';
 import { buildSettlementEventFromItems } from '../utils/settlementBill';
+import { useLanguage } from '../i18n/LanguageContext';
 import confetti from 'canvas-confetti';
 import {
   X,
@@ -23,7 +24,14 @@ import {
 interface DoorstepTrialModalProps {
   order: TrialOrder;
   onClose: () => void;
-  onSettled: (orderId: string, keptItems: TrialItem[], returnedItems: TrialItem[], totalAmount: number) => void;
+  onSettled: (
+    orderId: string,
+    keptItems: TrialItem[],
+    returnedItems: TrialItem[],
+    totalAmount: number,
+    shopSettlements?: ShopSettlementSummary[],
+    paymentLabel?: string
+  ) => void;
 }
 
 export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
@@ -31,6 +39,7 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
   onClose,
   onSettled,
 }) => {
+  const { t } = useLanguage();
   // Decision state for each item: 'keep' | 'return' (all items start as kept until changed)
   const [decisions, setDecisions] = useState<Record<string, 'keep' | 'return'>>(() => {
     const initial: Record<string, 'keep' | 'return'> = {};
@@ -84,6 +93,27 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
   const totalKeptAmount = keptItems.reduce((acc, curr) => acc + curr.price, 0);
   const totalReturnedAmount = returnedItems.reduce((acc, curr) => acc + curr.price, 0);
 
+  const paymentLabel =
+    paymentMethod === 'cash'
+      ? 'Cash on Delivery'
+      : paymentMethod === 'card_machine'
+      ? 'Portable Card Machine'
+      : paymentMethod === 'upi'
+      ? 'UPI QR'
+      : 'Website Card';
+
+  const currentSettlementPreview = React.useMemo(
+    () =>
+      buildSettlementEventFromItems({
+        orderId: order.id,
+        customerName: order.customerName,
+        paymentMethod: paymentLabel,
+        keptItems,
+        returnedItems,
+      }),
+    [order.id, order.customerName, paymentLabel, keptItems, returnedItems]
+  );
+
   const handleCompleteSettlement = () => {
     setIsSettled(true);
     confetti({
@@ -91,7 +121,14 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
       spread: 70,
       origin: { y: 0.6 },
     });
-    onSettled(order.id, keptItems, returnedItems, totalKeptAmount);
+    onSettled(
+      order.id,
+      keptItems,
+      returnedItems,
+      totalKeptAmount,
+      currentSettlementPreview.shopBreakdowns,
+      paymentLabel
+    );
   };
 
   return (
@@ -104,7 +141,7 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/20 text-amber-300 border border-amber-500/30">
-                Doorstep Trial Room
+                {t('doorstepTrialRoom')}
               </span>
               <span className="text-stone-400 text-xs">Order #{order.id}</span>
             </div>
@@ -112,12 +149,12 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
               {order.customerName}’s Home Trial Decision
             </h2>
             <p className="text-xs text-stone-300 flex items-center gap-1.5 mt-0.5">
-              <Bike className="w-3.5 h-3.5 text-amber-300" /> Delivered by {order.riderName || 'Vikram Yadav (Rivaat Saathi)'}
+              <Bike className="w-3.5 h-3.5 text-amber-300" /> Delivered by {order.riderName || 'Vikram Yadav (Partner #104)'}
             </p>
           </div>
           <button
             type="button"
-            aria-label="Close trial room"
+            aria-label={t('closeTrialRoom')}
             onClick={onClose}
             className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
           >
@@ -215,7 +252,7 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
                               }`}
                             >
                               <CheckCircle className="w-3.5 h-3.5" />
-                              Keep Item
+                              {t('keepItem')}
                             </button>
 
                             <button
@@ -228,7 +265,7 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
                               }`}
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
-                              Return to Shop
+                              {t('returnToShop')}
                             </button>
                           </div>
                         </div>
@@ -247,7 +284,7 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
                 <div>
                   <span className="text-xs text-stone-400">Doorstep Final Settlement</span>
                   <div className="text-xl font-bold font-serif text-white">
-                    Pay Only for Kept Clothes ({keptItems.length} of {order.items.length})
+                    {t('payOnlyKept')} ({keptItems.length} of {order.items.length})
                   </div>
                 </div>
                 <div className="text-right">
@@ -357,14 +394,14 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
                 </div>
               </div>
 
-              {/* Complete settlement button */}
+              {/* Complete settlement / place order button */}
               <button
                 onClick={handleCompleteSettlement}
                 disabled={keptItems.length === 0}
                 className="w-full py-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xl shadow-orange-600/30 transition active:scale-[0.99] disabled:opacity-50"
               >
                 <Sparkles className="w-4 h-4" />
-                Complete Doorstep Settlement (₹{totalKeptAmount.toLocaleString('en-IN')})
+                {t('placeOrderBtn')} (₹{totalKeptAmount.toLocaleString('en-IN')})
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -377,11 +414,11 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
 
               <div>
                 <h3 className="text-xl font-bold font-serif text-emerald-950">
-                  Doorstep Trial & Settlement Completed!
+                  {t('orderPlacedHeading')}
                 </h3>
                 <p className="text-xs text-emerald-800 mt-1 max-w-lg mx-auto">
-                  You kept {keptItems.length} clothes and paid ₹{totalKeptAmount.toLocaleString('en-IN')} via{' '}
-                  {paymentMethod.toUpperCase()}.
+                  Order #{order.id} · Kept {keptItems.length} {keptItems.length === 1 ? 'item' : 'items'} · Paid ₹
+                  {totalKeptAmount.toLocaleString('en-IN')} ({paymentLabel}).
                 </p>
               </div>
 
@@ -393,18 +430,27 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
                     <span>Rider Handover to Shop</span>
                   </div>
                   <p className="text-stone-600 text-[11px]">
-                    Rider Vikram is returning the {returnedItems.length} clothes back to the local shopkeeper in pristine condition.
+                    Rider Vikram is returning the {returnedItems.length} unkept clothes back to the boutique in original condition.
                   </p>
                 </div>
 
                 <div className="bg-white p-3 rounded-xl border border-emerald-200 shadow-sm">
                   <div className="flex items-center gap-2 font-bold text-stone-900 mb-1">
                     <Store className="w-4 h-4 text-emerald-600" />
-                    <span>Instant Shop Payout</span>
+                    <span>Credited to Boutique Ledger</span>
                   </div>
-                  <p className="text-stone-600 text-[11px]">
-                    The shopkeeper receives ₹{Math.round(totalKeptAmount * 0.945).toLocaleString('en-IN')} directly into their UPI account.
-                  </p>
+                  <div className="text-stone-600 text-[11px] space-y-0.5">
+                    {currentSettlementPreview.shopBreakdowns
+                      .filter((sb) => sb.keptItems.length > 0)
+                      .map((sb) => (
+                        <div key={sb.shopId} className="flex justify-between gap-2">
+                          <span className="font-medium text-stone-800 truncate">{sb.shopName}</span>
+                          <span className="font-bold text-emerald-700 whitespace-nowrap">
+                            +₹{sb.payoutAmount.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
                 </div>
               </div>
 

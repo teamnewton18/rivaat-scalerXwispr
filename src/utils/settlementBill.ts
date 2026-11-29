@@ -42,7 +42,7 @@ export function buildSettlementEventFromItems({
     const entry = ensureShop(item);
     entry.keptItems.push(item);
     entry.shopBillAmount += item.price;
-    entry.payoutAmount = Math.round(entry.shopBillAmount * 0.945);
+    entry.payoutAmount = Math.round(entry.shopBillAmount * 0.92);
   });
 
   returnedItems.forEach((item) => {
@@ -128,7 +128,7 @@ export function buildShopLedgerSettlement({
 
 /**
  * Isolates a multi-shop LiveSettlementEvent so a specific merchant ONLY sees
- * their own boutique's kept items, returned items, subtotal, and 94.5% payout.
+ * their own boutique's kept items, returned items, subtotal, and 92% payout.
  */
 export function filterSettlementForShop(
   settlement: LiveSettlementEvent | null | undefined,

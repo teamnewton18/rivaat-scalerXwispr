@@ -49,7 +49,7 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
         (shop) => `• ${shop.shopName}: ₹${shop.shopBillAmount.toLocaleString('en-IN')}`
       ),
       merchantScopeName
-        ? `Shop Total: ₹${settlement.totalAmount.toLocaleString('en-IN')} (94.5% Payout: ₹${ownPayoutAmount.toLocaleString('en-IN')})`
+        ? `Shop Total: ₹${settlement.totalAmount.toLocaleString('en-IN')} (92% Payout: ₹${ownPayoutAmount.toLocaleString('en-IN')})`
         : `Total Paid: ₹${settlement.totalAmount.toLocaleString('en-IN')}`,
     ].join('\n');
 
@@ -94,7 +94,7 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
             <span>
               {merchantScopeName ? (
                 <>
-                  <strong>Shop-Only Invoice:</strong> Showing items, totals &amp; 94.5% payout strictly for{' '}
+                  <strong>Shop-Only Invoice:</strong> Showing items, totals &amp; 92% payout strictly for{' '}
                   <strong>{merchantScopeName}</strong>. Other boutiques are hidden.
                 </>
               ) : (
@@ -167,7 +167,7 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
               </div>
               {merchantScopeName && (
                 <div className="flex justify-between text-[11px] font-bold text-emerald-800 pt-0.5">
-                  <span>94.5% NET MERCHANT PAYOUT:</span>
+                  <span>92% NET MERCHANT PAYOUT:</span>
                   <span>₹{ownPayoutAmount.toLocaleString('en-IN')}</span>
                 </div>
               )}

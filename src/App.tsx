@@ -38,17 +38,56 @@ import {
 } from './utils/outfitShare';
 import {
   isValidGarment,
+  isValidSalesDeltaMap,
   isValidSettlementEvent,
+  isValidTrialOrder,
   isValidUserProfile,
   safeJsonParse,
   sanitizeCssHexColor,
   stripSensitiveUserFields,
   stripUnsafeText,
 } from './utils/security';
+import { buildSettlementEventFromItems } from './utils/settlementBill';
+import { useLanguage } from './i18n/LanguageContext';
+import { AppLanguageCode } from './i18n/appTranslations';
 
 const SESSION_USER_KEY = 'rivaat_auth_user';
 const SESSION_GUEST_KEY = 'rivaat_is_guest';
 const CUSTOM_GARMENTS_KEY = 'rivaat_custom_garments';
+const GARMENT_SALES_DELTAS_KEY = 'rivaat_garment_sales_deltas';
+const ORDERS_HISTORY_KEY = 'rivaat_orders_history';
+const SETTLEMENTS_HISTORY_KEY = 'rivaat_settlements_history';
+const SETTLED_APPLIED_IDS_KEY = 'rivaat_settled_applied_ids';
+
+type SalesDeltaMap = Record<string, { unitsDelta: number; revenueDelta: number }>;
+
+const DEFAULT_INITIAL_SETTLEMENT: LiveSettlementEvent = {
+  orderId: 'RVT-89241',
+  customerName: 'Aarav Sharma & Family',
+  totalAmount: 5698,
+  paymentMethod: 'Cash & Card Machine',
+  timestamp: Date.now(),
+  shopBreakdowns: [
+    {
+      shopId: 'shop-1',
+      shopName: 'Meena Vastra & Handlooms',
+      shopArea: 'Chandni Chowk',
+      keptItems: [{ ...MOCK_GARMENTS[0], selectedSize: 'Free Size', selectedColor: '#800020' }],
+      returnedItems: [],
+      shopBillAmount: 3499,
+      payoutAmount: 3219,
+    },
+    {
+      shopId: 'shop-2',
+      shopName: 'Royal Heritage Menswear',
+      shopArea: 'South Extension',
+      keptItems: [{ ...MOCK_GARMENTS[2], selectedSize: '40', selectedColor: '#D97706' }],
+      returnedItems: [{ ...MOCK_GARMENTS[3], selectedSize: '40', selectedColor: '#FFFFFF' }],
+      shopBillAmount: 2199,
+      payoutAmount: 2023,
+    },
+  ],
+};
 
 function loadInitialGarments(): Garment[] {
   try {
@@ -63,6 +102,84 @@ function loadInitialGarments(): Garment[] {
     return [...mergedCustom, ...MOCK_GARMENTS];
   } catch {
     return MOCK_GARMENTS;
+  }
+}
+
+function loadSalesDeltas(): SalesDeltaMap {
+  try {
+    const raw = localStorage.getItem(GARMENT_SALES_DELTAS_KEY);
+    const parsed = safeJsonParse<SalesDeltaMap>(raw, isValidSalesDeltaMap);
+    return parsed || {};
+  } catch {
+    return {};
+  }
+}
+
+function persistSalesDeltas(deltas: SalesDeltaMap): void {
+  try {
+    localStorage.setItem(GARMENT_SALES_DELTAS_KEY, JSON.stringify(deltas));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadInitialOrdersHistory(): TrialOrder[] {
+  try {
+    const raw = localStorage.getItem(ORDERS_HISTORY_KEY);
+    if (!raw) return [INITIAL_ACTIVE_ORDER];
+    const parsed = safeJsonParse<unknown[]>(raw, (v): v is unknown[] => Array.isArray(v));
+    const valid = parsed ? parsed.filter((o): o is TrialOrder => isValidTrialOrder(o)) : [];
+    return valid.length > 0 ? valid : [INITIAL_ACTIVE_ORDER];
+  } catch {
+    return [INITIAL_ACTIVE_ORDER];
+  }
+}
+
+function persistOrdersHistory(orders: TrialOrder[]): void {
+  try {
+    localStorage.setItem(ORDERS_HISTORY_KEY, JSON.stringify(orders.slice(0, 30)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadInitialSettlementHistory(): LiveSettlementEvent[] {
+  try {
+    const raw = localStorage.getItem(SETTLEMENTS_HISTORY_KEY);
+    if (!raw) return [DEFAULT_INITIAL_SETTLEMENT];
+    const parsed = safeJsonParse<unknown[]>(raw, (v): v is unknown[] => Array.isArray(v));
+    const valid = parsed
+      ? parsed.filter((s): s is LiveSettlementEvent => isValidSettlementEvent(s))
+      : [];
+    return valid.length > 0 ? valid : [DEFAULT_INITIAL_SETTLEMENT];
+  } catch {
+    return [DEFAULT_INITIAL_SETTLEMENT];
+  }
+}
+
+function persistSettlementHistory(events: LiveSettlementEvent[]): void {
+  try {
+    localStorage.setItem(SETTLEMENTS_HISTORY_KEY, JSON.stringify(events.slice(0, 30)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadSettledAppliedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(SETTLED_APPLIED_IDS_KEY);
+    const parsed = safeJsonParse<unknown[]>(raw, (v): v is unknown[] => Array.isArray(v));
+    return parsed ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSettledAppliedIds(ids: string[]): void {
+  try {
+    localStorage.setItem(SETTLED_APPLIED_IDS_KEY, JSON.stringify(ids.slice(-100)));
+  } catch {
+    // ignore storage quota errors
   }
 }
 
@@ -91,12 +208,27 @@ function persistCustomGarments(list: Garment[]): void {
 }
 
 export const App: React.FC = () => {
+  const { appLang, t } = useLanguage();
   const [sharedOutfitParam, setSharedOutfitParam] = useState<ParsedSharedOutfit | null>(() =>
     parseSharedOutfitFromLocation()
   );
 
-  // Shared Data States
-  const [garments, setGarments] = useState<Garment[]>(() => loadInitialGarments());
+  // Shared Data States (Base catalog + live incremented sales deltas persisted across sessions & tabs)
+  const [baseGarments, setBaseGarments] = useState<Garment[]>(() => loadInitialGarments());
+  const [salesDeltas, setSalesDeltas] = useState<SalesDeltaMap>(() => loadSalesDeltas());
+  const garments = React.useMemo(
+    () =>
+      baseGarments.map((g) => {
+        const delta = salesDeltas[g.id];
+        if (!delta) return g;
+        return {
+          ...g,
+          unitsSold: (g.unitsSold || 0) + delta.unitsDelta,
+          totalSalesGenerated: (g.totalSalesGenerated || 0) + delta.revenueDelta,
+        };
+      }),
+    [baseGarments, salesDeltas]
+  );
   const [shops, setShops] = useState<Shop[]>(MOCK_SHOPS);
 
   // Persistent Auth & Guest Session (Shared ?outfit=... deep links open straight to Storefront without blocking family)
@@ -254,39 +386,17 @@ export const App: React.FC = () => {
     lastSpokenRef.current = null;
   };
 
-  // Customer Bag (Starts Empty) & Orders
+  // Customer Bag (Starts Empty) & Persistent Orders / Settlements
   const [trialItems, setTrialItems] = useState<TrialItem[]>([]);
+  const [ordersHistory, setOrdersHistory] = useState<TrialOrder[]>(() => loadInitialOrdersHistory());
+  const [activeOrder, setActiveOrder] = useState<TrialOrder | null>(() => loadInitialOrdersHistory()[0] || INITIAL_ACTIVE_ORDER);
 
-  const [activeOrder, setActiveOrder] = useState<TrialOrder | null>(INITIAL_ACTIVE_ORDER);
-
-  // Multi-Shop Settlement Event State
-  const [latestSettlementEvent, setLatestSettlementEvent] = useState<LiveSettlementEvent | null>({
-    orderId: 'RVT-89241',
-    customerName: 'Aarav Sharma & Family',
-    totalAmount: 5698,
-    paymentMethod: 'Cash & Card Machine',
-    timestamp: Date.now(),
-    shopBreakdowns: [
-      {
-        shopId: 'shop-1',
-        shopName: 'Meena Vastra & Handlooms',
-        shopArea: 'Chandni Chowk',
-        keptItems: [{ ...MOCK_GARMENTS[0], selectedSize: 'Free Size', selectedColor: '#800020' }],
-        returnedItems: [],
-        shopBillAmount: 3499,
-        payoutAmount: 3307, // 94.5% payout (5.5% Rivaat commission)
-      },
-      {
-        shopId: 'shop-2',
-        shopName: 'Royal Heritage Menswear',
-        shopArea: 'South Extension',
-        keptItems: [{ ...MOCK_GARMENTS[2], selectedSize: '40', selectedColor: '#D97706' }],
-        returnedItems: [{ ...MOCK_GARMENTS[3], selectedSize: '40', selectedColor: '#FFFFFF' }],
-        shopBillAmount: 2199,
-        payoutAmount: 2078, // 94.5% payout (5.5% Rivaat commission)
-      },
-    ],
-  });
+  // Multi-Shop Settlement Event Ledger (Persisted across reloads & tabs)
+  const [settlementHistory, setSettlementHistory] = useState<LiveSettlementEvent[]>(() =>
+    loadInitialSettlementHistory()
+  );
+  const latestSettlementEvent = settlementHistory[0] || null;
+  const settledOrderIdsRef = React.useRef<Set<string>>(new Set(loadSettledAppliedIds()));
 
   // Real-time Sub-0.1ms Sync State
   const [latestSyncNotification, setLatestSyncNotification] = useState<{
@@ -315,7 +425,7 @@ export const App: React.FC = () => {
       if (payload.type === 'GARMENT_UPLOADED' && isValidGarment(payload.garment)) {
         const garment = payload.garment;
         const latencyMs = stripUnsafeText(payload.latencyMs, 24) || '0.020 ms';
-        setGarments((prev) => (prev.some((g) => g.id === garment.id) ? prev : [garment, ...prev]));
+        setBaseGarments((prev) => (prev.some((g) => g.id === garment.id) ? prev : [garment, ...prev]));
         setLatestSyncNotification({
           title: garment.title,
           shopName: garment.shopName,
@@ -328,13 +438,46 @@ export const App: React.FC = () => {
         payload.garmentId.length <= 80
       ) {
         const removedId = payload.garmentId;
-        setGarments((prev) => prev.filter((g) => g.id !== removedId));
+        setBaseGarments((prev) => prev.filter((g) => g.id !== removedId));
         setTrialItems((prev) => prev.filter((item) => item.id !== removedId));
+      } else if (payload.type === 'TRIAL_ORDER_PLACED' && isValidTrialOrder(payload.order)) {
+        const incomingOrder = payload.order;
+        setOrdersHistory((prev) => [
+          incomingOrder,
+          ...prev.filter((o) => o.id !== incomingOrder.id),
+        ]);
+        setActiveOrder(incomingOrder);
       } else if (payload.type === 'MULTI_SHOP_SETTLEMENT' && isValidSettlementEvent(payload.event)) {
-        setLatestSettlementEvent(payload.event);
+        const incomingEvent = payload.event;
+        setSettlementHistory((prev) => [
+          incomingEvent,
+          ...prev.filter((ev) => ev.orderId !== incomingEvent.orderId),
+        ]);
+        if (isValidSalesDeltaMap(payload.salesDeltas)) {
+          setSalesDeltas(payload.salesDeltas);
+        }
+        if (isValidTrialOrder(payload.updatedOrder)) {
+          const ord = payload.updatedOrder;
+          setOrdersHistory((prev) => [ord, ...prev.filter((o) => o.id !== ord.id)]);
+          setActiveOrder((curr) => (curr?.id === ord.id ? ord : curr));
+        }
       }
     };
+    const handleStorageSync = (e: StorageEvent) => {
+      if (e.key === GARMENT_SALES_DELTAS_KEY) setSalesDeltas(loadSalesDeltas());
+      else if (e.key === ORDERS_HISTORY_KEY) {
+        const nextOrders = loadInitialOrdersHistory();
+        setOrdersHistory(nextOrders);
+        if (nextOrders[0]) setActiveOrder(nextOrders[0]);
+      } else if (e.key === SETTLEMENTS_HISTORY_KEY) {
+        setSettlementHistory(loadInitialSettlementHistory());
+      } else if (e.key === CUSTOM_GARMENTS_KEY) {
+        setBaseGarments(loadInitialGarments());
+      }
+    };
+    window.addEventListener('storage', handleStorageSync);
     return () => {
+      window.removeEventListener('storage', handleStorageSync);
       channel.close();
       if (syncChannelRef.current === channel) {
         syncChannelRef.current = null;
@@ -377,17 +520,22 @@ export const App: React.FC = () => {
 
   const [isVoiceBarOpen, setIsVoiceBarOpen] = useState<boolean>(false);
   const [isVoiceListening, setIsVoiceListening] = useState<boolean>(false);
-  const [voiceLang, setVoiceLang] = useState<VoiceLang>('en-IN');
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(() => appLang);
   const [ttsEnabled, setTtsEnabled] = useState<boolean>(true);
   const [interimTranscript, setInterimTranscript] = useState<string>('');
   const [lastTranscript, setLastTranscript] = useState<string>('');
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
   const [voiceFeedbackKind, setVoiceFeedbackKind] = useState<'success' | 'error' | 'info'>('info');
 
+  const handleAppLanguageChange = (nextLang: AppLanguageCode) => {
+    setVoiceLang(nextLang);
+    lastSpokenRef.current = null;
+  };
+
   // Persist custom shopkeeper uploads & removals so shared/reloaded sessions retain them
   React.useEffect(() => {
-    persistCustomGarments(garments);
-  }, [garments]);
+    persistCustomGarments(baseGarments);
+  }, [baseGarments]);
 
   React.useEffect(() => () => stopVoiceListening(), []);
 
@@ -425,15 +573,30 @@ export const App: React.FC = () => {
       createdAt: 'Just now',
       totalItemsCount: trialItems.length,
       familyNote: orderData.familyNote,
-      riderName: 'Vikram Yadav (Rivaat Saathi #104)',
+      riderName: 'Vikram Yadav (Partner #104)',
       riderPhone: '+91 98100 23456',
       status: 'at_doorstep_trying',
       items: [...trialItems],
     };
 
     setActiveOrder(newOrder);
+    setOrdersHistory((prev) => {
+      const next = [newOrder, ...prev.filter((o) => o.id !== newOrder.id)];
+      persistOrdersHistory(next);
+      return next;
+    });
     setTrialItems([]);
     setIsTrialRoomOpen(true);
+
+    try {
+      syncChannelRef.current?.postMessage({
+        type: 'TRIAL_ORDER_PLACED',
+        senderTabId: tabIdRef.current,
+        order: newOrder,
+      });
+    } catch {
+      // ignore broadcast errors
+    }
   };
 
   const handleAddGarmentByShop = (newGarment: Garment) => {
@@ -442,7 +605,7 @@ export const App: React.FC = () => {
     const elapsed = Math.max(0.015, t1 - t0).toFixed(3);
     const syncedGarment: Garment = { ...newGarment, syncLatency: `${elapsed} ms` };
 
-    setGarments((prev) =>
+    setBaseGarments((prev) =>
       prev.some((g) => g.id === syncedGarment.id) ? prev : [syncedGarment, ...prev]
     );
 
@@ -466,7 +629,7 @@ export const App: React.FC = () => {
   };
 
   const handleRemoveGarmentByShop = (garmentId: string) => {
-    setGarments((prev) => prev.filter((g) => g.id !== garmentId));
+    setBaseGarments((prev) => prev.filter((g) => g.id !== garmentId));
     setTrialItems((prev) => prev.filter((item) => item.id !== garmentId));
     setSelectedGarmentForDetails((curr) => (curr?.id === garmentId ? null : curr));
 
@@ -486,51 +649,72 @@ export const App: React.FC = () => {
     kept: TrialItem[],
     returned: TrialItem[],
     totalAmount: number,
-    shopSettlements?: ShopSettlementSummary[]
+    shopSettlements?: ShopSettlementSummary[],
+    paymentLabel?: string
   ) => {
-    const settlementEvent: LiveSettlementEvent = {
+    const matchingOrder =
+      ordersHistory.find((o) => o.id === orderId) ||
+      (activeOrder?.id === orderId ? activeOrder : undefined);
+
+    const dynamicEvent = buildSettlementEventFromItems({
       orderId,
-      customerName: activeOrder?.customerName || 'Aarav Sharma & Family',
-      totalAmount,
-      paymentMethod: 'Cash & Portable Card Machine',
-      timestamp: Date.now(),
-      shopBreakdowns: shopSettlements || [
-        {
-          shopId: 'shop-1',
-          shopName: 'Meena Vastra & Handlooms',
-          shopArea: 'Chandni Chowk',
-          keptItems: kept.filter((it) => it.shopId === 'shop-1'),
-          returnedItems: returned.filter((it) => it.shopId === 'shop-1'),
-          shopBillAmount: kept.filter((it) => it.shopId === 'shop-1').reduce((a, b) => a + b.price, 0),
-          payoutAmount: Math.round(
-            kept.filter((it) => it.shopId === 'shop-1').reduce((a, b) => a + b.price, 0) * 0.945
-          ),
-        },
-        {
-          shopId: 'shop-2',
-          shopName: 'Royal Heritage Menswear',
-          shopArea: 'South Extension',
-          keptItems: kept.filter((it) => it.shopId === 'shop-2'),
-          returnedItems: returned.filter((it) => it.shopId === 'shop-2'),
-          shopBillAmount: kept.filter((it) => it.shopId === 'shop-2').reduce((a, b) => a + b.price, 0),
-          payoutAmount: Math.round(
-            kept.filter((it) => it.shopId === 'shop-2').reduce((a, b) => a + b.price, 0) * 0.945
-          ),
-        },
-      ],
-    };
+      customerName: matchingOrder?.customerName || activeOrder?.customerName || 'Aarav Sharma & Family',
+      paymentMethod: paymentLabel || 'Doorstep Cash / UPI / POS',
+      keptItems: kept,
+      returnedItems: returned,
+    });
 
-    setLatestSettlementEvent(settlementEvent);
+    const settlementEvent: LiveSettlementEvent = shopSettlements
+      ? {
+          ...dynamicEvent,
+          totalAmount,
+          shopBreakdowns: shopSettlements,
+        }
+      : dynamicEvent;
 
-    if (activeOrder && activeOrder.id === orderId) {
-      setActiveOrder({
-        ...activeOrder,
-        status: 'settled',
-        keptItems: kept,
-        returnedItems: returned,
-        totalKeptAmount: totalAmount,
-        shopSettlements: settlementEvent.shopBreakdowns,
+    setSettlementHistory((prev) => {
+      const next = [settlementEvent, ...prev.filter((ev) => ev.orderId !== settlementEvent.orderId)];
+      persistSettlementHistory(next);
+      return next;
+    });
+
+    // Increment garment unitsSold & totalSalesGenerated once per settled orderId
+    let nextDeltas = salesDeltas;
+    if (!settledOrderIdsRef.current.has(orderId) && kept.length > 0) {
+      settledOrderIdsRef.current.add(orderId);
+      persistSettledAppliedIds(Array.from(settledOrderIdsRef.current));
+      nextDeltas = { ...salesDeltas };
+      kept.forEach((item) => {
+        const prevEntry = nextDeltas[item.id] || { unitsDelta: 0, revenueDelta: 0 };
+        nextDeltas[item.id] = {
+          unitsDelta: prevEntry.unitsDelta + 1,
+          revenueDelta: prevEntry.revenueDelta + item.price,
+        };
       });
+      setSalesDeltas(nextDeltas);
+      persistSalesDeltas(nextDeltas);
+    }
+
+    const updatedOrder: TrialOrder | undefined = matchingOrder
+      ? {
+          ...matchingOrder,
+          status: 'settled',
+          keptItems: kept,
+          returnedItems: returned,
+          totalKeptAmount: totalAmount,
+          shopSettlements: settlementEvent.shopBreakdowns,
+        }
+      : undefined;
+
+    if (updatedOrder) {
+      setOrdersHistory((prev) => {
+        const next = [updatedOrder, ...prev.filter((o) => o.id !== updatedOrder.id)];
+        persistOrdersHistory(next);
+        return next;
+      });
+      if (activeOrder && activeOrder.id === orderId) {
+        setActiveOrder(updatedOrder);
+      }
     }
 
     try {
@@ -538,6 +722,8 @@ export const App: React.FC = () => {
         type: 'MULTI_SHOP_SETTLEMENT',
         senderTabId: tabIdRef.current,
         event: settlementEvent,
+        salesDeltas: nextDeltas,
+        updatedOrder,
       });
     } catch {
       // ignore
@@ -569,7 +755,11 @@ export const App: React.FC = () => {
     const replyLang = action.replyLang || voiceLang;
     const isSuccess = action.type !== 'UNRECOGNIZED';
     setVoiceFeedbackKind(isSuccess ? 'success' : 'error');
-    setVoiceFeedback(action.summary);
+    setVoiceFeedback(
+      replyLang !== 'en-IN' && action.spokenText && action.spokenText !== action.summary
+        ? `${action.summary} — “${action.spokenText}”`
+        : action.summary
+    );
     lastSpokenRef.current = { spokenText: action.spokenText, voiceClip: action.voiceClip, lang: replyLang };
     speakVoiceFeedback(action.spokenText, ttsEnabled, replyLang, action.voiceClip);
 
@@ -795,6 +985,7 @@ export const App: React.FC = () => {
           onSkip={handleSkipAsGuest}
           theme={theme}
           onToggleTheme={toggleTheme}
+          onAppLanguageChange={handleAppLanguageChange}
         />
       </div>
     );
@@ -820,6 +1011,7 @@ export const App: React.FC = () => {
         isVoiceListening={isVoiceListening}
         isVoiceBarOpen={isVoiceBarOpen}
         onToggleVoiceAssistant={handleToggleVoiceAssistant}
+        onAppLanguageChange={handleAppLanguageChange}
       />
 
       {/* Main Body */}
@@ -856,8 +1048,9 @@ export const App: React.FC = () => {
             garments={garments}
             onAddGarment={handleAddGarmentByShop}
             onRemoveGarment={handleRemoveGarmentByShop}
-            activeOrders={activeOrder ? [activeOrder] : []}
+            activeOrders={ordersHistory}
             latestSettlementEvent={latestSettlementEvent}
+            settlementHistory={settlementHistory}
             activeTab={shopTab}
             onTabChange={setShopTab}
             voiceSignal={shopVoiceSignal}
@@ -1004,6 +1197,7 @@ export const App: React.FC = () => {
               onClose={() => setIsLoginPageOpen(false)}
               theme={theme}
               onToggleTheme={toggleTheme}
+              onAppLanguageChange={handleAppLanguageChange}
             />
           </div>
         </div>
@@ -1020,11 +1214,15 @@ export const App: React.FC = () => {
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-stone-100 font-medium font-serif text-base tracking-tight">Rivaat</span>
-                <span className="text-xs text-stone-400">· रिवात</span>
+                <span className="text-stone-100 font-medium font-serif text-base tracking-tight">
+                  {t('brandName')}
+                </span>
+                {appLang === 'hinglish' && (
+                  <span className="text-xs text-stone-400">· रिवात</span>
+                )}
               </div>
               <p className="text-xs text-stone-400">
-                Local boutiques, doorstep home trials &amp; same-day delivery
+                {t('footerSubtitle')}
               </p>
             </div>
           </div>
@@ -1033,36 +1231,36 @@ export const App: React.FC = () => {
             {currentUser ? (
               <>
                 <span className="text-stone-400">
-                  Logged in as <strong className="text-stone-100">{currentUser.name}</strong> (
+                  {t('loggedInAs')} <strong className="text-stone-100">{currentUser.name}</strong> (
                   {currentDashboard === 'customer'
-                    ? 'Customer'
+                    ? t('roleCustomer')
                     : currentDashboard === 'shopkeeper'
-                    ? 'Shopkeeper'
-                    : 'Delivery Partner'}
+                    ? t('roleShopkeeper')
+                    : t('roleDelivery')}
                   )
                 </span>
                 <button
                   onClick={handleUserLogout}
                   className="text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-4"
                 >
-                  Log Out / Switch Account
+                  {t('logOutSwitch')}
                 </button>
               </>
             ) : (
               <>
-                <span className="text-stone-400">New to Rivaat? Track home trials &amp; bespoke fittings</span>
+                <span className="text-stone-400">{t('newToRivaat')}</span>
                 <button
                   onClick={() => setIsLoginPageOpen(true)}
                   className="text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-4"
                 >
-                  Log In or Sign Up
+                  {t('logInOrSignUp')}
                 </button>
               </>
             )}
           </div>
 
           <div className="text-xs text-stone-500 text-center md:text-right">
-            © {new Date().getFullYear()} Rivaat Technologies. Empowering India's Local Clothing Retailers.
+            © {new Date().getFullYear()} Rivaat Technologies. {t('footerEmpowering')}
           </div>
         </div>
       </footer>

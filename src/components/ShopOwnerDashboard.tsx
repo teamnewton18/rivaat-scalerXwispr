@@ -4,6 +4,7 @@ import { TOTAL_LOCAL_ECONOMY_STATS } from '../data/impactDatabase';
 import { CustomerBillModal } from './CustomerBillModal';
 import { buildShopLedgerSettlement, filterSettlementForShop } from '../utils/settlementBill';
 import { sanitizeCssHexColor, stripUnsafeText, validateGarmentUploadFile } from '../utils/security';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   Store,
   DollarSign,
@@ -48,6 +49,7 @@ interface ShopOwnerDashboardProps {
   onRemoveGarment?: (garmentId: string) => void;
   activeOrders: TrialOrder[];
   latestSettlementEvent?: LiveSettlementEvent | null;
+  settlementHistory?: LiveSettlementEvent[];
   activeTab?: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits';
   onTabChange?: (tab: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits') => void;
   voiceSignal?: {
@@ -146,11 +148,12 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   onRemoveGarment,
   activeOrders,
   latestSettlementEvent,
+  settlementHistory,
   activeTab: controlledTab,
   onTabChange,
   voiceSignal,
 }) => {
-  // Tabs: 'sales_tracker' (PRIMARY: Kitna Samaan Bika & Sales Aayi) | 'orders' | 'inventory' | 'upload' | 'benefits'
+  const { t } = useLanguage();
   const [internalTab, setInternalTab] = useState<'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits'>('sales_tracker');
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = (tab: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits') => {
@@ -174,9 +177,41 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
     return activeOrders.filter((order) => order.items.some((item) => item.shopId === currentShop.id));
   }, [activeOrders, currentShop.id]);
 
-  const shopOwnSettlement = useMemo(() => {
-    return filterSettlementForShop(latestSettlementEvent, currentShop);
-  }, [latestSettlementEvent, currentShop]);
+  const shopInTransitOrders = useMemo(() => {
+    return shopActiveOrders.filter((order) => order.status !== 'settled');
+  }, [shopActiveOrders]);
+
+  const shopSettlementsList = useMemo(() => {
+    const sourceEvents =
+      settlementHistory && settlementHistory.length > 0
+        ? settlementHistory
+        : latestSettlementEvent
+        ? [latestSettlementEvent]
+        : [];
+    const seen = new Set<string>();
+    const list: LiveSettlementEvent[] = [];
+    for (const ev of sourceEvents) {
+      const scoped = filterSettlementForShop(ev, currentShop);
+      if (scoped && !seen.has(scoped.orderId)) {
+        seen.add(scoped.orderId);
+        list.push(scoped);
+      }
+    }
+    return list;
+  }, [settlementHistory, latestSettlementEvent, currentShop]);
+
+  const shopOwnSettlement = shopSettlementsList[0] || null;
+  const liveNonSeededSettlements = useMemo(() => {
+    return shopSettlementsList.filter(
+      (ev) => ev.orderId !== 'RVT-89241' && ev.orderId !== 'RVT-88912'
+    );
+  }, [shopSettlementsList]);
+
+  React.useEffect(() => {
+    if (shopOwnSettlement?.orderId) {
+      setShowSettlementAlert(true);
+    }
+  }, [shopOwnSettlement?.orderId]);
 
   const hasHistoricalSeededSales = (currentShop.salesCount || 0) > 0;
   const [noBillNotice, setNoBillNotice] = useState<string | null>(null);
@@ -258,7 +293,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   }, [shopGarments]);
 
   const totalNetPayout = useMemo(() => {
-    return Math.round(totalSalesRevenue * 0.945); // 94.5% direct payout to merchant (Only 5.5% Rivaat commission)
+    return Math.round(totalSalesRevenue * 0.92); // 92% direct payout to merchant (8% Rivaat commission)
   }, [totalSalesRevenue]);
 
   // Garments sorted by sales performance
@@ -448,11 +483,11 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 {currentShop.name}
               </h1>
               <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                · Storefront active
+                · {t('storefrontActive')}
               </span>
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              {currentShop.ownerName} · {currentShop.address} · Same-day trial (8–10 km) · 94.5% direct payout
+              {currentShop.ownerName} · {currentShop.address} · {t('directPayout')}
             </p>
           </div>
         </div>
@@ -462,14 +497,14 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             onClick={handleQuickUploadTest}
             className="px-3.5 py-2 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-200/50 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-200 font-medium text-xs transition"
           >
-            Quick Demo Upload
+            {t('quickDemoUpload')}
           </button>
           <button
             onClick={() => setActiveTab('upload')}
             className="px-3.5 py-2 rounded-lg bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-xs transition flex items-center gap-1.5"
           >
             <Camera size={14} />
-            <span>Upload New Piece</span>
+            <span>{t('uploadNewPiece')}</span>
           </button>
         </div>
       </div>
@@ -507,7 +542,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <span className="hidden sm:inline text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
-              94.5% Direct Payout
+              92% Direct Payout
             </span>
             <button
               type="button"
@@ -547,7 +582,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       {/* ======================================================== */}
       <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-xl border border-stone-200/80 dark:border-stone-800/80 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-stone-200/80 dark:divide-stone-800/80 tabular-nums">
         <div className="p-4 sm:p-5">
-          <span className="text-xs text-stone-500 dark:text-stone-400 block">Kul Samaan Bika (Units Sold)</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">{t('kpiUnitsSold')}</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
             {totalUnitsSold} Pieces
           </div>
@@ -557,7 +592,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
         </div>
 
         <div className="p-4 sm:p-5">
-          <span className="text-xs text-stone-500 dark:text-stone-400 block">Gross Sales Revenue</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">{t('kpiGrossRevenue')}</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
             ₹{totalSalesRevenue.toLocaleString('en-IN')}
           </div>
@@ -567,19 +602,19 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
         </div>
 
         <div className="p-4 sm:p-5">
-          <span className="text-xs text-stone-500 dark:text-stone-400 block">Net Dukaan Payout (94.5%)</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">{t('kpiNetPayout')}</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
             ₹{totalNetPayout.toLocaleString('en-IN')}
           </div>
           <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
-            Direct bank / UPI · 5.5% fee
+            Direct bank / UPI · 8% fee
           </span>
         </div>
 
         <div className="p-4 sm:p-5">
-          <span className="text-xs text-stone-500 dark:text-stone-400 block">Home Trials in Transit</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">{t('kpiTrialsInTransit')}</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
-            {shopActiveOrders.length} {shopActiveOrders.length === 1 ? 'Order' : 'Orders'} Active
+            {shopInTransitOrders.length} {shopInTransitOrders.length === 1 ? 'Order' : 'Orders'} Active
           </div>
           <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
             Rider Vikram Yadav assigned
@@ -601,7 +636,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            <span>Samaan Bika &amp; Sales</span>
+            <span>{t('shopTabSales')}</span>
           </button>
 
           <button
@@ -612,7 +647,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            Trial Orders ({shopActiveOrders.length})
+            {t('shopTabOrders')} ({shopActiveOrders.length})
           </button>
 
           <button
@@ -623,7 +658,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            Catalog ({shopGarments.length})
+            {t('shopTabCatalog')} ({shopGarments.length})
           </button>
 
           <button
@@ -634,7 +669,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            Upload &amp; Live Sync
+            {t('shopTabUpload')}
           </button>
 
           <button
@@ -645,7 +680,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            Growth Insights
+            {t('shopTabInsights')}
           </button>
 
         </div>
@@ -661,10 +696,10 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-3 border-b border-stone-200/70 dark:border-stone-800/70">
             <div>
               <h3 className="text-lg font-medium font-serif text-stone-900 dark:text-stone-100">
-                Kaun Sa Samaan Kitna Bika &amp; Kitni Sales Aayi
+                {t('salesLedgerHeading')}
               </h3>
               <p className="text-xs text-stone-500 dark:text-stone-400">
-                Garments sold from {currentShop.name}, units kept after home trial, and your net 94.5% payout.
+                Garments sold from {currentShop.name}, units kept after home trial, and your net 92% payout.
               </p>
             </div>
 
@@ -700,7 +735,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                       : 'border-stone-300/70 dark:border-stone-800 text-stone-600 dark:text-stone-400'
                   }`}
                 >
-                  Units Bika
+                  {t('unitsSoldShort')}
                 </button>
                 <button
                   onClick={() => setSortBy('price')}
@@ -710,7 +745,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                       : 'border-stone-300/70 dark:border-stone-800 text-stone-600 dark:text-stone-400'
                   }`}
                 >
-                  Price
+                  {t('priceShort')}
                 </button>
               </div>
             </div>
@@ -743,7 +778,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           ) : (
           <div className="space-y-3">
             {sortedShopGarments.map((garment, idx) => {
-              const netPayout = Math.round((garment.totalSalesGenerated || 0) * 0.945);
+              const netPayout = Math.round((garment.totalSalesGenerated || 0) * 0.92);
               const keepRate = 82 + (idx % 3) * 4;
 
               return (
@@ -792,21 +827,21 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                   <div className="flex items-center gap-4 border-t md:border-t-0 pt-3 md:pt-0 border-stone-200/80 dark:border-stone-800">
                     <div className="grid grid-cols-3 divide-x divide-stone-200/80 dark:divide-stone-800 flex-1 tabular-nums md:w-[370px] flex-shrink-0">
                       <div className="pr-3">
-                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Samaan Bika</span>
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">{t('soldMetric')}</span>
                         <div className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
                           {garment.unitsSold || 0} Pcs
                         </div>
                       </div>
 
                       <div className="px-3">
-                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Sales Aayi</span>
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">{t('salesMetric')}</span>
                         <div className="text-base sm:text-lg font-semibold text-stone-900 dark:text-stone-100 mt-0.5">
                           ₹{(garment.totalSalesGenerated || 0).toLocaleString('en-IN')}
                         </div>
                       </div>
 
                       <div className="pl-3">
-                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">Net (94.5%)</span>
+                        <span className="text-[11px] text-stone-500 dark:text-stone-400 block">{t('netMetric')}</span>
                         <div className="text-base sm:text-lg font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
                           ₹{netPayout.toLocaleString('en-IN')}
                         </div>
@@ -836,71 +871,78 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-medium font-serif text-stone-900 dark:text-stone-100">
-                  Recent Settled Orders
+                  {t('recentSettledHeading')}
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-stone-400">
                   Doorstep settlements credited to your shop account
                 </p>
               </div>
               <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                94.5% Direct
+                92% Direct
               </span>
             </div>
 
             <div className="divide-y divide-stone-100 dark:divide-stone-800">
-              {!shopOwnSettlement && !hasHistoricalSeededSales && (
+              {liveNonSeededSettlements.length === 0 && !shopOwnSettlement && !hasHistoricalSeededSales && (
                 <div className="py-7 text-center space-y-1.5">
                   <Receipt className="w-7 h-7 text-stone-300 dark:text-stone-600 mx-auto" />
                   <p className="text-xs font-medium text-stone-800 dark:text-stone-200">
                     No settled orders yet for {currentShop.name}
                   </p>
                   <p className="text-[11px] text-stone-500 dark:text-stone-400 max-w-md mx-auto">
-                    Once customers keep items from your boutique at their doorstep, your settled invoices and 94.5% net payouts will appear here.
+                    Once customers keep items from your boutique at their doorstep, your settled invoices and 92% net payouts will appear here.
                   </p>
                 </div>
               )}
 
-              {shopOwnSettlement &&
-                shopOwnSettlement.orderId !== 'RVT-89241' &&
-                shopOwnSettlement.orderId !== 'RVT-88912' && (
-                <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              {liveNonSeededSettlements.map((settledEv) => {
+                const keptLines = settledEv.shopBreakdowns[0]?.keptItems || [];
+                const payoutAmt = settledEv.shopBreakdowns[0]?.payoutAmount || 0;
+                return (
+                <div key={settledEv.orderId} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-stone-900 dark:text-stone-100">
-                        Order #{shopOwnSettlement.orderId}
+                        Order #{settledEv.orderId}
                       </span>
                       <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
-                        ✓ Live Settled
+                        ✓ Delivered &amp; Settled
                       </span>
                       <span className="text-stone-400 text-[11px]">Just Now</span>
                     </div>
                     <p className="text-stone-600 dark:text-stone-400">
-                      Customer: <strong className="text-stone-900 dark:text-stone-200">{shopOwnSettlement.customerName}</strong> • {shopOwnSettlement.paymentMethod}
+                      Customer: <strong className="text-stone-900 dark:text-stone-200">{settledEv.customerName}</strong> • {settledEv.paymentMethod}
                     </p>
+                    {keptLines.length > 0 && (
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                        Kept: <strong className="text-stone-800 dark:text-stone-200">{keptLines.map((it) => `${it.title} (${it.selectedSize})`).join(', ')}</strong>
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-3">
                     <div className="text-left sm:text-right">
                       <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
-                        +₹{shopOwnSettlement.shopBreakdowns[0].payoutAmount.toLocaleString('en-IN')} Payout Credited
+                        +₹{payoutAmt.toLocaleString('en-IN')} Payout Credited
                       </div>
                       <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                        Shop Subtotal ₹{shopOwnSettlement.totalAmount.toLocaleString('en-IN')} (94.5% Direct)
+                        Shop Subtotal ₹{settledEv.totalAmount.toLocaleString('en-IN')} (92% Direct)
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => {
                         setBillAutoPrint(true);
-                        setActivePrintBill(shopOwnSettlement);
+                        setActivePrintBill(settledEv);
                       }}
                       className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
                     >
                       <Printer className="w-3.5 h-3.5" />
-                      <span>Print Bill</span>
+                      <span>{t('printBill')}</span>
                     </button>
                   </div>
                 </div>
-              )}
+                );
+              })}
 
               {hasHistoricalSeededSales && (
                 <>
@@ -934,7 +976,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                           +₹{firstPayout.toLocaleString('en-IN')} Payout Credited
                         </div>
                         <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                          Shop Subtotal ₹{primaryBill.totalAmount.toLocaleString('en-IN')} (94.5% Direct • 5.5% Cut)
+                          Shop Subtotal ₹{primaryBill.totalAmount.toLocaleString('en-IN')} (92% Direct • 8% Cut)
                         </span>
                       </div>
                       <button
@@ -980,7 +1022,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                           +₹{secondPayout.toLocaleString('en-IN')} Payout Credited
                         </div>
                         <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                          Shop Subtotal ₹{secondaryBill.totalAmount.toLocaleString('en-IN')} via UPI (94.5% Direct)
+                          Shop Subtotal ₹{secondaryBill.totalAmount.toLocaleString('en-IN')} via UPI (92% Direct)
                         </span>
                       </div>
                       <button
@@ -1070,7 +1112,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
 
                   <div className="px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-bold flex items-center gap-1.5">
                     <CheckCircle className="w-4 h-4 text-emerald-600" />
-                    Handed to Rider (In Trial)
+                    {order.status === 'settled' ? 'Delivered & Settled ✓' : 'Out for Doorstep Trial'}
                   </div>
                 </div>
               </div>
@@ -1143,7 +1185,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                       ₹{garment.price.toLocaleString('en-IN')}
                     </span>
                     <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                      · {garment.unitsSold} bika
+                      · {garment.unitsSold} {t('soldUnitTag')}
                     </span>
                   </div>
                   <div className="mt-0.5 text-[10px] text-stone-400">
@@ -1164,7 +1206,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80 dark:border-stone-800">
             <div>
               <h2 className="text-xl font-medium font-serif text-stone-900 dark:text-stone-100">
-                Add New Garment to Shop Catalog
+                {t('addGarmentHeading')}
               </h2>
               <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
                 Upload a photo from your shop rack or choose a sample style below. Customers nearby see new outfits right away.
@@ -1384,7 +1426,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
               Local Clothing Shops Sales &amp; Growth Index
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              Verified merchant metrics across Rivaat stores (5.5% commission · 94.5% kept).
+              Verified merchant metrics across Rivaat stores (8% commission · 92% kept).
             </p>
           </div>
 

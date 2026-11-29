@@ -10,7 +10,7 @@
 
 - **Zero Upfront Blocked Cash**: Customers pick up to **10 garments** for a home trial with **₹0 advance**.
 - **Same-Day Delivery SLA**: `≤10 km` delivers **Same-Day**; `>10 km` triggers **2-Day inter-zone delivery**.
-- **Fair Merchant Economics**: Only **5.5% Rivaat commission** — local clothing stores keep **94.5% direct payout**.
+- **Fair Merchant Economics**: Only **8% Rivaat commission** — local clothing stores keep **92% direct payout**.
 - **3-Way Spot POS Billing**: Delivery Saathi riders generate an itemized multi-shop digital receipt at the customer's doorstep after the trial, syncing live with Customer, Rider, and Shopkeeper dashboards.
 
 ---
@@ -23,7 +23,7 @@
 2. **Customer Page**:
    - Browse local outfits, inspect fabric weave details, check Product Sales & Revenue Leaderboard (`Units Bika` & `Total Sales Aayi`), manage ₹0 Trial Bag (up to 10 clothes), and view instant digital bills.
 3. **Shopkeeper Portal**:
-   - Live item-by-item **Samaan Bika & Sales Tracker**, net **94.5% direct merchant payout** calculations, active home trial queue, and instant `<0.1ms` catalog garment upload.
+   - Live item-by-item **Samaan Bika & Sales Tracker**, net **92% direct merchant payout** calculations, active home trial queue, and instant `<0.1ms` catalog garment upload.
 4. **Delivery Partner Portal ("Rivaat Saathi")**:
    - Multi-shop pickup itinerary checklist, doorstep Keep vs. Return toggling, spot cash/POS payment collection, thermal receipt preview, and segregated multi-shop return routing.
 

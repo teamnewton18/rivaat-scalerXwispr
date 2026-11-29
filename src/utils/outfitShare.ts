@@ -10,7 +10,7 @@ export interface ParsedSharedOutfit {
 }
 
 const DEFAULT_META = {
-  title: 'Rivaat (रिवात) | Aapki Local Dukaan, Ab Ghar Par • ₹0 Doorstep Trial',
+  title: 'Rivaat | Local Boutiques, Tried at Home • ₹0 Doorstep Trial',
   description:
     'Try boutique silk sarees, anarkalis & menswear at home with family before paying. Pay only for what you keep.',
   image: './rivaat-crest-final.png',
@@ -95,7 +95,7 @@ export function buildWhatsAppShareText({
 }: WhatsAppShareMessageParams): string {
   const lead =
     familyNote?.trim() ||
-    'Kaisa lag raha hai yeh outfit? Home trial ₹0 advance pe ghar mangwa ke family ke saath try kar sakte hain.';
+    'How does this outfit look? We can book a ₹0 advance home trial so family can check fit & weave together.';
 
   const publicImages = garment.images.filter((img) => Boolean(sanitizeHttpImage(img)));
   const primaryPhoto = sanitizeHttpImage(garment.images[selectedImageIdx]) || publicImages[0];

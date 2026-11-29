@@ -12,6 +12,7 @@ import {
   triggerBrowserDownload,
 } from '../utils/outfitShare';
 import { sanitizeCssHexColor, sanitizeImageUrl } from '../utils/security';
+import { useLanguage } from '../i18n/LanguageContext';
 import {
   X,
   Sparkles,
@@ -68,16 +69,22 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
   );
 
   // WhatsApp / Family Share Controls
+  const { appLang, t } = useLanguage();
   const [isShareOpen, setIsShareOpen] = useState<boolean>(false);
-  const [familyNote, setFamilyNote] = useState<string>(
-    'Kaisa lag raha hai yeh outfit? Home trial ₹0 advance pe ghar mangwa ke dekh sakte hain!'
-  );
+  const [noteEdited, setNoteEdited] = useState<boolean>(false);
+  const [familyNote, setFamilyNote] = useState<string>(() => t('defaultWhatsAppNote'));
   const [familyPhone, setFamilyPhone] = useState<string>('');
   const [includePhotoLinks, setIncludePhotoLinks] = useState<boolean>(true);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [isPreparingPhoto, setIsPreparingPhoto] = useState<boolean>(false);
   const sharePanelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!noteEdited) {
+      setFamilyNote(t('defaultWhatsAppNote'));
+    }
+  }, [appLang, noteEdited]);
 
   // Sync browser URL & OG metadata cleanly while inspecting / switching size or color
   useEffect(() => {
@@ -495,8 +502,11 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
                       <input
                         type="text"
                         value={familyNote}
-                        onChange={(e) => setFamilyNote(e.target.value)}
-                        placeholder="Mummy, yeh kaisa lagega?"
+                        onChange={(e) => {
+                          setNoteEdited(true);
+                          setFamilyNote(e.target.value);
+                        }}
+                        placeholder={t('defaultWhatsAppNote')}
                         className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
                       />
                     </div>

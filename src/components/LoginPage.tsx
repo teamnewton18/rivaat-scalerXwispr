@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { UserRole, UserProfile } from '../types';
 import { AREA_PIN_MAP } from '../data/deliveryEstimate';
+import { useLanguage } from '../i18n/LanguageContext';
+import { AppLanguageCode } from '../i18n/appTranslations';
+import { LanguageSelector } from './LanguageSelector';
 import {
   hashCredentialSync,
   isValidUserProfile,
@@ -39,6 +42,7 @@ interface LoginPageProps {
   isModal?: boolean;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
+  onAppLanguageChange?: (lang: AppLanguageCode) => void;
 }
 
 const STORAGE_USERS_KEY = 'rivaat_registered_users';
@@ -94,6 +98,19 @@ const DEFAULT_ACCOUNTS: UserProfile[] = [
     email: 'kashish@rivaat.in',
     password: 'rivaat',
     avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=300&q=80',
+  },
+  {
+    id: 'shop-4',
+    name: 'Subramanian Iyer',
+    role: 'shopkeeper',
+    shopId: 'shop-4',
+    shopName: 'Silk Sutra Kanchipuram Store',
+    shopArea: 'Karol Bagh, Ajmal Khan Road',
+    shopCategory: 'Sarees & Ethnic Silk',
+    phone: '+91 98188 77654',
+    email: 'silk@rivaat.in',
+    password: 'rivaat',
+    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80',
   },
   {
     id: 'rider-104',
@@ -157,7 +174,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   isModal = false,
   theme = 'light',
   onToggleTheme,
+  onAppLanguageChange,
 }) => {
+  const { appLang, t } = useLanguage();
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -312,7 +331,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         }
         onLogin(stripSensitiveUserFields(matched));
       } else {
-        setErrorMsg('Delivery partner not found. Switch to "Sign Up" to register as a Rivaat Saathi rider.');
+        setErrorMsg('Delivery partner not found. Switch to "Sign Up" to register as a Rivaat delivery partner.');
       }
     }
   };
@@ -404,7 +423,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       };
 
       saveRegisteredUser(newRider);
-      setSuccessMsg(`Registered as ${riderCode}! Entering Delivery Saathi Hub...`);
+      setSuccessMsg(`Registered as ${riderCode}! Entering Delivery Partner Hub...`);
       setTimeout(() => onLogin(stripSensitiveUserFields(newRider)), 350);
     }
   };
@@ -417,25 +436,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   const roleMeta = {
     customer: {
-      title: 'Customer',
-      hindi: 'ग्राहक',
-      subtitle: '₹0 Home Trial • Max 10 Outfits',
+      title: t('roleCustomer'),
+      subtitle: t('subCustomer'),
       icon: User,
       accentRing: 'ring-amber-600/60 border-amber-600/70 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200',
       btnBg: 'bg-amber-600 hover:bg-amber-700 text-stone-50 shadow-sm',
     },
     shopkeeper: {
-      title: 'Shopkeeper',
-      hindi: 'दुकानदार',
-      subtitle: '94.5% Payout • Live Catalog',
+      title: t('roleShopkeeper'),
+      subtitle: t('subShopkeeper'),
       icon: Store,
       accentRing: 'ring-stone-700/60 dark:ring-amber-500/60 border-stone-800 dark:border-amber-500/70 bg-stone-900 text-stone-50',
       btnBg: 'bg-stone-900 dark:bg-amber-600 hover:bg-stone-800 dark:hover:bg-amber-700 text-stone-50 shadow-sm',
     },
     delivery: {
-      title: 'Delivery Partner',
-      hindi: 'डिलीवरी साथी',
-      subtitle: 'Pickups • Doorstep Spot POS',
+      title: t('roleDelivery'),
+      subtitle: t('subDelivery'),
       icon: Bike,
       accentRing: 'ring-sky-600/60 border-sky-600 bg-sky-600 text-stone-50',
       btnBg: 'bg-sky-600 hover:bg-sky-700 text-stone-50 shadow-sm',
@@ -452,29 +468,33 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     >
       {/* Top Bar (Standalone First Page Only) */}
       {!isModal && (
-        <header className="w-full px-4 sm:px-8 py-4 flex items-center justify-between max-w-6xl mx-auto">
-          <div className="flex items-center gap-2.5">
+        <header className="w-full px-4 sm:px-8 py-4 flex items-center justify-between gap-2 max-w-6xl mx-auto">
+          <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="./rivaat-crest.svg"
               alt="Rivaat Crest Logo"
               className="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-md flex-shrink-0"
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-xl font-black font-serif tracking-tight text-stone-900 dark:text-amber-100">
-                  Rivaat
+                  {t('brandName')}
                 </span>
-                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 font-serif">
-                  रिवात
-                </span>
+                {appLang === 'hinglish' && (
+                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 font-serif">
+                    रिवात
+                  </span>
+                )}
               </div>
-              <p className="text-[10px] text-stone-500 dark:text-stone-400 hidden sm:block">
-                Aapki Local Dukaan, Ab Ghar Par • ₹0 Doorstep Trial
+              <p className="text-[10px] text-stone-500 dark:text-stone-400 hidden sm:block truncate">
+                {t('brandTagline')}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+            <LanguageSelector compact onLanguageChange={onAppLanguageChange} />
+
             {onToggleTheme && (
               <button
                 type="button"
@@ -494,9 +514,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             <button
               type="button"
               onClick={onSkip}
-              className="px-3.5 sm:px-4 py-2 rounded-xl bg-white dark:bg-stone-900 hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-amber-200 border border-stone-300 dark:border-stone-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95"
+              className="px-3 sm:px-4 py-2 rounded-xl bg-white dark:bg-stone-900 hover:bg-amber-50 dark:hover:bg-stone-800 text-stone-800 dark:text-amber-200 border border-stone-300 dark:border-stone-700 font-bold text-xs flex items-center gap-1.5 shadow-xs transition active:scale-95 whitespace-nowrap"
             >
-              <span>Skip to Customer Page</span>
+              <span className="hidden sm:inline">{t('skipToCustomerShort')}</span>
               <SkipForward className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
             </button>
           </div>
@@ -514,29 +534,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               className="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 object-contain"
             />
             <h1 className="text-2xl sm:text-3xl font-medium font-serif text-stone-900 dark:text-stone-100 tracking-tight">
-              Welcome to Rivaat
+              {t('loginWelcomeTitle')}
             </h1>
             <p className="text-xs sm:text-sm text-stone-500 dark:text-stone-400 max-w-md mx-auto">
-              Sign in or create an account, or browse nearby outfits directly as a customer.
+              {t('loginWelcomeSubtitle')}
             </p>
           </div>
 
           {/* Auth Card */}
           <div className="bg-[#FCF9F4] dark:bg-[#25211E] p-5 sm:p-7 rounded-2xl shadow-sm border border-stone-200/80 dark:border-stone-800 space-y-5 relative transition-colors">
-            {onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="absolute top-4 right-4 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 text-xs font-bold px-2.5 py-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition"
-              >
-                ✕ Close
-              </button>
+            {isModal && (
+              <div className="flex items-center justify-between gap-2 pb-1">
+                <LanguageSelector compact onLanguageChange={onAppLanguageChange} />
+                {onClose && (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 text-xs font-bold px-2.5 py-1.5 rounded-xl hover:bg-stone-100 dark:hover:bg-stone-800 transition"
+                  >
+                    ✕ Close
+                  </button>
+                )}
+              </div>
             )}
 
             {/* 1. ROLE SELECTOR (3 PORTALS) */}
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-stone-500 dark:text-stone-400 block">
-                Continue as
+                {t('continueAs')}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {(['customer', 'shopkeeper', 'delivery'] as UserRole[]).map((role) => {
@@ -548,7 +573,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       key={role}
                       type="button"
                       onClick={() => handleRoleSwitch(role)}
-                      className={`p-2.5 sm:p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1 min-h-[70px] ${
+                      className={`p-2.5 sm:p-3 rounded-xl border text-center transition flex flex-col items-center justify-center gap-1.5 min-h-[68px] ${
                         active
                           ? 'border-stone-900 dark:border-stone-200 bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900'
                           : 'bg-stone-50 dark:bg-stone-900/70 border-stone-200 dark:border-stone-800 text-stone-600 dark:text-stone-300 hover:border-stone-400'
@@ -557,13 +582,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       <IconComp className="w-4 h-4" />
                       <span className="text-xs font-medium leading-tight">
                         {meta.title}
-                      </span>
-                      <span
-                        className={`text-[10px] hidden sm:block ${
-                          active ? 'opacity-75' : 'text-stone-400 dark:text-stone-500'
-                        }`}
-                      >
-                        {meta.hindi}
                       </span>
                     </button>
                   );
@@ -586,7 +604,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 }`}
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Log In</span>
+                <span>{t('logIn')}</span>
               </button>
               <button
                 type="button"
@@ -598,7 +616,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 }`}
               >
                 <UserPlus className="w-3.5 h-3.5" />
-                <span>Sign Up / Register</span>
+                <span>{t('signUpTab')}</span>
               </button>
             </div>
 
@@ -814,7 +832,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-xs font-bold text-stone-700 dark:text-stone-300 block mb-1">
-                        Boutique / Dukaan Name
+                        {t('boutiqueShopLabel')}
                       </label>
                       <input
                         type="text"
@@ -1061,8 +1079,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               >
                 <span>
                   {authMode === 'login'
-                    ? `Log In as ${roleMeta[selectedRole].title}`
-                    : `Create ${roleMeta[selectedRole].title} Account`}
+                    ? selectedRole === 'customer'
+                      ? t('logInAsCustomer')
+                      : selectedRole === 'shopkeeper'
+                      ? t('logInAsShopkeeper')
+                      : t('logInAsDelivery')
+                    : selectedRole === 'customer'
+                    ? t('createCustomerAccount')
+                    : selectedRole === 'shopkeeper'
+                    ? t('createShopkeeperAccount')
+                    : t('createDeliveryAccount')}
                 </span>
                 <ArrowRight className="w-4 h-4" />
               </button>
@@ -1076,14 +1102,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 className="w-full py-2.5 px-3 rounded-xl bg-stone-100 dark:bg-stone-900/70 hover:bg-stone-200/70 dark:hover:bg-stone-800 border border-stone-200 dark:border-stone-700 text-stone-800 dark:text-stone-200 font-medium text-xs flex items-center justify-center gap-2 transition"
               >
                 <span>
-                  Demo Login as{' '}
                   {selectedRole === 'customer'
-                    ? 'Aarav Sharma (Customer)'
+                    ? t('demoCustomerBtn')
                     : selectedRole === 'shopkeeper'
-                    ? 'Meena Vastra (Shopkeeper)'
-                    : 'Vikram Yadav (Delivery Partner)'}
+                    ? t('demoShopkeeperBtn')
+                    : t('demoDeliveryBtn')}
                 </span>
               </button>
+
+              {selectedRole === 'shopkeeper' && (
+                <div className="space-y-1.5">
+                  <span className="text-[11px] text-stone-500 dark:text-stone-400 block text-center">
+                    Switch partner store directly:
+                  </span>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {DEFAULT_ACCOUNTS.filter((u) => u.role === 'shopkeeper').map((shopAcc) => (
+                      <button
+                        key={shopAcc.id}
+                        type="button"
+                        onClick={() => onLogin(stripSensitiveUserFields(shopAcc))}
+                        className="px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-800 text-[11px] font-medium text-stone-700 dark:text-stone-300 truncate transition text-left"
+                        title={`Demo login: ${shopAcc.shopName}`}
+                      >
+                        {shopAcc.shopName}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Prominent Skip Option (Guest Browse Customer Page Only) */}
               <button
@@ -1092,18 +1138,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 className="w-full py-2.5 px-4 rounded-xl border border-stone-200 dark:border-stone-800 hover:bg-stone-100 dark:hover:bg-stone-900 text-stone-700 dark:text-stone-300 text-xs flex flex-col items-center justify-center gap-0.5 transition"
               >
                 <span className="flex items-center gap-1.5 text-stone-900 dark:text-stone-100 font-medium">
-                  <span>Skip for now — Browse Customer Storefront</span>
+                  <span>{t('skipForNowMain')}</span>
                   <SkipForward className="w-3.5 h-3.5 text-stone-500 dark:text-stone-400" />
                 </span>
                 <span className="text-[11px] text-stone-500 dark:text-stone-400">
-                  Opens the Customer view without signing in
+                  {t('skipForNowSub')}
                 </span>
               </button>
             </div>
           </div>
 
           <p className="mt-5 text-center text-xs text-stone-500 dark:text-stone-400">
-            ₹0 advance payment · Same-day trial within 10 km · 5.5% shop fee
+            {t('loginFooterNote')}
           </p>
         </div>
       </div>

@@ -14,6 +14,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { UserRole, UserProfile } from '../types';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export type CustomerTab = 'shop' | 'dukaans';
 export type ShopTab = 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits';
@@ -48,6 +49,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onOpenLoginPage,
   onLogout,
 }) => {
+  const { t } = useLanguage();
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FCF9F4]/95 dark:bg-[#1F1B18]/95 backdrop-blur-lg border-t border-stone-200 dark:border-stone-800 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-safe">
       {currentDashboard === 'customer' && (
@@ -62,7 +64,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <Sparkles className="w-4 h-4" />
-            <span>Explore</span>
+            <span>{t('explore')}</span>
           </button>
 
           <button
@@ -78,7 +80,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                 </span>
               )}
             </div>
-            <span>Bag</span>
+            <span>{t('bag')}</span>
           </button>
 
           <button
@@ -91,7 +93,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <Store className="w-4 h-4" />
-            <span>Dukaans</span>
+            <span>{t('boutiques')}</span>
           </button>
 
           {currentUser ? (
@@ -101,7 +103,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-stone-500 dark:text-stone-400 hover:text-rose-600"
             >
               <LogOut className="w-5 h-5" />
-              <span>Log Out</span>
+              <span>{t('logOut')}</span>
             </button>
           ) : (
             <button
@@ -110,7 +112,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
               className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400"
             >
               <LogIn className="w-5 h-5" />
-              <span>Log In</span>
+              <span>{t('logIn')}</span>
             </button>
           )}
         </div>
@@ -128,7 +130,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <TrendingUp className="w-5 h-5" />
-            <span>Sales</span>
+            <span>{t('sales')}</span>
           </button>
 
           <button
@@ -141,7 +143,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <Package className="w-5 h-5" />
-            <span>Orders</span>
+            <span>{t('orders')}</span>
           </button>
 
           <button
@@ -152,7 +154,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <div className="p-1.5 rounded-xl bg-amber-600 text-white shadow-md -mt-3 border-2 border-[#FCF9F4] dark:border-[#1F1B18]">
               <PlusCircle className="w-5 h-5" />
             </div>
-            <span>Add Cloth</span>
+            <span>{t('addPiece')}</span>
           </button>
 
           <button
@@ -165,7 +167,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <Store className="w-5 h-5" />
-            <span>Catalog</span>
+            <span>{t('catalog')}</span>
           </button>
 
           <button
@@ -174,7 +176,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-stone-500 dark:text-stone-400 hover:text-rose-600"
           >
             <LogOut className="w-5 h-5" />
-            <span>Log Out</span>
+            <span>{t('logOut')}</span>
           </button>
         </div>
       )}
@@ -191,7 +193,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <MapPin className="w-5 h-5" />
-            <span>Pickups</span>
+            <span>{t('pickups')}</span>
           </button>
 
           <button
@@ -204,7 +206,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <Bike className="w-5 h-5" />
-            <span>Transit</span>
+            <span>{t('transit')}</span>
           </button>
 
           <button
@@ -219,7 +221,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             <div className="p-1.5 rounded-xl bg-sky-600 text-white shadow-md -mt-3 border-2 border-[#FCF9F4] dark:border-[#1F1B18]">
               <Printer className="w-5 h-5" />
             </div>
-            <span>Spot POS</span>
+            <span>{t('spotPos')}</span>
           </button>
 
           <button
@@ -232,7 +234,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             }`}
           >
             <RotateCcw className="w-5 h-5" />
-            <span>Returns</span>
+            <span>{t('returns')}</span>
           </button>
 
           <button
@@ -241,7 +243,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-stone-500 dark:text-stone-400 hover:text-rose-600"
           >
             <LogOut className="w-5 h-5" />
-            <span>Log Out</span>
+            <span>{t('logOut')}</span>
           </button>
         </div>
       )}

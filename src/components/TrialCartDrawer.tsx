@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { TrialItem, TrialOrder, UserProfile } from '../types';
 import { sanitizeCssHexColor } from '../utils/security';
+import { useLanguage } from '../i18n/LanguageContext';
 import { X, Trash2, Sparkles, MapPin, Clock, ArrowRight, ShieldCheck, HeartHandshake, Receipt, CreditCard, Banknote, Store, LogIn } from 'lucide-react';
 
 interface TrialCartDrawerProps {
@@ -24,6 +25,7 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
   isGuest = false,
   onOpenLogin,
 }) => {
+  const { t } = useLanguage();
   const [address, setAddress] = useState(
     currentUser?.address || 'Flat 402, Sunshine Heights, Lajpat Nagar III, New Delhi'
   );
@@ -117,12 +119,11 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 fill-emerald-100 dark:fill-emerald-950 flex-shrink-0" />
               <span className="font-bold text-emerald-900 dark:text-emerald-300 text-sm">
-                100% Free Doorstep Trial • Zero Online Payment
+                {t('zeroPayBannerTitle')}
               </span>
             </div>
             <p className="text-xs text-stone-700 dark:text-stone-300 leading-relaxed">
-              Website par abhi <strong>₹0 (zero payment)</strong> karna hai. Humara delivery partner kapde ghar leke aayega. 
-              Aap family ke saath fitting aur quality check karoge. Jo pasand aayega uska <strong>wahi spot par bill banega</strong> aur payment cash ya rider ki card machine se hoga!
+              {t('zeroPayBannerDesc')}
             </p>
             <div className="pt-1 flex flex-wrap gap-2 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
               <span className="bg-white/90 dark:bg-stone-900/90 px-2 py-0.5 rounded-md border border-emerald-200 dark:border-emerald-800/60 flex items-center gap-1.5 shadow-xs">
@@ -312,10 +313,10 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
               className="w-full py-3 px-4 rounded-xl bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-sm flex items-center justify-center gap-2 transition"
             >
               {isSubmitting ? (
-                <span>Assigning Rivaat Partner...</span>
+                <span>Assigning Partner...</span>
               ) : (
                 <>
-                  Confirm Bag for Free Home Trial
+                  {t('bookTrialBtn')}
                   <ArrowRight className="w-4 h-4 ml-1" />
                 </>
               )}

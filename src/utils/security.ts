@@ -1,4 +1,4 @@
-import type { Garment, LiveSettlementEvent, UserProfile, UserRole } from '../types';
+import type { Garment, LiveSettlementEvent, TrialOrder, UserProfile, UserRole } from '../types';
 
 const UNSAFE_CONTROL_AND_BIDI_RE = /[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
 const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
@@ -186,6 +186,35 @@ export function isValidSettlementEvent(value: unknown): value is LiveSettlementE
     Number.isFinite(ev.totalAmount) &&
     Array.isArray(ev.shopBreakdowns)
   );
+}
+
+export function isValidTrialOrder(value: unknown): value is TrialOrder {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const o = value as Record<string, unknown>;
+  return (
+    typeof o.id === 'string' &&
+    typeof o.customerName === 'string' &&
+    Array.isArray(o.items) &&
+    typeof o.status === 'string'
+  );
+}
+
+export function isValidSalesDeltaMap(
+  value: unknown
+): value is Record<string, { unitsDelta: number; revenueDelta: number }> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  return Object.values(value).every((entry) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+    const e = entry as Record<string, unknown>;
+    return (
+      typeof e.unitsDelta === 'number' &&
+      Number.isFinite(e.unitsDelta) &&
+      e.unitsDelta >= 0 &&
+      typeof e.revenueDelta === 'number' &&
+      Number.isFinite(e.revenueDelta) &&
+      e.revenueDelta >= 0
+    );
+  });
 }
 
 /**

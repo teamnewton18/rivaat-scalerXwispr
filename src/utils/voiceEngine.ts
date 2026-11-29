@@ -114,11 +114,12 @@ export function startVoiceListening(callbacks: VoiceListenCallbacks): () => void
   activeCallbacks = callbacks;
 
   const lang = callbacks.lang || 'en-IN';
+  const speechLocale = lang === 'hinglish' ? 'en-IN' : lang;
 
   // 1. Native Android SpeechRecognizer inside Capacitor APK
   if (typeof window !== 'undefined' && window.RivaatAndroid?.startVoiceRecognition) {
     try {
-      window.RivaatAndroid.startVoiceRecognition(lang);
+      window.RivaatAndroid.startVoiceRecognition(speechLocale);
       return () => stopVoiceListening();
     } catch {
       // Fallback cleanly to web check
@@ -139,7 +140,7 @@ export function startVoiceListening(callbacks: VoiceListenCallbacks): () => void
 
   const recognition = new Ctor();
   activeRecognition = recognition;
-  recognition.lang = lang;
+  recognition.lang = speechLocale;
   recognition.interimResults = true;
   recognition.continuous = false;
   recognition.maxAlternatives = 1;
@@ -300,10 +301,11 @@ function pickBestNaturalVoice(lang: VoiceLang): SpeechSynthesisVoice | null {
 
 function speakWithBrowserOrAndroidFallback(text: string, lang: VoiceLang): void {
   if (!text.trim() || typeof window === 'undefined') return;
+  const ttsLang: VoiceLang = lang === 'hinglish' ? 'en-IN' : lang;
 
   if (window.RivaatAndroid?.speak) {
     try {
-      window.RivaatAndroid.speak(text, lang);
+      window.RivaatAndroid.speak(text, ttsLang);
       return;
     } catch {
       // fallback below
@@ -314,11 +316,11 @@ function speakWithBrowserOrAndroidFallback(text: string, lang: VoiceLang): void 
     try {
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      const selectedVoice = pickBestNaturalVoice(lang);
+      const selectedVoice = pickBestNaturalVoice(ttsLang);
       if (selectedVoice) {
         utterance.voice = selectedVoice;
       }
-      utterance.lang = lang;
+      utterance.lang = ttsLang;
       utterance.rate = 0.99;
       utterance.pitch = 1.02;
       window.speechSynthesis.speak(utterance);
@@ -329,7 +331,7 @@ function speakWithBrowserOrAndroidFallback(text: string, lang: VoiceLang): void 
 }
 
 export function resolveVoiceClipUrl(lang: VoiceLang, clipKey: string): string {
-  return lang === 'en-IN' ? `./voice/${clipKey}.mp3` : `./voice/${lang}/${clipKey}.mp3`;
+  return lang === 'en-IN' || lang === 'hinglish' ? `./voice/${clipKey}.mp3` : `./voice/${lang}/${clipKey}.mp3`;
 }
 
 /**
@@ -347,7 +349,9 @@ export function speakVoiceFeedback(
 
   if (clipKey && typeof Audio !== 'undefined') {
     const normalizedClip =
-      lang !== 'en-IN' && clipKey.startsWith('area_') ? 'area_updated' : clipKey;
+      lang !== 'en-IN' && lang !== 'hinglish' && clipKey.startsWith('area_')
+        ? 'area_updated'
+        : clipKey;
     const primaryUrl = resolveVoiceClipUrl(lang, normalizedClip);
 
     const tryFallback = () => {

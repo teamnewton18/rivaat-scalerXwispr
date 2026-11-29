@@ -3,6 +3,7 @@ import { TrialOrder, TrialItem, UserProfile } from '../types';
 import { CustomerBillModal } from './CustomerBillModal';
 import { buildSettlementEventFromItems } from '../utils/settlementBill';
 import { sanitizePhoneTelHref } from '../utils/security';
+import { useLanguage } from '../i18n/LanguageContext';
 import confetti from 'canvas-confetti';
 import {
   Bike,
@@ -60,6 +61,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
   onStepChange,
   voiceSignal,
 }) => {
+  const { t } = useLanguage();
   // Step in delivery: 'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed'
   const [internalStep, setInternalStep] = useState<'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed'>(
     order.riderPickupConfirmed ? 'doorstep_decision' : 'pickup'
@@ -216,7 +218,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       } else {
         map[sId].keptItems.push(item);
         map[sId].shopSubtotal += item.price;
-        map[sId].payoutDue += item.price * 0.945; // 94.5% merchant payout (Only 5.5% Rivaat commission)
+        map[sId].payoutDue += item.price * 0.92; // 92% merchant payout (8% Rivaat commission)
       }
     });
     return Object.values(map);
@@ -264,7 +266,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       keptItems: rb.keptItems,
       returnedItems: rb.returnedItems,
       shopBillAmount: rb.shopSubtotal,
-      payoutAmount: rb.payoutDue,
+      payoutAmount: Math.round(rb.payoutDue),
     }));
 
     onUpdateOrderDecision(order.id, keptItems, returnedItems, totalKeptAmount, shopBreakdowns);
@@ -299,7 +301,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                 {currentUser?.name || 'Vikram Yadav'}
               </h1>
               <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                · Shift active ({currentUser?.riderId || 'Rivaat Saathi #104'})
+                · {t('shiftActive')} ({currentUser?.riderId || 'Partner #104'})
               </span>
             </div>
             <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
@@ -317,7 +319,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             className="px-3.5 py-2 rounded-lg bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-xs transition flex items-center gap-1.5"
           >
             <Phone size={13} />
-            <span>Call Customer</span>
+            <span>{t('callCustomer')}</span>
           </a>
         </div>
       </div>
@@ -327,9 +329,9 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       {/* ======================================================== */}
       <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-xl border border-stone-200/80 dark:border-stone-800/80 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-stone-200/80 dark:divide-stone-800/80 tabular-nums">
         <div className="p-4 sm:p-5">
-          <span className="text-xs text-stone-500 dark:text-stone-400 block">Shops on Route</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">{t('shopsOnRoute')}</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
-            {shopsInOrder.length} Local Dukaans
+            {shopsInOrder.length} {t('localBoutiquesCountLabel')}
           </div>
           <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
             Chandni Chowk, Lajpat &amp; South Ex
@@ -337,7 +339,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
         </div>
 
         <div className="p-4 sm:p-5">
-          <span className="text-xs text-stone-500 dark:text-stone-400 block">Clothes in Bag</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">{t('clothesInBag')}</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
             {actuallyPickedItems.length} of {order.items.length} Picked
           </div>
@@ -347,7 +349,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
         </div>
 
         <div className="p-4 sm:p-5">
-          <span className="text-xs text-stone-500 dark:text-stone-400 block">Doorstep Trial Value</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">{t('doorstepTrialValue')}</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
             ₹{order.items.reduce((acc, curr) => acc + curr.price, 0).toLocaleString('en-IN')}
           </div>
@@ -357,7 +359,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
         </div>
 
         <div className="p-4 sm:p-5">
-          <span className="text-xs text-stone-500 dark:text-stone-400 block">Delivery Target</span>
+          <span className="text-xs text-stone-500 dark:text-stone-400 block">{t('deliveryTarget')}</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
             Same-Day (8–10 km)
           </div>
@@ -381,7 +383,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            1. Pickup ({shopsInOrder.length} Shops)
+            1. {t('step1Tab')} ({shopsInOrder.length})
           </button>
 
           <button
@@ -392,7 +394,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            2. Ride to Customer
+            2. {t('step2Tab')}
           </button>
 
           <button
@@ -403,7 +405,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            3. Doorstep Trial &amp; Spot Bill
+            3. {t('step3Tab')}
           </button>
 
           <button
@@ -414,7 +416,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            4. Return to Shops
+            4. {t('step4Tab')}
           </button>
 
         </div>
@@ -621,7 +623,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-200 dark:border-stone-800 pb-4">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider font-serif">
-                <Printer className="w-4 h-4" /> Step 3: Spot Bill Generator with Shop Branding
+                <Printer className="w-4 h-4" /> {t('spotBillHeadline')}
               </div>
               <h2 className="text-xl font-bold font-serif text-stone-900 dark:text-stone-100 mt-1">
                 Mark Choices &amp; Print Bill for {order.customerName}
@@ -789,7 +791,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                 className="px-4 py-2 bg-stone-900 dark:bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-stone-800 dark:hover:bg-amber-700 transition flex items-center gap-1.5 whitespace-nowrap shadow-sm"
               >
                 <Printer className="w-3.5 h-3.5" />
-                <span>Print Bill</span>
+                <span>{t('printBill')}</span>
               </button>
             </div>
           </div>
@@ -799,7 +801,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             <div className="printable-bill p-6 bg-stone-100 text-stone-900 rounded-3xl border-2 border-dashed border-stone-400 max-w-lg mx-auto font-mono text-xs space-y-3 shadow-inner">
               <div className="text-center border-b border-stone-300 pb-2">
                 <h3 className="font-black text-sm text-stone-900">RIVAAT TECHNOLOGIES</h3>
-                <p className="text-[10px] text-stone-600">Aapki Local Dukaan, Ghar Par • Doorstep Trial & Buy</p>
+                <p className="text-[10px] text-stone-600">{t('receiptSubtitle')}</p>
                 <p className="text-[10px] text-stone-600">INVOICE: #{order.id}-POS • GSTIN: 07AAACR9214L1Z3</p>
                 <p className="text-[10px] text-stone-500">Date: {new Date().toLocaleDateString('en-IN')} {new Date().toLocaleTimeString('en-IN')}</p>
               </div>
@@ -1074,7 +1076,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                   </div>
 
                   <div className="bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5 rounded-xl text-xs text-right">
-                    <span className="text-stone-500 dark:text-stone-400 text-[10px] block">Shop Payout Due (94.5%):</span>
+                    <span className="text-stone-500 dark:text-stone-400 text-[10px] block">Shop Payout Due (92%):</span>
                     <span className="font-extrabold text-emerald-700 dark:text-emerald-400 text-sm font-serif">
                       ₹{Math.round(shopReturn.payoutDue).toLocaleString('en-IN')}
                     </span>
