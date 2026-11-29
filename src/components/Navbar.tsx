@@ -9,6 +9,7 @@ import {
   LogIn,
   Sun,
   Moon,
+  Mic,
   UserCheck
 } from 'lucide-react';
 import { UserRole, UserProfile, Shop } from '../types';
@@ -26,6 +27,9 @@ interface NavbarProps {
   onOpenLoginPage?: () => void;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
+  isVoiceListening?: boolean;
+  isVoiceBarOpen?: boolean;
+  onToggleVoiceAssistant?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -40,6 +44,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenLoginPage,
   theme = 'light',
   onToggleTheme,
+  isVoiceListening = false,
+  isVoiceBarOpen = false,
+  onToggleVoiceAssistant,
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-[#F6F2EA]/95 dark:bg-[#1B1816]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 transition-colors duration-200">
@@ -72,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 Delivering to <strong className="font-medium text-stone-800 dark:text-stone-200">{selectedArea || 'Lajpat Nagar'}</strong>
               </span>
               <span className="text-stone-300 dark:text-stone-700">·</span>
-              <span>{isGuest ? 'Guest view' : '₹0 Home Trial (8–10 km)'}</span>
+              <span>₹0 Home Trial (8–10 km · Same-Day)</span>
             </>
           ) : currentDashboard === 'shopkeeper' ? (
             <>
@@ -101,9 +108,27 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </div>
 
-        {/* Right Actions: Theme, User & Trial Bag */}
+        {/* Right Actions: Voice, Theme, User & Bag */}
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-          
+          {onToggleVoiceAssistant && (
+            <button
+              type="button"
+              onClick={onToggleVoiceAssistant}
+              className={`p-2 rounded-lg transition flex items-center gap-1.5 text-xs font-medium ${
+                isVoiceListening
+                  ? 'bg-emerald-600 text-white ring-2 ring-emerald-400/50 animate-pulse'
+                  : isVoiceBarOpen
+                  ? 'bg-stone-900 dark:bg-amber-600 text-white'
+                  : 'hover:bg-stone-200/70 dark:hover:bg-stone-800 text-stone-700 dark:text-stone-300'
+              }`}
+              title="Voice Commands (English & Hinglish)"
+              aria-label="Voice Assistant"
+            >
+              <Mic className="w-4 h-4" />
+              <span className="hidden xl:inline">Voice</span>
+            </button>
+          )}
+
           {onToggleTheme && (
             <button
               onClick={onToggleTheme}
@@ -151,9 +176,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <span className="hidden sm:inline text-xs text-stone-500 dark:text-stone-400">
-                Guest
-              </span>
               {onOpenLoginPage && (
                 <button
                   onClick={onOpenLoginPage}

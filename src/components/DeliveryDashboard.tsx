@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { TrialOrder, TrialItem, UserProfile } from '../types';
 import { CustomerBillModal } from './CustomerBillModal';
 import { buildSettlementEventFromItems } from '../utils/settlementBill';
+import { sanitizePhoneTelHref } from '../utils/security';
 import confetti from 'canvas-confetti';
 import {
   Bike,
@@ -44,6 +45,11 @@ interface DeliveryDashboardProps {
   currentUser?: UserProfile | null;
   deliveryStep?: 'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed';
   onStepChange?: (step: 'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed') => void;
+  voiceSignal?: {
+    type: 'payment_mode' | 'show_receipt' | 'hide_receipt' | 'print_bill' | 'advance_step';
+    value?: string;
+    nonce: number;
+  } | null;
 }
 
 export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
@@ -52,6 +58,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
   currentUser,
   deliveryStep: controlledStep,
   onStepChange,
+  voiceSignal,
 }) => {
   // Step in delivery: 'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed'
   const [internalStep, setInternalStep] = useState<'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed'>(
@@ -72,14 +79,24 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
     return init;
   });
 
-  // Doorstep decisions by rider: 'keep' | 'return'
+  // Doorstep decisions by rider: 'keep' | 'return' (all items start as kept until changed)
   const [doorstepDecisions, setDoorstepDecisions] = useState<Record<string, 'keep' | 'return'>>(() => {
     const init: Record<string, 'keep' | 'return'> = {};
-    order.items.forEach((item, idx) => {
-      init[item.id] = idx < Math.ceil(order.items.length / 2) ? 'keep' : 'return';
+    order.items.forEach((item) => {
+      init[item.id] = item.trialDecision === 'return' ? 'return' : 'keep';
     });
     return init;
   });
+
+  React.useEffect(() => {
+    setDoorstepDecisions((prev) => {
+      const next: Record<string, 'keep' | 'return'> = {};
+      order.items.forEach((item) => {
+        next[item.id] = prev[item.id] ?? (item.trialDecision === 'return' ? 'return' : 'keep');
+      });
+      return next;
+    });
+  }, [order.id, order.items]);
 
   // Payment State: 'cash' (Main) | 'pos_machine' | 'upi' | 'card_web'
   const [paymentMode, setPaymentMode] = useState<'cash' | 'pos_machine' | 'upi' | 'card_web'>('cash');
@@ -87,6 +104,38 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
   const [showThermalReceipt, setShowThermalReceipt] = useState<boolean>(true);
   const [isBillModalOpen, setIsBillModalOpen] = useState<boolean>(false);
   const [billAutoPrint, setBillAutoPrint] = useState<boolean>(false);
+
+  const lastHandledVoiceNonce = React.useRef<number>(0);
+  React.useEffect(() => {
+    if (!voiceSignal || voiceSignal.nonce === lastHandledVoiceNonce.current) return;
+    lastHandledVoiceNonce.current = voiceSignal.nonce;
+    if (voiceSignal.type === 'payment_mode' && voiceSignal.value) {
+      setPaymentMode(voiceSignal.value as 'cash' | 'pos_machine' | 'upi' | 'card_web');
+      setDeliveryStep('doorstep_decision');
+    } else if (voiceSignal.type === 'show_receipt') {
+      setShowThermalReceipt(true);
+      setDeliveryStep('doorstep_decision');
+    } else if (voiceSignal.type === 'hide_receipt') {
+      setShowThermalReceipt(false);
+    } else if (voiceSignal.type === 'print_bill') {
+      if (deliveryStep === 'doorstep_decision') {
+        if (!showThermalReceipt) {
+          setShowThermalReceipt(true);
+          window.requestAnimationFrame(() => window.setTimeout(() => window.print(), 60));
+        } else {
+          window.print();
+        }
+      } else {
+        setBillAutoPrint(true);
+        setIsBillModalOpen(true);
+      }
+    } else if (voiceSignal.type === 'advance_step') {
+      if (deliveryStep === 'pickup') setDeliveryStep('transit');
+      else if (deliveryStep === 'transit') setDeliveryStep('doorstep_decision');
+      else if (deliveryStep === 'doorstep_decision') setDeliveryStep('return_to_shop');
+      else if (deliveryStep === 'return_to_shop') setDeliveryStep('completed');
+    }
+  });
 
   // Compute all scheduled shops in original order (for Step 1 pickup itinerary)
   const shopsInOrder = useMemo(() => {
@@ -264,7 +313,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             Order #{order.id} · {order.customerName}
           </span>
           <a
-            href={`tel:${order.customerPhone}`}
+            href={sanitizePhoneTelHref(order.customerPhone)}
             className="px-3.5 py-2 rounded-lg bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-xs transition flex items-center gap-1.5"
           >
             <Phone size={13} />
@@ -370,7 +419,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
 
         </div>
 
-        <span className="text-xs text-stone-500 dark:text-stone-400 font-semibold hidden md:inline">
+        <span className="text-xs text-stone-500 dark:text-stone-400 font-semibold hidden xl:inline whitespace-nowrap">
           Order #{order.id} • {order.customerName}
         </span>
       </div>
@@ -549,7 +598,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <a
-              href={`tel:${order.customerPhone}`}
+              href={sanitizePhoneTelHref(order.customerPhone)}
               className="px-4 py-3 sm:py-2.5 rounded-xl border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-200 text-xs font-semibold flex items-center justify-center gap-2 hover:bg-stone-100 dark:hover:bg-stone-800"
             >
               <Phone className="w-3.5 h-3.5 text-stone-600 dark:text-stone-300" /> Call Customer

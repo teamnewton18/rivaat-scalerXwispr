@@ -4,7 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DIST_DIR = path.join(__dirname, 'dist');
+const DIST_DIR = path.resolve(__dirname, 'dist');
+const DIST_DIR_REAL = fs.existsSync(DIST_DIR) ? fs.realpathSync(DIST_DIR) : DIST_DIR;
 const PORT = Number(process.env.PORT) || 3000;
 
 const MIME_TYPES = {
@@ -19,19 +20,156 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
 };
 
-const server = http.createServer((req, res) => {
-  const cleanUrl = (req.url || '/').split('?')[0];
-  let filePath = path.join(DIST_DIR, cleanUrl === '/' ? 'index.html' : cleanUrl);
+const BASE_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com data:",
+  "img-src 'self' https://images.unsplash.com data: blob:",
+  "media-src 'self' blob:",
+  "connect-src 'self' https://images.unsplash.com",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 
-  if (!filePath.startsWith(DIST_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(DIST_DIR, 'index.html');
+function buildSecurityHeaders(req) {
+  const isHttps = req.headers['x-forwarded-proto'] === 'https';
+  const headers = {
+    'Content-Security-Policy': isHttps ? `${BASE_CSP}; upgrade-insecure-requests;` : `${BASE_CSP};`,
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy':
+      'camera=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), microphone=(self)',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'X-Permitted-Cross-Domain-Policies': 'none',
+    'Cache-Control': 'no-store',
+  };
+
+  if (isHttps) {
+    headers['Strict-Transport-Security'] = 'max-age=63072000; includeSubDomains; preload';
+  }
+  return headers;
+}
+
+function sendPlainError(res, req, statusCode, message, extraHeaders = {}) {
+  res.writeHead(statusCode, {
+    ...buildSecurityHeaders(req),
+    'Content-Type': 'text/plain; charset=utf-8',
+    ...extraHeaders,
+  });
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+  res.end(message);
+}
+
+function isInsideDist(targetPath) {
+  const rel = path.relative(DIST_DIR_REAL, targetPath);
+  return rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+}
+
+const server = http.createServer((req, res) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    sendPlainError(res, req, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
+    return;
   }
 
-  const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-  fs.createReadStream(filePath).pipe(res);
+  let decodedPathname;
+  try {
+    const rawPath = (req.url || '/').split('?')[0].split('#')[0];
+    decodedPathname = decodeURIComponent(rawPath);
+  } catch {
+    sendPlainError(res, req, 400, 'Bad Request');
+    return;
+  }
+
+  if (decodedPathname.includes('\0') || decodedPathname.includes('\\')) {
+    sendPlainError(res, req, 400, 'Bad Request');
+    return;
+  }
+
+  const rawSegments = decodedPathname.split('/').filter(Boolean);
+  if (rawSegments.some((seg) => seg === '..' || seg === '.' || seg.startsWith('.'))) {
+    sendPlainError(res, req, 403, 'Forbidden');
+    return;
+  }
+
+  const normalizedRel = path.posix
+    .normalize(decodedPathname)
+    .replace(/^(\.\.(\/|\\|$))+/, '')
+    .replace(/^\/+/, '');
+
+  const segments = normalizedRel.split('/').filter(Boolean);
+  if (segments.some((seg) => seg.startsWith('.') || seg === '..')) {
+    sendPlainError(res, req, 403, 'Forbidden');
+    return;
+  }
+
+  const indexPath = path.join(DIST_DIR_REAL, 'index.html');
+  let targetPath = normalizedRel ? path.join(DIST_DIR_REAL, normalizedRel) : indexPath;
+
+  if (!isInsideDist(targetPath)) {
+    sendPlainError(res, req, 403, 'Forbidden');
+    return;
+  }
+
+  let existsAndFile = false;
+  try {
+    if (fs.existsSync(targetPath)) {
+      const realTarget = fs.realpathSync(targetPath);
+      if (!isInsideDist(realTarget)) {
+        sendPlainError(res, req, 403, 'Forbidden');
+        return;
+      }
+      if (fs.statSync(realTarget).isFile()) {
+        targetPath = realTarget;
+        existsAndFile = true;
+      }
+    }
+  } catch {
+    sendPlainError(res, req, 404, 'Not Found');
+    return;
+  }
+
+  if (!existsAndFile) {
+    // Only fall back to index.html for extensionless SPA routes; reject missing static assets
+    if (path.extname(normalizedRel)) {
+      sendPlainError(res, req, 404, 'Not Found');
+      return;
+    }
+    targetPath = indexPath;
+  }
+
+  const ext = path.extname(targetPath).toLowerCase();
+  res.writeHead(200, {
+    ...buildSecurityHeaders(req),
+    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+  });
+
+  if (req.method === 'HEAD') {
+    res.end();
+    return;
+  }
+
+  const stream = fs.createReadStream(targetPath);
+  stream.on('error', () => {
+    if (!res.headersSent) {
+      sendPlainError(res, req, 500, 'Internal Server Error');
+    } else {
+      res.destroy();
+    }
+  });
+  stream.pipe(res);
 });
 
 server.listen(PORT, '0.0.0.0', () => {

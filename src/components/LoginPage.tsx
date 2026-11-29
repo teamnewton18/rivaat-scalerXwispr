@@ -2,6 +2,14 @@ import React, { useState } from 'react';
 import { UserRole, UserProfile } from '../types';
 import { AREA_PIN_MAP } from '../data/deliveryEstimate';
 import {
+  hashCredentialSync,
+  isValidUserProfile,
+  safeJsonParse,
+  stripSensitiveUserFields,
+  stripUnsafeText,
+  verifyCredentialSync,
+} from '../utils/security';
+import {
   User,
   Store,
   Bike,
@@ -103,18 +111,19 @@ const DEFAULT_ACCOUNTS: UserProfile[] = [
 
 const normalizePhone = (raw: string) => raw.replace(/\D/g, '').slice(-10);
 
+const DEFAULT_ACCOUNT_IDS = new Set(DEFAULT_ACCOUNTS.map((u) => u.id));
+
 function getSavedAccounts(): UserProfile[] {
   try {
     const raw = localStorage.getItem(STORAGE_USERS_KEY);
     if (!raw) return DEFAULT_ACCOUNTS;
-    const parsed = JSON.parse(raw) as UserProfile[];
-    // Ensure defaults always remain accessible
-    const ids = new Set(parsed.map((u) => u.id));
-    const merged = [...parsed];
-    DEFAULT_ACCOUNTS.forEach((def) => {
-      if (!ids.has(def.id)) merged.push(def);
-    });
-    return merged;
+    const parsed = safeJsonParse<unknown[]>(raw, (v): v is unknown[] => Array.isArray(v));
+    if (!parsed) return DEFAULT_ACCOUNTS;
+
+    const customUsers = parsed.filter(
+      (u): u is UserProfile => isValidUserProfile(u) && !DEFAULT_ACCOUNT_IDS.has(u.id)
+    );
+    return [...customUsers, ...DEFAULT_ACCOUNTS];
   } catch {
     return DEFAULT_ACCOUNTS;
   }
@@ -122,9 +131,19 @@ function getSavedAccounts(): UserProfile[] {
 
 function saveRegisteredUser(newUser: UserProfile) {
   try {
-    const existing = getSavedAccounts();
-    const filtered = existing.filter((u) => u.id !== newUser.id);
-    localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify([newUser, ...filtered]));
+    const raw = localStorage.getItem(STORAGE_USERS_KEY);
+    const parsed = raw
+      ? safeJsonParse<unknown[]>(raw, (v): v is unknown[] => Array.isArray(v)) || []
+      : [];
+    const customExisting = parsed.filter(
+      (u): u is UserProfile =>
+        isValidUserProfile(u) && !DEFAULT_ACCOUNT_IDS.has(u.id) && u.id !== newUser.id
+    );
+    const persistedUser: UserProfile = {
+      ...newUser,
+      password: newUser.password ? hashCredentialSync(newUser.password, newUser.id) : undefined,
+    };
+    localStorage.setItem(STORAGE_USERS_KEY, JSON.stringify([persistedUser, ...customExisting]));
   } catch {
     // ignore storage quota failures
   }
@@ -221,11 +240,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       );
 
       if (matched) {
-        if (matched.password && matched.password !== custPassword.trim() && custPassword.trim() !== '4829' && custPassword.trim() !== '1234') {
-          setErrorMsg('Incorrect PIN/Password. Hint: Demo customer PIN is 4829.');
+        if (!verifyCredentialSync(custPassword.trim(), matched.password, matched.id)) {
+          setErrorMsg('Incorrect PIN/Password. Please enter the password set for this account.');
           return;
         }
-        onLogin(matched);
+        onLogin(stripSensitiveUserFields(matched));
       } else {
         setErrorMsg('No customer account found with this Email/Phone. Switch to "Sign Up" to create your free account!');
       }
@@ -255,16 +274,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       );
 
       if (matched) {
-        if (
-          matched.password &&
-          matched.password !== shopPassword.trim() &&
-          shopPassword.trim() !== 'rivaat' &&
-          shopPassword.trim() !== '1234'
-        ) {
-          setErrorMsg('Incorrect password. Hint: Demo merchant password is "rivaat".');
+        if (!verifyCredentialSync(shopPassword.trim(), matched.password, matched.id)) {
+          setErrorMsg('Incorrect password. Please enter the password set for this boutique account.');
           return;
         }
-        onLogin(matched);
+        onLogin(stripSensitiveUserFields(matched));
       } else {
         setErrorMsg('Shop account not found. Check your Email / Phone / Partner ID or click "Sign Up" to register.');
       }
@@ -292,11 +306,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       );
 
       if (matched) {
-        if (matched.password && matched.password !== riderPin.trim() && riderPin.trim() !== '1234') {
-          setErrorMsg('Incorrect Device PIN. Hint: Demo Rider PIN is 1234.');
+        if (!verifyCredentialSync(riderPin.trim(), matched.password, matched.id)) {
+          setErrorMsg('Incorrect Device PIN. Please enter the PIN registered for this rider.');
           return;
         }
-        onLogin(matched);
+        onLogin(stripSensitiveUserFields(matched));
       } else {
         setErrorMsg('Delivery partner not found. Switch to "Sign Up" to register as a Rivaat Saathi rider.');
       }
@@ -310,19 +324,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     if (selectedRole === 'customer') {
       const digits = normalizePhone(signupCustPhone);
-      if (!custName.trim() || (digits.length < 10 && !custEmail.includes('@')) || signupCustPassword.trim().length < 4) {
+      const cleanName = stripUnsafeText(custName, 80);
+      if (!cleanName || (digits.length < 10 && !custEmail.includes('@')) || signupCustPassword.trim().length < 4) {
         setErrorMsg('Please fill Full Name, valid Mobile or Email, and a 4+ character PIN/Password.');
         return;
       }
 
       const newUser: UserProfile = {
         id: `cust-${Date.now()}`,
-        name: custName.trim(),
+        name: cleanName,
         role: 'customer',
         phone: digits.length >= 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : undefined,
-        email: custEmail.trim() || undefined,
-        area: custArea,
-        address: custAddress.trim() || `${custArea}, New Delhi`,
+        email: stripUnsafeText(custEmail, 100) || undefined,
+        area: stripUnsafeText(custArea, 60) || 'Lajpat Nagar',
+        address: stripUnsafeText(custAddress, 180) || `${custArea}, New Delhi`,
         password: signupCustPassword.trim(),
         isNewUser: true,
         avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
@@ -330,13 +345,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       saveRegisteredUser(newUser);
       setSuccessMsg(`Welcome to Rivaat, ${newUser.name}! Opening Customer Storefront...`);
-      setTimeout(() => onLogin(newUser), 350);
+      setTimeout(() => onLogin(stripSensitiveUserFields(newUser)), 350);
       return;
     }
 
     if (selectedRole === 'shopkeeper') {
       const digits = normalizePhone(signupShopPhone);
-      if (!shopName.trim() || !ownerName.trim() || (digits.length < 10 && !shopEmail.includes('@')) || signupShopPassword.trim().length < 4) {
+      const cleanShop = stripUnsafeText(shopName, 80);
+      const cleanOwner = stripUnsafeText(ownerName, 80);
+      if (!cleanShop || !cleanOwner || (digits.length < 10 && !shopEmail.includes('@')) || signupShopPassword.trim().length < 4) {
         setErrorMsg('Please fill Shop Name, Owner Name, Mobile or Email, and Password (min 4 chars).');
         return;
       }
@@ -344,14 +361,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const newShopId = `shop-${Date.now()}`;
       const newMerchant: UserProfile = {
         id: newShopId,
-        name: ownerName.trim(),
+        name: cleanOwner,
         role: 'shopkeeper',
         shopId: newShopId,
-        shopName: shopName.trim(),
-        shopArea: shopMarketArea.trim() || 'Chandni Chowk',
-        shopCategory,
+        shopName: cleanShop,
+        shopArea: stripUnsafeText(shopMarketArea, 60) || 'Chandni Chowk',
+        shopCategory: stripUnsafeText(shopCategory, 60) || 'Sarees & Ethnic Silk',
         phone: digits.length >= 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : undefined,
-        email: shopEmail.trim() || undefined,
+        email: stripUnsafeText(shopEmail, 100) || undefined,
         password: signupShopPassword.trim(),
         isNewUser: true,
         avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=300&q=80',
@@ -359,13 +376,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       saveRegisteredUser(newMerchant);
       setSuccessMsg(`${newMerchant.shopName} registered! Entering Shopkeeper Portal...`);
-      setTimeout(() => onLogin(newMerchant), 350);
+      setTimeout(() => onLogin(stripSensitiveUserFields(newMerchant)), 350);
       return;
     }
 
     if (selectedRole === 'delivery') {
       const digits = normalizePhone(riderPhone);
-      if (!riderName.trim() || (digits.length < 10 && !riderEmail.includes('@')) || signupRiderPin.trim().length < 4) {
+      const cleanRider = stripUnsafeText(riderName, 80);
+      if (!cleanRider || (digits.length < 10 && !riderEmail.includes('@')) || signupRiderPin.trim().length < 4) {
         setErrorMsg('Please fill Rider Name, valid Mobile or Email, and a 4-digit Device PIN.');
         return;
       }
@@ -373,13 +391,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       const riderCode = `RIDER-${Math.floor(200 + Math.random() * 799)}`;
       const newRider: UserProfile = {
         id: `rider-${Date.now()}`,
-        name: riderName.trim(),
+        name: cleanRider,
         role: 'delivery',
         riderId: riderCode,
         phone: digits.length >= 10 ? `+91 ${digits.slice(0, 5)} ${digits.slice(5)}` : undefined,
-        email: riderEmail.trim() || undefined,
-        vehicleNumber: riderVehicle.trim() || 'DL 3S RT 4102',
-        zone: riderZone.trim() || 'South Delhi Hub',
+        email: stripUnsafeText(riderEmail, 100) || undefined,
+        vehicleNumber: stripUnsafeText(riderVehicle, 30) || 'DL 3S RT 4102',
+        zone: stripUnsafeText(riderZone, 80) || 'South Delhi Hub',
         password: signupRiderPin.trim(),
         isNewUser: true,
         avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=300&q=80',
@@ -387,14 +405,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
       saveRegisteredUser(newRider);
       setSuccessMsg(`Registered as ${riderCode}! Entering Delivery Saathi Hub...`);
-      setTimeout(() => onLogin(newRider), 350);
+      setTimeout(() => onLogin(stripSensitiveUserFields(newRider)), 350);
     }
   };
 
   // ==================== 1-CLICK DEMO LOGIN ====================
   const handleQuickDemo = (role: UserRole) => {
     const found = DEFAULT_ACCOUNTS.find((u) => u.role === role);
-    if (found) onLogin(found);
+    if (found) onLogin(stripSensitiveUserFields(found));
   };
 
   const roleMeta = {

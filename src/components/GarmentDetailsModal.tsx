@@ -11,6 +11,7 @@ import {
   syncUrlForGarmentModal,
   triggerBrowserDownload,
 } from '../utils/outfitShare';
+import { sanitizeCssHexColor, sanitizeImageUrl } from '../utils/security';
 import {
   X,
   Sparkles,
@@ -40,6 +41,7 @@ interface GarmentDetailsModalProps {
   initialColor?: string;
   sharedFamilyNote?: string;
   isSharedView?: boolean;
+  voiceOpenShareNonce?: number;
 }
 
 export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
@@ -51,6 +53,7 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
   initialColor,
   sharedFamilyNote,
   isSharedView = false,
+  voiceOpenShareNonce = 0,
 }) => {
   const [selectedImageIdx, setSelectedImageIdx] = useState<number>(0);
   const [selectedColor, setSelectedColor] = useState<string>(
@@ -81,6 +84,15 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
     syncUrlForGarmentModal(garment, selectedSize, selectedColor);
     syncDocumentOutfitMeta(garment);
   }, [garment, selectedSize, selectedColor]);
+
+  // Open WhatsApp share tray when triggered via Voice Command
+  useEffect(() => {
+    if (!voiceOpenShareNonce) return;
+    setIsShareOpen(true);
+    window.requestAnimationFrame(() => {
+      sharePanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }, [voiceOpenShareNonce]);
 
   // Sizing guide based on size
   const sizeMeasurements = {
@@ -230,7 +242,7 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
           {/* Main Photo View */}
           <div className="relative w-full h-[300px] sm:h-[400px] rounded-2xl overflow-hidden shadow-inner bg-stone-200 dark:bg-stone-900 group">
             <img
-              src={garment.images[selectedImageIdx] || garment.images[0]}
+              src={sanitizeImageUrl(garment.images[selectedImageIdx] || garment.images[0], { allowBlob: true, allowRelative: true }) || ''}
               alt={garment.title}
               className="w-full h-full object-cover transition duration-500 group-hover:scale-105"
             />
@@ -318,7 +330,7 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
             )}
 
             {/* Shop badge with local neighborhood pride */}
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-2 pr-10 gap-2">
               <div className="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/60 px-3 py-1 rounded-full border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-300 text-xs font-bold">
                 <Store className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 fill-amber-200" />
                 <span>{garment.shopName}</span>
@@ -373,7 +385,7 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
                         ? 'scale-110 border-orange-600 ring-4 ring-orange-200 dark:ring-amber-900/60'
                         : 'border-white dark:border-stone-700 shadow-md hover:scale-105'
                     }`}
-                    style={{ backgroundColor: c }}
+                    style={{ backgroundColor: sanitizeCssHexColor(c) }}
                     title={`Color ${c}`}
                   />
                 ))}

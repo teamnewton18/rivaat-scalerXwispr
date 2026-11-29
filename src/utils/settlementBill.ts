@@ -125,3 +125,26 @@ export function buildShopLedgerSettlement({
     timestamp,
   });
 }
+
+/**
+ * Isolates a multi-shop LiveSettlementEvent so a specific merchant ONLY sees
+ * their own boutique's kept items, returned items, subtotal, and 94.5% payout.
+ */
+export function filterSettlementForShop(
+  settlement: LiveSettlementEvent | null | undefined,
+  shop: Shop
+): LiveSettlementEvent | null {
+  if (!settlement) return null;
+  const ownBreakdown = settlement.shopBreakdowns.find((b) => b.shopId === shop.id);
+  if (!ownBreakdown || (ownBreakdown.keptItems.length === 0 && ownBreakdown.shopBillAmount <= 0)) {
+    return null;
+  }
+  return {
+    orderId: settlement.orderId,
+    customerName: settlement.customerName,
+    paymentMethod: settlement.paymentMethod,
+    timestamp: settlement.timestamp,
+    totalAmount: ownBreakdown.shopBillAmount,
+    shopBreakdowns: [ownBreakdown],
+  };
+}

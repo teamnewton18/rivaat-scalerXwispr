@@ -31,15 +31,24 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
   onClose,
   onSettled,
 }) => {
-  // Decision state for each item: 'keep' | 'return'
+  // Decision state for each item: 'keep' | 'return' (all items start as kept until changed)
   const [decisions, setDecisions] = useState<Record<string, 'keep' | 'return'>>(() => {
     const initial: Record<string, 'keep' | 'return'> = {};
-    // By default, let's mark first 3 kept and rest returned as a realistic demo
-    order.items.forEach((item, index) => {
-      initial[item.id] = index < Math.ceil(order.items.length / 2) ? 'keep' : 'return';
+    order.items.forEach((item) => {
+      initial[item.id] = item.trialDecision === 'return' ? 'return' : 'keep';
     });
     return initial;
   });
+
+  React.useEffect(() => {
+    setDecisions((prev) => {
+      const next: Record<string, 'keep' | 'return'> = {};
+      order.items.forEach((item) => {
+        next[item.id] = prev[item.id] ?? (item.trialDecision === 'return' ? 'return' : 'keep');
+      });
+      return next;
+    });
+  }, [order.id, order.items]);
 
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card_machine' | 'upi' | 'card_web'>('cash');
   const [isSettled, setIsSettled] = useState<boolean>(false);
@@ -107,6 +116,8 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
             </p>
           </div>
           <button
+            type="button"
+            aria-label="Close trial room"
             onClick={onClose}
             className="p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition"
           >

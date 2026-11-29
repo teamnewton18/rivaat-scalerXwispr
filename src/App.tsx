@@ -19,12 +19,32 @@ import { GarmentDetailsModal } from './components/GarmentDetailsModal';
 import { TrialCartDrawer } from './components/TrialCartDrawer';
 import { DoorstepTrialModal } from './components/DoorstepTrialModal';
 import { LoginPage } from './components/LoginPage';
+import { VoiceCommandBar } from './components/VoiceCommandBar';
+import { AREA_PIN_MAP } from './data/deliveryEstimate';
+import { parseVoiceCommand } from './utils/voiceCommandParser';
+import { getLocalizedSpokenReply, getVoiceLanguageMeta } from './utils/voiceTranslations';
+import {
+  startVoiceListening,
+  stopVoiceListening,
+  speakVoiceFeedback,
+  stopSpeakingFeedback,
+  VoiceLang,
+} from './utils/voiceEngine';
 import {
   parseSharedOutfitFromLocation,
   syncDocumentOutfitMeta,
   syncUrlForGarmentModal,
   ParsedSharedOutfit,
 } from './utils/outfitShare';
+import {
+  isValidGarment,
+  isValidSettlementEvent,
+  isValidUserProfile,
+  safeJsonParse,
+  sanitizeCssHexColor,
+  stripSensitiveUserFields,
+  stripUnsafeText,
+} from './utils/security';
 
 const SESSION_USER_KEY = 'rivaat_auth_user';
 const SESSION_GUEST_KEY = 'rivaat_is_guest';
@@ -34,13 +54,25 @@ function loadInitialGarments(): Garment[] {
   try {
     const raw = localStorage.getItem(CUSTOM_GARMENTS_KEY);
     if (!raw) return MOCK_GARMENTS;
-    const custom = JSON.parse(raw) as Garment[];
-    if (!Array.isArray(custom) || custom.length === 0) return MOCK_GARMENTS;
+    const custom = safeJsonParse<unknown[]>(raw, (v): v is unknown[] => Array.isArray(v));
+    if (!custom || custom.length === 0) return MOCK_GARMENTS;
     const mockIds = new Set(MOCK_GARMENTS.map((g) => g.id));
-    const mergedCustom = custom.filter((g) => g && g.id && !mockIds.has(g.id));
+    const mergedCustom = custom.filter(
+      (g): g is Garment => isValidGarment(g) && !mockIds.has(g.id)
+    );
     return [...mergedCustom, ...MOCK_GARMENTS];
   } catch {
     return MOCK_GARMENTS;
+  }
+}
+
+function loadSavedSessionUser(): UserProfile | null {
+  try {
+    const saved = localStorage.getItem(SESSION_USER_KEY);
+    const parsed = safeJsonParse<UserProfile>(saved, isValidUserProfile);
+    return parsed ? stripSensitiveUserFields(parsed) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -68,14 +100,7 @@ export const App: React.FC = () => {
   const [shops, setShops] = useState<Shop[]>(MOCK_SHOPS);
 
   // Persistent Auth & Guest Session (Shared ?outfit=... deep links open straight to Storefront without blocking family)
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
-    try {
-      const saved = localStorage.getItem(SESSION_USER_KEY);
-      return saved ? (JSON.parse(saved) as UserProfile) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => loadSavedSessionUser());
 
   const [isGuest, setIsGuest] = useState<boolean>(() => {
     try {
@@ -90,30 +115,27 @@ export const App: React.FC = () => {
 
   const [currentShop, setCurrentShop] = useState<Shop>(() => {
     try {
-      const saved = localStorage.getItem(SESSION_USER_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as UserProfile;
-        if (parsed.role === 'shopkeeper' && parsed.shopId) {
-          const found = MOCK_SHOPS.find((s) => s.id === parsed.shopId);
-          if (found) return found;
-          return {
-            id: parsed.shopId,
-            name: parsed.shopName || 'New Partner Boutique',
-            ownerName: parsed.name,
-            phone: parsed.phone || '+91 98112 00000',
-            marketArea: parsed.shopArea || 'Chandni Chowk, Delhi',
-            distanceKm: 1.5,
-            rating: 5.0,
-            reviewCount: 1,
-            estSince: new Date().getFullYear(),
-            category: [parsed.shopCategory || 'Sarees & Ethnic Silk'],
-            bannerImage: MOCK_SHOPS[0].bannerImage,
-            avatarImage: MOCK_SHOPS[0].avatarImage,
-            address: `${parsed.shopArea || 'Chandni Chowk'}, New Delhi`,
-            totalProducts: 0,
-            salesCount: 0,
-          };
-        }
+      const parsed = loadSavedSessionUser();
+      if (parsed && parsed.role === 'shopkeeper' && parsed.shopId) {
+        const found = MOCK_SHOPS.find((s) => s.id === parsed.shopId);
+        if (found) return found;
+        return {
+          id: parsed.shopId,
+          name: parsed.shopName || 'New Partner Boutique',
+          ownerName: parsed.name,
+          phone: parsed.phone || '+91 98112 00000',
+          marketArea: parsed.shopArea || 'Chandni Chowk, Delhi',
+          distanceKm: 1.5,
+          rating: 5.0,
+          reviewCount: 1,
+          estSince: new Date().getFullYear(),
+          category: [parsed.shopCategory || 'Sarees & Ethnic Silk'],
+          bannerImage: MOCK_SHOPS[0].bannerImage,
+          avatarImage: MOCK_SHOPS[0].avatarImage,
+          address: `${parsed.shopArea || 'Chandni Chowk'}, New Delhi`,
+          totalProducts: 0,
+          salesCount: 0,
+        };
       }
     } catch {
       // ignore
@@ -157,9 +179,10 @@ export const App: React.FC = () => {
 
   // Auth Actions
   const handleUserLogin = (user: UserProfile) => {
-    setCurrentUser(user);
+    const safeSessionUser = stripSensitiveUserFields(user);
+    setCurrentUser(safeSessionUser);
     setIsGuest(false);
-    localStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+    localStorage.setItem(SESSION_USER_KEY, JSON.stringify(safeSessionUser));
     localStorage.removeItem(SESSION_GUEST_KEY);
 
     if (user.role === 'shopkeeper') {
@@ -196,6 +219,14 @@ export const App: React.FC = () => {
     }
 
     setIsLoginPageOpen(false);
+    stopVoiceListening();
+    stopSpeakingFeedback();
+    setIsVoiceListening(false);
+    setInterimTranscript('');
+    setLastTranscript('');
+    setVoiceFeedback(null);
+    lastSpokenRef.current = null;
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleSkipAsGuest = () => {
@@ -205,6 +236,7 @@ export const App: React.FC = () => {
     localStorage.removeItem(SESSION_USER_KEY);
     localStorage.setItem(SESSION_GUEST_KEY, 'true');
     setIsLoginPageOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const handleUserLogout = () => {
@@ -213,6 +245,13 @@ export const App: React.FC = () => {
     localStorage.removeItem(SESSION_USER_KEY);
     localStorage.removeItem(SESSION_GUEST_KEY);
     setIsLoginPageOpen(false);
+    stopVoiceListening();
+    stopSpeakingFeedback();
+    setIsVoiceListening(false);
+    setInterimTranscript('');
+    setLastTranscript('');
+    setVoiceFeedback(null);
+    lastSpokenRef.current = null;
   };
 
   // Customer Bag (Starts Empty) & Orders
@@ -268,20 +307,31 @@ export const App: React.FC = () => {
     const channel = new BroadcastChannel('rivaat_live_sync');
     syncChannelRef.current = channel;
     channel.onmessage = (event) => {
-      if (event.data?.senderTabId === tabIdRef.current) return;
-      if (event.data?.type === 'GARMENT_UPLOADED' && event.data.garment) {
-        const { garment, latencyMs } = event.data;
+      if (event.origin && event.origin !== window.location.origin) return;
+      const payload = event.data as Record<string, unknown> | null;
+      if (!payload || typeof payload !== 'object') return;
+      if (payload.senderTabId === tabIdRef.current) return;
+
+      if (payload.type === 'GARMENT_UPLOADED' && isValidGarment(payload.garment)) {
+        const garment = payload.garment;
+        const latencyMs = stripUnsafeText(payload.latencyMs, 24) || '0.020 ms';
         setGarments((prev) => (prev.some((g) => g.id === garment.id) ? prev : [garment, ...prev]));
         setLatestSyncNotification({
           title: garment.title,
           shopName: garment.shopName,
-          latencyMs: latencyMs,
+          latencyMs,
           timestamp: Date.now(),
         });
-      } else if (event.data?.type === 'GARMENT_REMOVED' && event.data.garmentId) {
-        const removedId = event.data.garmentId as string;
+      } else if (
+        payload.type === 'GARMENT_REMOVED' &&
+        typeof payload.garmentId === 'string' &&
+        payload.garmentId.length <= 80
+      ) {
+        const removedId = payload.garmentId;
         setGarments((prev) => prev.filter((g) => g.id !== removedId));
         setTrialItems((prev) => prev.filter((item) => item.id !== removedId));
+      } else if (payload.type === 'MULTI_SHOP_SETTLEMENT' && isValidSettlementEvent(payload.event)) {
+        setLatestSettlementEvent(payload.event);
       }
     };
     return () => {
@@ -305,10 +355,41 @@ export const App: React.FC = () => {
   const [isTrialRoomOpen, setIsTrialRoomOpen] = useState<boolean>(false);
   const [selectedArea, setSelectedArea] = useState<string>('Lajpat Nagar');
 
+  // Controlled Customer filters & cross-portal Voice Command state
+  const [customerCategory, setCustomerCategory] = useState<string>('All');
+  const [customerSearchQuery, setCustomerSearchQuery] = useState<string>('');
+  const [customerSelectedShop, setCustomerSelectedShop] = useState<Shop | null>(null);
+  const [voiceOpenShareNonce, setVoiceOpenShareNonce] = useState<number>(0);
+  const [customerVoiceSignal, setCustomerVoiceSignal] = useState<{
+    type: 'print_bill' | 'view_invoice';
+    nonce: number;
+  } | null>(null);
+  const [shopVoiceSignal, setShopVoiceSignal] = useState<{
+    type: 'quick_upload' | 'sort' | 'search' | 'print_bill' | 'view_invoice';
+    value?: string;
+    nonce: number;
+  } | null>(null);
+  const [deliveryVoiceSignal, setDeliveryVoiceSignal] = useState<{
+    type: 'payment_mode' | 'show_receipt' | 'hide_receipt' | 'print_bill' | 'advance_step';
+    value?: string;
+    nonce: number;
+  } | null>(null);
+
+  const [isVoiceBarOpen, setIsVoiceBarOpen] = useState<boolean>(false);
+  const [isVoiceListening, setIsVoiceListening] = useState<boolean>(false);
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>('en-IN');
+  const [ttsEnabled, setTtsEnabled] = useState<boolean>(true);
+  const [interimTranscript, setInterimTranscript] = useState<string>('');
+  const [lastTranscript, setLastTranscript] = useState<string>('');
+  const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
+  const [voiceFeedbackKind, setVoiceFeedbackKind] = useState<'success' | 'error' | 'info'>('info');
+
   // Persist custom shopkeeper uploads & removals so shared/reloaded sessions retain them
   React.useEffect(() => {
     persistCustomGarments(garments);
   }, [garments]);
+
+  React.useEffect(() => () => stopVoiceListening(), []);
 
   // Actions
   const handleAddToTrial = (garment: Garment, size?: string, color?: string) => {
@@ -320,8 +401,8 @@ export const App: React.FC = () => {
 
     const newItem: TrialItem = {
       ...garment,
-      selectedSize: size || garment.sizes[0] || 'M',
-      selectedColor: color || garment.colors[0] || '#B45309',
+      selectedSize: stripUnsafeText(size || garment.sizes[0] || 'M', 32) || 'M',
+      selectedColor: sanitizeCssHexColor(color || garment.colors[0], '#B45309'),
     };
 
     setTrialItems((prev) => [...prev, newItem]);
@@ -463,6 +544,248 @@ export const App: React.FC = () => {
     }
   };
 
+  const executeVoiceCommand = (transcript: string) => {
+    const clean = transcript.trim();
+    if (!clean) return;
+    setLastTranscript(clean);
+    setInterimTranscript('');
+
+    const scopedGarments =
+      currentDashboard === 'shopkeeper'
+        ? garments.filter((g) => g.shopId === currentShop.id)
+        : currentDashboard === 'customer'
+        ? garments
+        : [];
+
+    const action = parseVoiceCommand(clean, {
+      currentDashboard,
+      garments: scopedGarments,
+      shops,
+      areas: Object.keys(AREA_PIN_MAP),
+      selectedGarmentForDetails: currentDashboard === 'customer' ? selectedGarmentForDetails : null,
+      lang: voiceLang,
+    });
+
+    const replyLang = action.replyLang || voiceLang;
+    const isSuccess = action.type !== 'UNRECOGNIZED';
+    setVoiceFeedbackKind(isSuccess ? 'success' : 'error');
+    setVoiceFeedback(action.summary);
+    lastSpokenRef.current = { spokenText: action.spokenText, voiceClip: action.voiceClip, lang: replyLang };
+    speakVoiceFeedback(action.spokenText, ttsEnabled, replyLang, action.voiceClip);
+
+    const nextNonce = Date.now() + Math.floor(Math.random() * 1000);
+
+    switch (action.type) {
+      case 'THEME_DARK':
+        setTheme('dark');
+        break;
+      case 'THEME_LIGHT':
+        setTheme('light');
+        break;
+      case 'TOGGLE_THEME':
+        toggleTheme();
+        break;
+      case 'OPEN_LOGIN':
+        setIsLoginPageOpen(true);
+        break;
+      case 'LOGOUT':
+        handleUserLogout();
+        break;
+      case 'CLOSE_OVERLAY':
+        if (currentDashboard === 'customer' && selectedGarmentForDetails) {
+          setSelectedGarmentForDetails(null);
+          setSharedOutfitParam(null);
+          syncUrlForGarmentModal(null);
+          syncDocumentOutfitMeta(null);
+        } else if (currentDashboard === 'customer' && isCartOpen) {
+          setIsCartOpen(false);
+        } else if (currentDashboard === 'customer' && isTrialRoomOpen) {
+          setIsTrialRoomOpen(false);
+        } else if (isLoginPageOpen) {
+          setIsLoginPageOpen(false);
+        } else if (currentDashboard === 'customer' && customerSelectedShop) {
+          setCustomerSelectedShop(null);
+        }
+        break;
+      case 'PRINT_BILL':
+      case 'VIEW_INVOICE': {
+        const signalType = action.type === 'PRINT_BILL' ? 'print_bill' : 'view_invoice';
+        if (currentDashboard === 'customer') {
+          if (!latestSettlementEvent) {
+            setVoiceFeedbackKind('info');
+            setVoiceFeedback('No settled bill yet — book & settle a trial first or inspect an outfit.');
+          } else {
+            setCustomerVoiceSignal({ type: signalType, nonce: nextNonce });
+          }
+        } else if (currentDashboard === 'shopkeeper') {
+          setShopVoiceSignal({ type: signalType, nonce: nextNonce });
+        } else {
+          setDeliveryVoiceSignal({ type: 'print_bill', nonce: nextNonce });
+        }
+        break;
+      }
+      case 'OPEN_BAG':
+        if (currentDashboard !== 'customer') break;
+        setIsCartOpen(true);
+        break;
+      case 'OPEN_TRIAL_ROOM':
+        if (currentDashboard !== 'customer') break;
+        setIsTrialRoomOpen(true);
+        break;
+      case 'SWITCH_CUSTOMER_TAB':
+        if (currentDashboard !== 'customer') break;
+        setCustomerSelectedShop(null);
+        setCustomerTab(action.tab);
+        if (action.tab === 'dukaans') setCustomerSearchQuery('');
+        break;
+      case 'SEARCH_SHOPS':
+        if (currentDashboard !== 'customer') break;
+        setCustomerSelectedShop(null);
+        if (action.area) setSelectedArea(action.area);
+        setCustomerCategory('All');
+        setCustomerTab('dukaans');
+        setCustomerSearchQuery(action.query);
+        break;
+      case 'SET_AREA':
+        if (currentDashboard !== 'customer') break;
+        setSelectedArea(action.area);
+        break;
+      case 'SET_CATEGORY':
+        if (currentDashboard !== 'customer') break;
+        setCustomerSelectedShop(null);
+        if (action.area) setSelectedArea(action.area);
+        setCustomerTab('shop');
+        setCustomerCategory(action.category);
+        setCustomerSearchQuery(action.query || '');
+        break;
+      case 'RESET_FILTERS':
+        if (currentDashboard !== 'customer') break;
+        setCustomerSelectedShop(null);
+        setCustomerTab('shop');
+        setCustomerCategory('All');
+        setCustomerSearchQuery('');
+        break;
+      case 'SEARCH_QUERY':
+        if (currentDashboard === 'shopkeeper') {
+          setShopVoiceSignal({ type: 'search', value: action.query, nonce: nextNonce });
+        } else if (currentDashboard === 'customer') {
+          setCustomerSelectedShop(null);
+          if (action.area) setSelectedArea(action.area);
+          setCustomerTab('shop');
+          setCustomerCategory('All');
+          setCustomerSearchQuery(action.query);
+        }
+        break;
+      case 'OPEN_SHOP':
+        if (currentDashboard !== 'customer') break;
+        setCustomerTab('dukaans');
+        setCustomerSelectedShop(action.shop);
+        break;
+      case 'INSPECT_GARMENT':
+        if (currentDashboard !== 'customer') break;
+        setSelectedGarmentForDetails(action.garment);
+        break;
+      case 'ADD_TO_BAG':
+        if (currentDashboard !== 'customer') break;
+        if (action.garment) {
+          handleAddToTrial(action.garment);
+        }
+        break;
+      case 'OPEN_WHATSAPP_SHARE':
+        if (currentDashboard !== 'customer') break;
+        if (action.garment) {
+          setSelectedGarmentForDetails(action.garment);
+        }
+        setVoiceOpenShareNonce((n) => n + 1);
+        break;
+      case 'SWITCH_SHOP_TAB':
+        if (currentDashboard !== 'shopkeeper') break;
+        setShopTab(action.tab);
+        break;
+      case 'SHOP_QUICK_UPLOAD':
+        if (currentDashboard !== 'shopkeeper') break;
+        setShopVoiceSignal({ type: 'quick_upload', nonce: nextNonce });
+        break;
+      case 'SHOP_SORT':
+        if (currentDashboard !== 'shopkeeper') break;
+        setShopVoiceSignal({ type: 'sort', value: action.sortBy, nonce: nextNonce });
+        break;
+      case 'SET_DELIVERY_STEP':
+        if (currentDashboard !== 'delivery') break;
+        setDeliveryStep(action.step);
+        break;
+      case 'ADVANCE_DELIVERY_STEP':
+        if (currentDashboard !== 'delivery') break;
+        setDeliveryVoiceSignal({ type: 'advance_step', nonce: nextNonce });
+        break;
+      case 'SET_PAYMENT_MODE':
+        if (currentDashboard !== 'delivery') break;
+        setDeliveryVoiceSignal({ type: 'payment_mode', value: action.mode, nonce: nextNonce });
+        break;
+      case 'TOGGLE_THERMAL_RECEIPT':
+        if (currentDashboard !== 'delivery') break;
+        setDeliveryVoiceSignal({
+          type: action.visible ? 'show_receipt' : 'hide_receipt',
+          nonce: nextNonce,
+        });
+        break;
+      default:
+        break;
+    }
+  };
+
+  const executeVoiceCommandRef = React.useRef(executeVoiceCommand);
+  executeVoiceCommandRef.current = executeVoiceCommand;
+  const lastSpokenRef = React.useRef<{ spokenText: string; voiceClip: string; lang?: VoiceLang } | null>(null);
+
+  const beginVoiceSession = (overrideLang?: VoiceLang) => {
+    const activeLang = overrideLang ?? voiceLang;
+    const meta = getVoiceLanguageMeta(activeLang);
+    setInterimTranscript('');
+    setIsVoiceListening(true);
+    setVoiceFeedbackKind('info');
+    setVoiceFeedback(`Listening for ${meta.englishName} (${meta.nativeName}) command…`);
+
+    startVoiceListening({
+      lang: activeLang,
+      onInterim: (text) => setInterimTranscript(text),
+      onResult: (transcript) => {
+        setIsVoiceListening(false);
+        executeVoiceCommandRef.current(transcript);
+      },
+      onError: (msg, code) => {
+        setIsVoiceListening(false);
+        const isEmbeddedBlock = code === 'network' || code === 'unsupported';
+        setVoiceFeedbackKind(isEmbeddedBlock ? 'info' : 'error');
+        setVoiceFeedback(msg);
+        if (isEmbeddedBlock) {
+          const spokenText = getLocalizedSpokenReply(
+            activeLang,
+            'mic_blocked',
+            'Live microphone access is blocked in this browser. Type a command or tap any quick button below, and I will reply by voice.'
+          );
+          lastSpokenRef.current = { spokenText, voiceClip: 'mic_blocked', lang: activeLang };
+          speakVoiceFeedback(spokenText, ttsEnabled, activeLang, 'mic_blocked');
+        }
+      },
+      onEnd: () => {
+        setIsVoiceListening(false);
+      },
+    });
+  };
+
+  const handleToggleVoiceAssistant = () => {
+    if (!isVoiceBarOpen) {
+      setIsVoiceBarOpen(true);
+      beginVoiceSession();
+    } else if (isVoiceListening) {
+      stopVoiceListening();
+      setIsVoiceListening(false);
+    } else {
+      beginVoiceSession();
+    }
+  };
+
   // FIRST PAGE GATEWAY: If neither logged-in nor guest skip selected, show Login / Sign Up + Skip screen
   if (!currentUser && !isGuest) {
     return (
@@ -494,6 +817,9 @@ export const App: React.FC = () => {
         onOpenLoginPage={() => setIsLoginPageOpen(true)}
         theme={theme}
         onToggleTheme={toggleTheme}
+        isVoiceListening={isVoiceListening}
+        isVoiceBarOpen={isVoiceBarOpen}
+        onToggleVoiceAssistant={handleToggleVoiceAssistant}
       />
 
       {/* Main Body */}
@@ -514,6 +840,13 @@ export const App: React.FC = () => {
             latestSettlementEvent={latestSettlementEvent}
             activeTab={customerTab}
             onTabChange={setCustomerTab}
+            selectedCategory={customerCategory}
+            onCategoryChange={setCustomerCategory}
+            searchQuery={customerSearchQuery}
+            onSearchChange={setCustomerSearchQuery}
+            selectedShopDetail={customerSelectedShop}
+            onSelectShopDetail={setCustomerSelectedShop}
+            voiceSignal={customerVoiceSignal}
             isGuest={isGuest}
             onOpenLoginPage={() => setIsLoginPageOpen(true)}
           />
@@ -527,6 +860,7 @@ export const App: React.FC = () => {
             latestSettlementEvent={latestSettlementEvent}
             activeTab={shopTab}
             onTabChange={setShopTab}
+            voiceSignal={shopVoiceSignal}
           />
         ) : (
           /* Delivery Partner Dashboard */
@@ -536,6 +870,7 @@ export const App: React.FC = () => {
             currentUser={currentUser}
             deliveryStep={deliveryStep}
             onStepChange={setDeliveryStep}
+            voiceSignal={deliveryVoiceSignal}
           />
         )}
       </main>
@@ -560,6 +895,7 @@ export const App: React.FC = () => {
               : undefined
           }
           isSharedView={sharedOutfitParam?.outfitId === selectedGarmentForDetails.id}
+          voiceOpenShareNonce={voiceOpenShareNonce}
           onClose={() => {
             setSelectedGarmentForDetails(null);
             setSharedOutfitParam(null);
@@ -570,6 +906,68 @@ export const App: React.FC = () => {
           isInTrial={trialItems.some((item) => item.id === selectedGarmentForDetails.id)}
         />
       )}
+
+      {/* Voice Command Bar */}
+      <VoiceCommandBar
+        isOpen={isVoiceBarOpen}
+        isListening={isVoiceListening}
+        lang={voiceLang}
+        ttsEnabled={ttsEnabled}
+        interimTranscript={interimTranscript}
+        lastTranscript={lastTranscript}
+        feedbackMessage={voiceFeedback}
+        feedbackKind={voiceFeedbackKind}
+        hasReplayableVoice={Boolean(lastSpokenRef.current)}
+        currentDashboard={currentDashboard}
+        onClose={() => {
+          stopVoiceListening();
+          stopSpeakingFeedback();
+          setIsVoiceListening(false);
+          setIsVoiceBarOpen(false);
+        }}
+        onToggleListen={() => {
+          if (isVoiceListening) {
+            stopVoiceListening();
+            setIsVoiceListening(false);
+          } else {
+            beginVoiceSession();
+          }
+        }}
+        onChangeLang={(next: VoiceLang) => {
+          setVoiceLang(next);
+          const meta = getVoiceLanguageMeta(next);
+          setVoiceFeedbackKind('info');
+          setVoiceFeedback(`Voice language switched to ${meta.nativeName} (${meta.voicePerson}).`);
+          if (isVoiceListening) {
+            beginVoiceSession(next);
+          } else {
+            const spokenText = getLocalizedSpokenReply(
+              next,
+              'welcome',
+              'Hello! Welcome to Rivaat. What would you like to explore today?'
+            );
+            lastSpokenRef.current = { spokenText, voiceClip: 'welcome', lang: next };
+            speakVoiceFeedback(spokenText, ttsEnabled, next, 'welcome');
+          }
+        }}
+        onToggleTts={() => {
+          setTtsEnabled((v) => {
+            if (v) stopSpeakingFeedback();
+            return !v;
+          });
+        }}
+        onReplayVoice={() => {
+          if (lastSpokenRef.current) {
+            speakVoiceFeedback(
+              lastSpokenRef.current.spokenText,
+              true,
+              lastSpokenRef.current.lang || voiceLang,
+              lastSpokenRef.current.voiceClip
+            );
+          }
+        }}
+        onRunCommandText={executeVoiceCommand}
+      />
 
       {/* Home Trial Drawer */}
       <TrialCartDrawer
@@ -652,7 +1050,7 @@ export const App: React.FC = () => {
               </>
             ) : (
               <>
-                <span className="text-stone-400">Browsing as Guest (Customer View)</span>
+                <span className="text-stone-400">New to Rivaat? Track home trials &amp; bespoke fittings</span>
                 <button
                   onClick={() => setIsLoginPageOpen(true)}
                   className="text-amber-400 hover:text-amber-300 font-semibold underline underline-offset-4"

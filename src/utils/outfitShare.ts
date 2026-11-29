@@ -1,4 +1,5 @@
 import { Garment } from '../types';
+import { sanitizeCssHexColor, sanitizeImageUrl, stripUnsafeText } from './security';
 
 export interface ParsedSharedOutfit {
   outfitId: string;
@@ -16,9 +17,7 @@ const DEFAULT_META = {
 };
 
 function sanitizeHttpImage(url?: string): string | undefined {
-  if (!url) return undefined;
-  if (url.startsWith('http://') || url.startsWith('https://')) return url;
-  return undefined;
+  return sanitizeImageUrl(url);
 }
 
 function normalizeIndianPhone(rawPhone?: string): string | null {
@@ -150,28 +149,36 @@ export function buildWhatsAppUrl(messageText: string, recipientPhone?: string): 
 export function parseSharedOutfitFromLocation(): ParsedSharedOutfit | null {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
-  const outfitId = params.get('outfit');
-  if (!outfitId) return null;
+  const outfitId = stripUnsafeText(params.get('outfit'), 80);
+  if (!outfitId || !/^[a-zA-Z0-9_-]+$/.test(outfitId)) return null;
 
-  const title = params.get('t');
+  const title = stripUnsafeText(params.get('t'), 120);
   const priceRaw = Number(params.get('p'));
   const origRaw = Number(params.get('op'));
   const imgParam = sanitizeHttpImage(params.get('img') || undefined);
+  const safeSize = stripUnsafeText(params.get('size'), 32) || undefined;
+  const rawColor = params.get('color');
+  const safeColor = rawColor ? sanitizeCssHexColor(rawColor, '') || undefined : undefined;
+  const safeNote = stripUnsafeText(params.get('note'), 240) || undefined;
 
   let fallbackGarment: Garment | undefined;
-  if (title && Number.isFinite(priceRaw) && priceRaw > 0) {
-    const size = params.get('size') || 'Free Size';
-    const color = params.get('color') || '#800020';
+  if (title && Number.isFinite(priceRaw) && priceRaw >= 1 && priceRaw <= 500000) {
+    const size = safeSize || 'Free Size';
+    const color = safeColor || '#800020';
+    const boundedOrig =
+      Number.isFinite(origRaw) && origRaw > priceRaw && origRaw <= 1000000
+        ? Math.round(origRaw)
+        : Math.round(priceRaw * 1.4);
     fallbackGarment = {
       id: outfitId,
       shopId: 'shared-shop',
-      shopName: params.get('sh') || 'Local Partner Boutique',
-      shopArea: params.get('ar') || 'Delhi NCR',
+      shopName: stripUnsafeText(params.get('sh'), 80) || 'Local Partner Boutique',
+      shopArea: stripUnsafeText(params.get('ar'), 80) || 'Delhi NCR',
       title,
       category: 'Sarees',
-      price: priceRaw,
-      originalPrice: Number.isFinite(origRaw) && origRaw > priceRaw ? origRaw : Math.round(priceRaw * 1.4),
-      fabric: params.get('fb') || 'Handcrafted Weave',
+      price: Math.round(priceRaw),
+      originalPrice: boundedOrig,
+      fabric: stripUnsafeText(params.get('fb'), 80) || 'Handcrafted Weave',
       colors: [color],
       sizes: [size],
       images: [
@@ -194,9 +201,9 @@ export function parseSharedOutfitFromLocation(): ParsedSharedOutfit | null {
 
   return {
     outfitId,
-    size: params.get('size') || undefined,
-    color: params.get('color') || undefined,
-    note: params.get('note') || undefined,
+    size: safeSize,
+    color: safeColor,
+    note: safeNote,
     fallbackGarment,
   };
 }
@@ -253,7 +260,8 @@ export async function buildShareImageFile(
   selectedSize: string,
   imageIdx = 0
 ): Promise<File | null> {
-  const imageUrl = garment.images[imageIdx] || garment.images[0];
+  const rawCandidate = garment.images[imageIdx] || garment.images[0];
+  const imageUrl = sanitizeImageUrl(rawCandidate, { allowBlob: true, allowRelative: true });
   if (!imageUrl) return null;
 
   const slug = garment.title
@@ -365,10 +373,13 @@ export async function triggerBrowserDownload(file: File | null, fallbackUrl: str
     return 'card';
   }
 
+  const safeFallbackUrl = sanitizeImageUrl(fallbackUrl, { allowBlob: true, allowRelative: true });
+  if (!safeFallbackUrl) return 'link';
+
   // Fallback direct anchor / open
   const a = document.createElement('a');
-  a.href = fallbackUrl;
-  a.download = `${titleSlug || 'rivaat-outfit'}.jpg`;
+  a.href = safeFallbackUrl;
+  a.download = `${titleSlug.replace(/[^a-z0-9-]/gi, '') || 'rivaat-outfit'}.jpg`;
   a.target = '_blank';
   a.rel = 'noopener noreferrer';
   document.body.appendChild(a);

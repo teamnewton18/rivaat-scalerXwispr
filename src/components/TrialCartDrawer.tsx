@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { TrialItem, TrialOrder, UserProfile } from '../types';
+import { sanitizeCssHexColor } from '../utils/security';
 import { X, Trash2, Sparkles, MapPin, Clock, ArrowRight, ShieldCheck, HeartHandshake, Receipt, CreditCard, Banknote, Store, LogIn } from 'lucide-react';
 
 interface TrialCartDrawerProps {
@@ -172,7 +173,7 @@ export const TrialCartDrawer: React.FC<TrialCartDrawerProps> = ({
                       Size: <span className="font-semibold text-stone-700 dark:text-stone-300">{item.selectedSize}</span> • Color:{' '}
                       <span
                         className="inline-block w-2.5 h-2.5 rounded-full border border-stone-300 dark:border-stone-600 align-middle ml-0.5"
-                        style={{ backgroundColor: item.selectedColor }}
+                        style={{ backgroundColor: sanitizeCssHexColor(item.selectedColor) }}
                       />
                     </p>
                     <p className="text-xs font-extrabold text-stone-900 dark:text-amber-100 mt-1">

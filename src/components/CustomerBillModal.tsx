@@ -7,12 +7,14 @@ interface CustomerBillModalProps {
   settlement: LiveSettlementEvent;
   onClose: () => void;
   autoPrint?: boolean;
+  merchantScopeName?: string;
 }
 
 export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
   settlement,
   onClose,
   autoPrint = false,
+  merchantScopeName,
 }) => {
   const [copiedReceipt, setCopiedReceipt] = useState(false);
 
@@ -34,15 +36,21 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
     window.print();
   };
 
+  const ownPayoutAmount = settlement.shopBreakdowns.reduce((sum, s) => sum + s.payoutAmount, 0);
+
   const handleShareReceipt = () => {
     const summaryLines = [
-      `Rivaat Digital Bill — Order #${settlement.orderId}`,
+      merchantScopeName
+        ? `Rivaat Shop Bill (${merchantScopeName}) — Order #${settlement.orderId}`
+        : `Rivaat Digital Bill — Order #${settlement.orderId}`,
       `Customer: ${settlement.customerName}`,
       `Payment: ${settlement.paymentMethod}`,
       ...settlement.shopBreakdowns.map(
         (shop) => `• ${shop.shopName}: ₹${shop.shopBillAmount.toLocaleString('en-IN')}`
       ),
-      `Total Paid: ₹${settlement.totalAmount.toLocaleString('en-IN')}`,
+      merchantScopeName
+        ? `Shop Total: ₹${settlement.totalAmount.toLocaleString('en-IN')} (94.5% Payout: ₹${ownPayoutAmount.toLocaleString('en-IN')})`
+        : `Total Paid: ₹${settlement.totalAmount.toLocaleString('en-IN')}`,
     ].join('\n');
 
     if (navigator.clipboard?.writeText) {
@@ -64,7 +72,7 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
             </div>
             <div>
               <span className="text-xs font-semibold text-amber-300">
-                Official Digital Invoice
+                {merchantScopeName ? `Merchant Shop Copy · ${merchantScopeName}` : 'Official Digital Invoice'}
               </span>
               <h3 className="font-bold text-sm text-stone-100">Ready to Print or Save</h3>
             </div>
@@ -84,15 +92,28 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
           <div className="no-print p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-950 dark:text-emerald-200">
             <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <span>
-              <strong>Instant Digital Receipt:</strong> Shared across the customer, delivery partner, and participating local boutiques.
+              {merchantScopeName ? (
+                <>
+                  <strong>Shop-Only Invoice:</strong> Showing items, totals &amp; 94.5% payout strictly for{' '}
+                  <strong>{merchantScopeName}</strong>. Other boutiques are hidden.
+                </>
+              ) : (
+                <>
+                  <strong>Instant Digital Receipt:</strong> Shared across the customer, delivery partner, and participating local boutiques.
+                </>
+              )}
             </span>
           </div>
 
           {/* Printable Receipt Body */}
           <div className="printable-bill p-5 bg-stone-50 text-stone-900 rounded-2xl border-2 border-dashed border-stone-300 font-mono text-xs space-y-3">
             <div className="text-center border-b border-stone-300 pb-2">
-              <h4 className="font-black text-sm text-stone-900">RIVAAT TECHNOLOGIES</h4>
-              <p className="text-[10px] text-stone-600">Hyperlocal Fashion Doorstep Trial &amp; Buy</p>
+              <h4 className="font-black text-sm text-stone-900">
+                {merchantScopeName ? `${merchantScopeName.toUpperCase()} · RIVAAT` : 'RIVAAT TECHNOLOGIES'}
+              </h4>
+              <p className="text-[10px] text-stone-600">
+                {merchantScopeName ? 'Merchant Settlement & Shop Copy Bill' : 'Hyperlocal Fashion Doorstep Trial & Buy'}
+              </p>
               <p className="text-[10px] text-stone-600">INVOICE: #{settlement.orderId}-DIGITAL • GSTIN: 07AAACR9214L1Z3</p>
               <p className="text-[10px] text-stone-500">
                 Date: {new Date(settlement.timestamp).toLocaleDateString('en-IN')}{' '}
@@ -141,9 +162,15 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
 
             <div className="border-t border-b border-stone-300 py-2 space-y-1 text-[11px]">
               <div className="flex justify-between font-bold text-sm text-stone-900 pt-1">
-                <span>TOTAL AMOUNT PAID:</span>
+                <span>{merchantScopeName ? 'SHOP BILL TOTAL:' : 'TOTAL AMOUNT PAID:'}</span>
                 <span className="text-emerald-700">₹{settlement.totalAmount.toLocaleString('en-IN')}</span>
               </div>
+              {merchantScopeName && (
+                <div className="flex justify-between text-[11px] font-bold text-emerald-800 pt-0.5">
+                  <span>94.5% NET MERCHANT PAYOUT:</span>
+                  <span>₹{ownPayoutAmount.toLocaleString('en-IN')}</span>
+                </div>
+              )}
             </div>
 
             <div className="text-center pt-2 text-[10px] text-stone-600 leading-relaxed">

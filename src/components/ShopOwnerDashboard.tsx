@@ -2,7 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Garment, Shop, TrialOrder, LiveSettlementEvent } from '../types';
 import { TOTAL_LOCAL_ECONOMY_STATS } from '../data/impactDatabase';
 import { CustomerBillModal } from './CustomerBillModal';
-import { buildShopLedgerSettlement } from '../utils/settlementBill';
+import { buildShopLedgerSettlement, filterSettlementForShop } from '../utils/settlementBill';
+import { sanitizeCssHexColor, stripUnsafeText, validateGarmentUploadFile } from '../utils/security';
 import {
   Store,
   DollarSign,
@@ -49,6 +50,11 @@ interface ShopOwnerDashboardProps {
   latestSettlementEvent?: LiveSettlementEvent | null;
   activeTab?: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits';
   onTabChange?: (tab: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits') => void;
+  voiceSignal?: {
+    type: 'quick_upload' | 'sort' | 'search' | 'print_bill' | 'view_invoice';
+    value?: string;
+    nonce: number;
+  } | null;
 }
 
 const CATEGORY_SAMPLE_PHOTOS: Record<Garment['category'], string[]> = {
@@ -59,7 +65,7 @@ const CATEGORY_SAMPLE_PHOTOS: Record<Garment['category'], string[]> = {
   'Kurtas & Ethnic': [
     'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?auto=format&fit=crop&w=800&q=80',
     'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80',
-    'https://images.unsplash.com/photo-1605518216938-7c31b7b14ad0?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1781106785847-9402eb0f3ab9?auto=format&fit=crop&w=800&q=80',
   ],
   'Suits & Blazers': [
     'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80',
@@ -67,7 +73,7 @@ const CATEGORY_SAMPLE_PHOTOS: Record<Garment['category'], string[]> = {
   ],
   'Shirts & Casuals': [
     'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=80',
-    'https://images.unsplash.com/photo-1620012253295-c15c429f66bf?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80',
   ],
   Dresses: [
     'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=800&q=80',
@@ -142,6 +148,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   latestSettlementEvent,
   activeTab: controlledTab,
   onTabChange,
+  voiceSignal,
 }) => {
   // Tabs: 'sales_tracker' (PRIMARY: Kitna Samaan Bika & Sales Aayi) | 'orders' | 'inventory' | 'upload' | 'benefits'
   const [internalTab, setInternalTab] = useState<'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits'>('sales_tracker');
@@ -158,6 +165,74 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   const [activePrintBill, setActivePrintBill] = useState<LiveSettlementEvent | null>(null);
   const [billAutoPrint, setBillAutoPrint] = useState<boolean>(false);
 
+  // Filter garments, orders, and settled invoices strictly for this shop only
+  const shopGarments = useMemo(() => {
+    return garments.filter((g) => g.shopId === currentShop.id);
+  }, [garments, currentShop.id]);
+
+  const shopActiveOrders = useMemo(() => {
+    return activeOrders.filter((order) => order.items.some((item) => item.shopId === currentShop.id));
+  }, [activeOrders, currentShop.id]);
+
+  const shopOwnSettlement = useMemo(() => {
+    return filterSettlementForShop(latestSettlementEvent, currentShop);
+  }, [latestSettlementEvent, currentShop]);
+
+  const hasHistoricalSeededSales = (currentShop.salesCount || 0) > 0;
+  const [noBillNotice, setNoBillNotice] = useState<string | null>(null);
+
+  const buildSingleShopHistoryBill = (
+    orderId: string,
+    customerName: string,
+    paymentMethod: string,
+    garmentIndex: number
+  ) => {
+    const piece = shopGarments[garmentIndex] || shopGarments[0];
+    return buildShopLedgerSettlement({
+      orderId,
+      customerName,
+      paymentMethod,
+      shop: currentShop,
+      keptLines: [
+        {
+          id: `${orderId.toLowerCase()}-item-${garmentIndex + 1}`,
+          title: piece?.title || `${currentShop.name} Boutique Piece`,
+          size: piece?.sizes?.[0] || 'Free Size',
+          price: piece?.price || 2999,
+          fabric: piece?.fabric || 'Signature Handloom',
+        },
+      ],
+    });
+  };
+
+  const lastHandledVoiceNonce = React.useRef<number>(0);
+  React.useEffect(() => {
+    if (!voiceSignal || voiceSignal.nonce === lastHandledVoiceNonce.current) return;
+    lastHandledVoiceNonce.current = voiceSignal.nonce;
+    if (voiceSignal.type === 'quick_upload') {
+      handleQuickUploadTest();
+    } else if (voiceSignal.type === 'sort' && voiceSignal.value) {
+      setSortBy(voiceSignal.value as 'revenue' | 'units' | 'price');
+      setActiveTab('sales_tracker');
+    } else if (voiceSignal.type === 'search') {
+      setSearchQuery(voiceSignal.value || '');
+    } else if (voiceSignal.type === 'print_bill' || voiceSignal.type === 'view_invoice') {
+      const targetBill =
+        shopOwnSettlement ||
+        (hasHistoricalSeededSales
+          ? buildSingleShopHistoryBill('RVT-89241', 'Aarav Sharma & Family', 'DOORSTEP CASH / UPI', 0)
+          : null);
+      if (!targetBill) {
+        setNoBillNotice(`No settled orders yet for ${currentShop.name}. Complete a doorstep trial sale to print a bill.`);
+        setActiveTab('sales_tracker');
+        return;
+      }
+      setNoBillNotice(null);
+      setBillAutoPrint(voiceSignal.type === 'print_bill');
+      setActivePrintBill(targetBill);
+    }
+  });
+
   // Upload Form State
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<Garment['category']>('Sarees');
@@ -172,11 +247,6 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const [lastSyncDuration, setLastSyncDuration] = useState<string | null>(null);
   const uploadLockRef = React.useRef<boolean>(false);
-
-  // Filter garments belonging to this specific shop
-  const shopGarments = useMemo(() => {
-    return garments.filter((g) => g.shopId === currentShop.id);
-  }, [garments, currentShop.id]);
 
   // Macro Sales Metrics computed for this shop
   const totalUnitsSold = useMemo(() => {
@@ -210,11 +280,20 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   // Handle Photo Upload
   const handlePhotoUploadSim = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setUploadedImage(url);
-      setHasCustomPhoto(true);
+    if (!file) return;
+    const validationError = validateGarmentUploadFile(file);
+    if (validationError) {
+      setUploadWarning(validationError);
+      e.target.value = '';
+      return;
     }
+    setUploadWarning(null);
+    if (uploadedImage.startsWith('blob:')) {
+      URL.revokeObjectURL(uploadedImage);
+    }
+    const url = URL.createObjectURL(file);
+    setUploadedImage(url);
+    setHasCustomPhoto(true);
   };
 
   // Sample Demo Piece Upload (picks unused sample so repeated clicks never duplicate)
@@ -252,8 +331,8 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       rating: 5.0,
       inStock: true,
       trialAvailable: true,
-      unitsSold: 18,
-      totalSalesGenerated: 52182,
+      unitsSold: 0,
+      totalSalesGenerated: 0,
       isNewUpload: true,
       fabricDetails: {
         weave: preset.fabric,
@@ -276,7 +355,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
   // Submit New Garment Form
   const handleCreateGarment = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmedTitle = title.trim();
+    const trimmedTitle = stripUnsafeText(title, 140);
     if (!trimmedTitle || uploadLockRef.current) return;
 
     if (shopGarments.some((g) => g.title.trim().toLowerCase() === trimmedTitle.toLowerCase())) {
@@ -284,14 +363,27 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       return;
     }
 
+    const numericPrice = Math.min(500000, Math.max(1, Math.round(Number(price) || 0)));
+    const numericOriginal = Math.min(
+      1000000,
+      Math.max(numericPrice, Math.round(Number(originalPrice) || numericPrice * 1.5))
+    );
+    const cleanFabric = stripUnsafeText(fabric, 100) || 'Handcrafted Weave';
+
     uploadLockRef.current = true;
     setTimeout(() => {
       uploadLockRef.current = false;
     }, 400);
     setUploadWarning(null);
 
-    const parsedSizes = sizes.split(',').map((s) => s.trim()).filter(Boolean);
-    const parsedColors = colors.split(',').map((c) => c.trim()).filter(Boolean);
+    const parsedSizes = sizes
+      .split(',')
+      .map((s) => stripUnsafeText(s, 32))
+      .filter(Boolean);
+    const parsedColors = colors
+      .split(',')
+      .map((c) => sanitizeCssHexColor(c, ''))
+      .filter(Boolean);
 
     const start = performance.now();
     const chosenPhoto = hasCustomPhoto ? uploadedImage : pickDistinctSamplePhoto(category, shopGarments);
@@ -302,9 +394,9 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       shopArea: currentShop.marketArea.split(',')[0],
       title: trimmedTitle,
       category: category,
-      price: Number(price),
-      originalPrice: Number(originalPrice) || Number(price) * 1.5,
-      fabric: fabric,
+      price: numericPrice,
+      originalPrice: numericOriginal,
+      fabric: cleanFabric,
       colors: parsedColors.length > 0 ? parsedColors : ['#800020'],
       sizes: parsedSizes.length > 0 ? parsedSizes : ['Free Size'],
       images: [chosenPhoto],
@@ -317,7 +409,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       totalSalesGenerated: 0,
       isNewUpload: true,
       fabricDetails: {
-        weave: fabric,
+        weave: cleanFabric,
         care: 'Dry Clean Recommended',
         feel: 'High quality handcrafted texture'
       }
@@ -382,15 +474,35 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
         </div>
       </div>
 
+      {noBillNotice && (
+        <div className="bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs border border-amber-200 dark:border-amber-800/60 animate-fade-in">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={14} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
+            <span>{noBillNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNoBillNotice(null)}
+            className="text-amber-700 dark:text-amber-300 hover:opacity-80 px-1"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* ======================================================== */}
-      {/* 2. COMPACT DISMISSABLE SETTLEMENT ALERT                  */}
+      {/* 2. COMPACT DISMISSABLE SETTLEMENT ALERT (SHOP-SCOPED)    */}
       {/* ======================================================== */}
-      {latestSettlementEvent && showSettlementAlert && (
+      {shopOwnSettlement && showSettlementAlert && (
         <div className="bg-[#FCF9F4] dark:bg-[#25211E] text-stone-800 dark:text-stone-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs border border-stone-200/90 dark:border-stone-800 animate-fade-in">
           <div className="flex items-center gap-2.5 truncate">
             <CheckCircle size={14} className="text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <span className="truncate">
-              <strong className="font-medium text-stone-900 dark:text-stone-100">Doorstep Sale Settled:</strong> Order #{latestSettlementEvent.orderId} · Net Payout: <strong className="text-emerald-700 dark:text-emerald-400 tabular-nums">₹{Math.round(latestSettlementEvent.totalAmount * 0.945).toLocaleString('en-IN')}</strong> credited to your shop account.
+              <strong className="font-medium text-stone-900 dark:text-stone-100">Doorstep Sale Settled:</strong> Order #{shopOwnSettlement.orderId} · Your Payout:{' '}
+              <strong className="text-emerald-700 dark:text-emerald-400 tabular-nums">
+                ₹{shopOwnSettlement.shopBreakdowns[0].payoutAmount.toLocaleString('en-IN')}
+              </strong>{' '}
+              ({currentShop.name}).
             </span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
@@ -401,7 +513,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
               type="button"
               onClick={() => {
                 setBillAutoPrint(true);
-                setActivePrintBill(latestSettlementEvent);
+                setActivePrintBill(shopOwnSettlement);
               }}
               className="px-2.5 py-1 rounded-md bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-stone-200 text-stone-50 dark:text-stone-900 font-medium text-xs transition flex items-center gap-1"
             >
@@ -450,7 +562,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             ₹{totalSalesRevenue.toLocaleString('en-IN')}
           </div>
           <span className="text-[11px] text-emerald-700 dark:text-emerald-400 block mt-0.5">
-            +38% from doorstep trials
+            {totalSalesRevenue > 0 ? '+38% from doorstep trials' : 'Ready for first trial sale'}
           </span>
         </div>
 
@@ -467,7 +579,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
         <div className="p-4 sm:p-5">
           <span className="text-xs text-stone-500 dark:text-stone-400 block">Home Trials in Transit</span>
           <div className="text-2xl font-semibold text-stone-900 dark:text-stone-100 mt-1">
-            {activeOrders.length} Order Active
+            {shopActiveOrders.length} {shopActiveOrders.length === 1 ? 'Order' : 'Orders'} Active
           </div>
           <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
             Rider Vikram Yadav assigned
@@ -500,7 +612,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 : 'border-transparent text-stone-500 dark:text-stone-400 hover:text-stone-800 dark:hover:text-stone-200'
             }`}
           >
-            Trial Orders ({activeOrders.length})
+            Trial Orders ({shopActiveOrders.length})
           </button>
 
           <button
@@ -605,6 +717,30 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           </div>
 
           {/* ITEM-BY-ITEM DETAILED SALES LEDGER ROWS */}
+          {sortedShopGarments.length === 0 ? (
+            <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-xl border border-stone-200/80 dark:border-stone-800 p-8 text-center space-y-2.5">
+              <ShoppingBag className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
+              <p className="text-sm font-medium text-stone-900 dark:text-stone-100">
+                {shopGarments.length === 0
+                  ? `No outfits uploaded to ${currentShop.name} yet`
+                  : `No outfits matching "${searchQuery}"`}
+              </p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                {shopGarments.length === 0
+                  ? 'Upload your boutique pieces so nearby Delhi customers can try them at home for ₹0.'
+                  : 'Clear your search filter to inspect all products.'}
+              </p>
+              {shopGarments.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('upload')}
+                  className="mt-1 px-4 py-2 rounded-lg bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 font-medium text-xs"
+                >
+                  Upload First Outfit
+                </button>
+              )}
+            </div>
+          ) : (
           <div className="space-y-3">
             {sortedShopGarments.map((garment, idx) => {
               const netPayout = Math.round((garment.totalSalesGenerated || 0) * 0.945);
@@ -646,7 +782,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                           ₹{garment.originalPrice.toLocaleString('en-IN')}
                         </span>
                         <span className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                          · {keepRate}% keep rate · ★ {garment.rating}
+                          · {(garment.unitsSold || 0) > 0 ? `${keepRate}% keep rate` : 'New in catalog'} · ★ {garment.rating}
                         </span>
                       </div>
                     </div>
@@ -693,6 +829,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
               );
             })}
           </div>
+          )}
 
           {/* RECENT SETTLED DOORSTEP INVOICES FEED */}
           <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-xl border border-stone-200/80 dark:border-stone-800 p-5 space-y-4">
@@ -711,14 +848,26 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             </div>
 
             <div className="divide-y divide-stone-100 dark:divide-stone-800">
-              {latestSettlementEvent &&
-                latestSettlementEvent.orderId !== 'RVT-89241' &&
-                latestSettlementEvent.orderId !== 'RVT-88912' && (
+              {!shopOwnSettlement && !hasHistoricalSeededSales && (
+                <div className="py-7 text-center space-y-1.5">
+                  <Receipt className="w-7 h-7 text-stone-300 dark:text-stone-600 mx-auto" />
+                  <p className="text-xs font-medium text-stone-800 dark:text-stone-200">
+                    No settled orders yet for {currentShop.name}
+                  </p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400 max-w-md mx-auto">
+                    Once customers keep items from your boutique at their doorstep, your settled invoices and 94.5% net payouts will appear here.
+                  </p>
+                </div>
+              )}
+
+              {shopOwnSettlement &&
+                shopOwnSettlement.orderId !== 'RVT-89241' &&
+                shopOwnSettlement.orderId !== 'RVT-88912' && (
                 <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-stone-900 dark:text-stone-100">
-                        Order #{latestSettlementEvent.orderId}
+                        Order #{shopOwnSettlement.orderId}
                       </span>
                       <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
                         ✓ Live Settled
@@ -726,23 +875,23 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                       <span className="text-stone-400 text-[11px]">Just Now</span>
                     </div>
                     <p className="text-stone-600 dark:text-stone-400">
-                      Customer: <strong className="text-stone-900 dark:text-stone-200">{latestSettlementEvent.customerName}</strong> • {latestSettlementEvent.paymentMethod}
+                      Customer: <strong className="text-stone-900 dark:text-stone-200">{shopOwnSettlement.customerName}</strong> • {shopOwnSettlement.paymentMethod}
                     </p>
                   </div>
                   <div className="flex items-center justify-between sm:justify-end gap-3">
                     <div className="text-left sm:text-right">
                       <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
-                        +₹{Math.round(latestSettlementEvent.totalAmount * 0.945).toLocaleString('en-IN')} Payout Credited
+                        +₹{shopOwnSettlement.shopBreakdowns[0].payoutAmount.toLocaleString('en-IN')} Payout Credited
                       </div>
                       <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                        Customer Paid ₹{latestSettlementEvent.totalAmount.toLocaleString('en-IN')} (94.5% Direct)
+                        Shop Subtotal ₹{shopOwnSettlement.totalAmount.toLocaleString('en-IN')} (94.5% Direct)
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => {
                         setBillAutoPrint(true);
-                        setActivePrintBill(latestSettlementEvent);
+                        setActivePrintBill(shopOwnSettlement);
                       }}
                       className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
                     >
@@ -753,117 +902,104 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                 </div>
               )}
 
-              <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-stone-900 dark:text-stone-100">Order #RVT-89241</span>
-                    <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
-                      ✓ Kept &amp; Paid
-                    </span>
-                    <span className="text-stone-400 text-[11px]">Today, 4:15 PM</span>
-                  </div>
-                  <p className="text-stone-600 dark:text-stone-400">
-                    Customer: <strong className="text-stone-900 dark:text-stone-200">Aarav Sharma &amp; Family</strong> • Lajpat Nagar III
-                  </p>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Kept: <strong className="text-stone-800 dark:text-stone-200">Banarasi Katan Silk Saree with Zari Border</strong> (Free Size)
-                  </p>
-                </div>
-                <div className="flex items-center justify-between sm:justify-end gap-3">
-                  <div className="text-left sm:text-right">
-                    <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
-                      +₹3,307 Payout Credited
+              {hasHistoricalSeededSales && (
+                <>
+                  {(() => {
+                    const primaryBill =
+                      shopOwnSettlement?.orderId === 'RVT-89241'
+                        ? shopOwnSettlement
+                        : buildSingleShopHistoryBill('RVT-89241', 'Aarav Sharma & Family', 'DOORSTEP CASH / UPI', 0);
+                const firstItem = primaryBill.shopBreakdowns[0]?.keptItems[0];
+                const firstPayout = primaryBill.shopBreakdowns[0]?.payoutAmount || 0;
+                return (
+                  <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-stone-900 dark:text-stone-100">Order #RVT-89241</span>
+                        <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
+                          ✓ Kept &amp; Paid
+                        </span>
+                        <span className="text-stone-400 text-[11px]">Today, 4:15 PM</span>
+                      </div>
+                      <p className="text-stone-600 dark:text-stone-400">
+                        Customer: <strong className="text-stone-900 dark:text-stone-200">Aarav Sharma &amp; Family</strong> • Lajpat Nagar III
+                      </p>
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                        Kept: <strong className="text-stone-800 dark:text-stone-200">{firstItem?.title}</strong> ({firstItem?.selectedSize})
+                      </p>
                     </div>
-                    <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                      Customer Paid ₹3,499 (94.5% Direct • 5.5% Cut)
-                    </span>
+                    <div className="flex items-center justify-between sm:justify-end gap-3">
+                      <div className="text-left sm:text-right">
+                        <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
+                          +₹{firstPayout.toLocaleString('en-IN')} Payout Credited
+                        </div>
+                        <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
+                          Shop Subtotal ₹{primaryBill.totalAmount.toLocaleString('en-IN')} (94.5% Direct • 5.5% Cut)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBillAutoPrint(true);
+                          setActivePrintBill(primaryBill);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>Print Bill</span>
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBillAutoPrint(true);
-                      setActivePrintBill(
-                        latestSettlementEvent?.orderId === 'RVT-89241'
-                          ? latestSettlementEvent
-                          : buildShopLedgerSettlement({
-                              orderId: 'RVT-89241',
-                              customerName: 'Aarav Sharma & Family',
-                              paymentMethod: 'DOORSTEP CASH / UPI',
-                              shop: currentShop,
-                              keptLines: [
-                                {
-                                  id: 'rvt-89241-item-1',
-                                  title: 'Banarasi Katan Silk Saree with Zari Border',
-                                  size: 'Free Size',
-                                  price: 3499,
-                                  fabric: 'Pure Katan Silk',
-                                },
-                              ],
-                            })
-                      );
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Print Bill</span>
-                  </button>
-                </div>
-              </div>
+                );
+              })()}
 
-              <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-stone-900 dark:text-stone-100">Order #RVT-88912</span>
-                    <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
-                      ✓ Kept &amp; Paid
-                    </span>
-                    <span className="text-stone-400 text-[11px]">Yesterday, 6:40 PM</span>
-                  </div>
-                  <p className="text-stone-600 dark:text-stone-400">
-                    Customer: <strong className="text-stone-900 dark:text-stone-200">Pooja Singhania</strong> • Greater Kailash 1
-                  </p>
-                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
-                    Kept: <strong className="text-stone-800 dark:text-stone-200">Tussar Silk Kurti with Kantha Hand-Stitch</strong> (Size L)
-                  </p>
-                </div>
-                <div className="flex items-center justify-between sm:justify-end gap-3">
-                  <div className="text-left sm:text-right">
-                    <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
-                      +₹1,606 Payout Credited
+              {(() => {
+                const secondaryBill = buildSingleShopHistoryBill('RVT-88912', 'Pooja Singhania', 'UPI', 1);
+                const secondItem = secondaryBill.shopBreakdowns[0]?.keptItems[0];
+                const secondPayout = secondaryBill.shopBreakdowns[0]?.payoutAmount || 0;
+                return (
+                  <div className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-stone-900 dark:text-stone-100">Order #RVT-88912</span>
+                        <span className="px-2 py-0.2 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold text-[10px]">
+                          ✓ Kept &amp; Paid
+                        </span>
+                        <span className="text-stone-400 text-[11px]">Yesterday, 6:40 PM</span>
+                      </div>
+                      <p className="text-stone-600 dark:text-stone-400">
+                        Customer: <strong className="text-stone-900 dark:text-stone-200">Pooja Singhania</strong> • Greater Kailash 1
+                      </p>
+                      <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                        Kept: <strong className="text-stone-800 dark:text-stone-200">{secondItem?.title}</strong> ({secondItem?.selectedSize})
+                      </p>
                     </div>
-                    <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
-                      Customer Paid ₹1,699 via UPI (94.5% Direct)
-                    </span>
+                    <div className="flex items-center justify-between sm:justify-end gap-3">
+                      <div className="text-left sm:text-right">
+                        <div className="text-sm font-black font-serif text-emerald-700 dark:text-emerald-400">
+                          +₹{secondPayout.toLocaleString('en-IN')} Payout Credited
+                        </div>
+                        <span className="text-[10px] text-stone-500 dark:text-stone-400 block">
+                          Shop Subtotal ₹{secondaryBill.totalAmount.toLocaleString('en-IN')} via UPI (94.5% Direct)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBillAutoPrint(true);
+                          setActivePrintBill(secondaryBill);
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>Print Bill</span>
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setBillAutoPrint(true);
-                      setActivePrintBill(
-                        buildShopLedgerSettlement({
-                          orderId: 'RVT-88912',
-                          customerName: 'Pooja Singhania',
-                          paymentMethod: 'UPI',
-                          shop: currentShop,
-                          keptLines: [
-                            {
-                              id: 'rvt-88912-item-1',
-                              title: 'Tussar Silk Kurti with Kantha Hand-Stitch',
-                              size: 'L',
-                              price: 1699,
-                              fabric: 'Tussar Silk',
-                            },
-                          ],
-                        })
-                      );
-                    }}
-                    className="px-2.5 py-1.5 rounded-lg border border-stone-300/80 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium text-[11px] transition flex items-center gap-1 whitespace-nowrap"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Print Bill</span>
-                  </button>
-                </div>
-              </div>
+                );
+              })()}
+                </>
+              )}
             </div>
           </div>
 
@@ -880,20 +1016,36 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
               Active Home Trial Requests
             </h2>
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              Local customers requesting clothes for doorstep trial. Hand over packed clothes to the arriving Rivaat rider.
+              Local customers requesting clothes from {currentShop.name} for doorstep trial.
             </p>
           </div>
 
+          {shopActiveOrders.length === 0 ? (
+            <div className="bg-[#FCF9F4] dark:bg-[#25211E] rounded-2xl border border-stone-200/80 dark:border-stone-800 p-8 text-center space-y-1.5">
+              <Package className="w-8 h-8 text-stone-300 dark:text-stone-600 mx-auto" />
+              <p className="text-sm font-medium text-stone-800 dark:text-stone-200">
+                No active home trial requests for {currentShop.name}
+              </p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                When a nearby customer adds outfits from your shop and books a home trial, the rider pickup request will show here.
+              </p>
+            </div>
+          ) : (
           <div className="space-y-3">
-            {activeOrders.map((order) => (
+            {shopActiveOrders.map((order) => {
+              const myPiecesCount = order.items.filter((it) => it.shopId === currentShop.id).length;
+              return (
               <div
                 key={order.id}
                 className="p-5 rounded-3xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800/70 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition"
               >
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-stone-800 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-stone-700">
                       Order #{order.id}
+                    </span>
+                    <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                      {myPiecesCount} {myPiecesCount === 1 ? 'piece' : 'pieces'} from {currentShop.name}
                     </span>
                     <span className="text-xs text-stone-500 dark:text-stone-400 font-medium">{order.slot}</span>
                   </div>
@@ -922,8 +1074,10 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
+          )}
         </div>
       )}
 
@@ -1053,7 +1207,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                         <Camera className="w-3.5 h-3.5" /> Change Photo
                         <input
                           type="file"
-                          accept="image/*"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
                           onChange={handlePhotoUploadSim}
                           className="hidden"
                         />
@@ -1066,7 +1220,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
                       <p className="text-[11px] text-stone-400 mt-1">Take a clear photo from your shop rack</p>
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
                         onChange={handlePhotoUploadSim}
                         className="absolute inset-0 opacity-0 cursor-pointer"
                       />
@@ -1289,11 +1443,12 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
         </div>
       )}
 
-      {/* Printable Shopkeeper Bill Modal */}
+      {/* Printable Shopkeeper Bill Modal (Strictly Scoped to Current Shop) */}
       {activePrintBill && (
         <CustomerBillModal
           settlement={activePrintBill}
           autoPrint={billAutoPrint}
+          merchantScopeName={currentShop.name}
           onClose={() => {
             setActivePrintBill(null);
             setBillAutoPrint(false);

@@ -173,7 +173,7 @@ export const MOCK_GARMENTS: Garment[] = [
     sizes: ['38', '40', '42', '44'],
     images: [
       'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1620012253295-c15c429f66bf?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80'
     ],
     model3dType: 'shirt',
     description: 'Pre-washed breathable natural flax linen. Keeps you cool all day long, tailors sharply under jackets or as standalone casual wear.',
@@ -288,8 +288,8 @@ export const MOCK_GARMENTS: Garment[] = [
     colors: ['#F8FAFC', '#E0E7FF', '#FEF3C7'],
     sizes: ['38', '40', '42', '44', '46'],
     images: [
-      'https://images.unsplash.com/photo-1605518216938-7c31b7b14ad0?auto=format&fit=crop&w=800&q=80',
-      'https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80'
+      'https://images.unsplash.com/photo-1781106785847-9402eb0f3ab9?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1781106785213-ee999c3edf50?auto=format&fit=crop&w=800&q=80'
     ],
     model3dType: 'kurta',
     description: 'Traditional Bakhiya and Phanda stitches hand-embroidered by Lucknow craftswomen. Includes matching cotton churidar pyjama.',
