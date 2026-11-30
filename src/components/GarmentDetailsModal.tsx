@@ -86,6 +86,18 @@ export const GarmentDetailsModal: React.FC<GarmentDetailsModalProps> = ({
     }
   }, [appLang, noteEdited]);
 
+  useEffect(() => {
+    if (initialSize && garment.sizes.includes(initialSize)) {
+      setSelectedSize(initialSize);
+    }
+  }, [initialSize, garment]);
+
+  useEffect(() => {
+    if (initialColor) {
+      setSelectedColor(initialColor);
+    }
+  }, [initialColor, garment]);
+
   // Sync browser URL & OG metadata cleanly while inspecting / switching size or color
   useEffect(() => {
     syncUrlForGarmentModal(garment, selectedSize, selectedColor);

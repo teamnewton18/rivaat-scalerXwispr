@@ -53,8 +53,22 @@ interface ShopOwnerDashboardProps {
   activeTab?: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits';
   onTabChange?: (tab: 'sales_tracker' | 'orders' | 'inventory' | 'upload' | 'benefits') => void;
   voiceSignal?: {
-    type: 'quick_upload' | 'sort' | 'search' | 'print_bill' | 'view_invoice';
+    type:
+      | 'quick_upload'
+      | 'sort'
+      | 'search'
+      | 'print_bill'
+      | 'view_invoice'
+      | 'fill_upload'
+      | 'publish_upload';
     value?: string;
+    uploadPayload?: {
+      title: string;
+      category: Garment['category'];
+      price?: number;
+      fabric?: string;
+      colors?: string;
+    };
     nonce: number;
   } | null;
 }
@@ -251,6 +265,22 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       setActiveTab('sales_tracker');
     } else if (voiceSignal.type === 'search') {
       setSearchQuery(voiceSignal.value || '');
+    } else if (voiceSignal.type === 'fill_upload' && voiceSignal.uploadPayload) {
+      const p = voiceSignal.uploadPayload;
+      setTitle(p.title);
+      setCategory(p.category);
+      if (p.price) {
+        setPrice(String(p.price));
+        setOriginalPrice(String(Math.round(p.price * 1.45)));
+      }
+      if (p.fabric) setFabric(p.fabric);
+      if (p.colors) setColors(p.colors);
+      setHasCustomPhoto(false);
+      setUploadedImage(pickDistinctSamplePhoto(p.category, shopGarments));
+      setUploadWarning(null);
+      setActiveTab('upload');
+    } else if (voiceSignal.type === 'publish_upload') {
+      publishDraftGarment();
     } else if (voiceSignal.type === 'print_bill' || voiceSignal.type === 'view_invoice') {
       const targetBill =
         shopOwnSettlement ||
@@ -387,9 +417,8 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
     setActiveTab('sales_tracker');
   };
 
-  // Submit New Garment Form
-  const handleCreateGarment = (e: React.FormEvent) => {
-    e.preventDefault();
+  // Publish Current Draft Garment (used by manual Upload submit & voice Publish command)
+  const publishDraftGarment = () => {
     const trimmedTitle = stripUnsafeText(title, 140);
     if (!trimmedTitle || uploadLockRef.current) return;
 
@@ -464,6 +493,12 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
     setActiveTab('inventory');
   };
 
+  // Submit New Garment Form
+  const handleCreateGarment = (e: React.FormEvent) => {
+    e.preventDefault();
+    publishDraftGarment();
+  };
+
   return (
     <div className="space-y-5 sm:space-y-6 pb-24 md:pb-12 animate-fade-in font-sans">
       
@@ -533,11 +568,10 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
           <div className="flex items-center gap-2.5 truncate">
             <CheckCircle size={14} className="text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <span className="truncate">
-              <strong className="font-medium text-stone-900 dark:text-stone-100">Doorstep Sale Settled:</strong> Order #{shopOwnSettlement.orderId} · Your Payout:{' '}
+              <strong className="font-medium text-stone-900 dark:text-stone-100">Sale Settled:</strong> #{shopOwnSettlement.orderId} · Your Payout:{' '}
               <strong className="text-emerald-700 dark:text-emerald-400 tabular-nums">
                 ₹{shopOwnSettlement.shopBreakdowns[0].payoutAmount.toLocaleString('en-IN')}
-              </strong>{' '}
-              ({currentShop.name}).
+              </strong>
             </span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
@@ -571,7 +605,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
               Added to Catalog {lastSyncDuration ? '· Live' : ''}
             </div>
             <div className="text-[11px] text-stone-500 dark:text-stone-400">
-              Shoppers nearby can see this piece right away.
+              Live on customer feed now.
             </div>
           </div>
         </div>
@@ -587,7 +621,7 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
             {totalUnitsSold} Pieces
           </div>
           <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
-            {shopGarments.length} Active Product Lines
+            {shopGarments.length} Active Lines
           </span>
         </div>
 

@@ -1,7 +1,10 @@
-import { Garment, Shop, UserRole } from '../types';
+import { Garment, Shop, TrialItem, TrialOrder, UserRole } from '../types';
+import { matchAiChatbotQuery } from './aiChatResponder';
 import {
   canonicalizeMultilingualText,
+  extractMaxBudget,
   garmentMatchesSearch,
+  normalizeIndicDigits,
   normalizeSearchTokens,
   shopMatchesSearch,
   transliterateToSearchableRoman,
@@ -9,16 +12,18 @@ import {
 import { getLocalizedSpokenReply, getVoiceLanguageMeta, VoiceLang } from './voiceTranslations';
 
 export type VoiceAction =
-  | { type: 'THEME_DARK'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'THEME_LIGHT'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'TOGGLE_THEME'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'OPEN_LOGIN'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'LOGOUT'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'CLOSE_OVERLAY'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'PRINT_BILL'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'VIEW_INVOICE'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'OPEN_BAG'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'OPEN_TRIAL_ROOM'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
+  | { type: 'THEME_DARK'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'THEME_LIGHT'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'TOGGLE_THEME'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'OPEN_LOGIN'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'LOGOUT'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'CHANGE_LANGUAGE'; targetLang: VoiceLang; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'VOICE_HELP'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'CLOSE_OVERLAY'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'PRINT_BILL'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'VIEW_INVOICE'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'OPEN_BAG'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'OPEN_TRIAL_ROOM'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
   | {
       type: 'SWITCH_CUSTOMER_TAB';
       tab: 'shop' | 'dukaans';
@@ -26,6 +31,7 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
   | {
       type: 'SEARCH_SHOPS';
@@ -35,19 +41,86 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
-  | { type: 'SET_AREA'; area: string; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
+  | { type: 'SET_AREA'; area: string; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
   | {
       type: 'SET_CATEGORY';
       category: string;
+      query?: string;
+      area?: string;
+      maxPrice?: number;
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
+  | {
+      type: 'SET_PRICE_FILTER';
+      maxPrice: number;
+      category?: string;
       query?: string;
       area?: string;
       summary: string;
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
-  | { type: 'RESET_FILTERS'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
+  | {
+      type: 'SET_CUSTOMER_SORT';
+      sortBy: 'featured' | 'price_asc' | 'price_desc' | 'rating' | 'discount';
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
+  | {
+      type: 'TOGGLE_WISHLIST_VIEW';
+      showSavedOnly: boolean;
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
+  | {
+      type: 'SAVE_GARMENT';
+      garment: Garment;
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
+  | {
+      type: 'SELECT_VARIANT';
+      garment?: Garment;
+      size?: string;
+      colorName?: string;
+      colorHex?: string;
+      addToBag?: boolean;
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
+  | {
+      type: 'REMOVE_FROM_BAG';
+      garment?: Garment;
+      clearAll?: boolean;
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
+  | { type: 'BOOK_HOME_TRIAL'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'PLACE_FINAL_ORDER'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'RESET_FILTERS'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
   | {
       type: 'OPEN_WHATSAPP_SHARE';
       garment?: Garment;
@@ -55,10 +128,11 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
-  | { type: 'ADD_TO_BAG'; garment?: Garment; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'INSPECT_GARMENT'; garment: Garment; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
-  | { type: 'OPEN_SHOP'; shop: Shop; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
+  | { type: 'ADD_TO_BAG'; garment?: Garment; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'INSPECT_GARMENT'; garment: Garment; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | { type: 'OPEN_SHOP'; shop: Shop; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
   | {
       type: 'SEARCH_QUERY';
       query: string;
@@ -67,6 +141,7 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
   | {
       type: 'SWITCH_SHOP_TAB';
@@ -75,8 +150,23 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
-  | { type: 'SHOP_QUICK_UPLOAD'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
+  | { type: 'SHOP_QUICK_UPLOAD'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | {
+      type: 'VOICE_FILL_UPLOAD';
+      title: string;
+      category: Garment['category'];
+      price?: number;
+      fabric?: string;
+      colors?: string;
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
+  | { type: 'SHOP_PUBLISH_UPLOAD'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
   | {
       type: 'SHOP_SORT';
       sortBy: 'revenue' | 'units' | 'price';
@@ -84,6 +174,7 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
   | {
       type: 'SET_DELIVERY_STEP';
@@ -92,8 +183,29 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
-  | { type: 'ADVANCE_DELIVERY_STEP'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang }
+  | { type: 'ADVANCE_DELIVERY_STEP'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean }
+  | {
+      type: 'DELIVERY_SET_ITEM_DECISION';
+      decision: 'keep' | 'return';
+      garment?: Garment;
+      applyAll?: boolean;
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
+  | {
+      type: 'DELIVERY_CONFIRM_PAYMENT';
+      received: boolean;
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+    }
   | {
       type: 'SET_PAYMENT_MODE';
       mode: 'cash' | 'pos_machine' | 'upi' | 'card_web';
@@ -101,6 +213,7 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
   | {
       type: 'TOGGLE_THERMAL_RECEIPT';
@@ -109,8 +222,21 @@ export type VoiceAction =
       spokenText: string;
       voiceClip: string;
       replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
     }
-  | { type: 'UNRECOGNIZED'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang };
+  | {
+      type: 'CHAT_REPLY';
+      summary: string;
+      spokenText: string;
+      voiceClip: string;
+      replyLang?: VoiceLang;
+      preferDynamicTts?: boolean;
+      filterCategory?: string;
+      filterQuery?: string;
+      filterArea?: string;
+      filterMaxPrice?: number;
+    }
+  | { type: 'UNRECOGNIZED'; summary: string; spokenText: string; voiceClip: string; replyLang?: VoiceLang; preferDynamicTts?: boolean };
 
 export interface VoiceParseContext {
   currentDashboard: UserRole;
@@ -118,6 +244,9 @@ export interface VoiceParseContext {
   shops: Shop[];
   areas: string[];
   selectedGarmentForDetails: Garment | null;
+  trialItems?: TrialItem[];
+  activeOrder?: TrialOrder | null;
+  currentShop?: Shop;
   lang?: VoiceLang;
 }
 
@@ -213,7 +342,7 @@ const ROLE_DISPLAY: Record<UserRole, { name: string; examples: string }> = {
 
 const INDIC_SCRIPT_RE = /[\u0900-\u0D7F]/;
 const ROMAN_REGIONAL_WORD_RE =
-  /\b(dikhao|kholo|khol|karo|kardo|daalo|mein|nikalo|hatao|bhejo|badlo|batao|dhundo|laao|dekhao|batayein|dukaan|dukaans|dukaanein|dokan|samaan|rasid|kimat|bika|nakad|chupinchu|kaattu|cheyi|band|mera|meri|sab|saaf|aage|badho)\b/i;
+  /\b(dikhao|kholo|khol|karo|kardo|daalo|mein|nikalo|hatao|bhejo|badlo|batao|dhundo|laao|dekhao|batayein|dukaan|dukaans|dukaanein|dokan|samaan|rasid|kimat|bika|nakad|chupinchu|kaattu|cheyi|band|mera|meri|sab|saaf|aage|badho|sasta|mahanga|mehenga|andar|rupaye|rupaiye|bhasha|chuno|rakho|wapas|mil|gaya|pehle|kam|khali)\b/i;
 
 /**
  * If the user gave plain English speech/text (no Indic script and no Roman regional words),
@@ -327,7 +456,7 @@ function buildCategoryRefineQuery(
   matchedArea?: string
 ): string | undefined {
   const genericSet = new Set([...genericCategoryTokens, ...STOP_WORDS]);
-  const tokens = normalizeSearchTokens(romanNorm).filter((t) => !genericSet.has(t));
+  const tokens = normalizeSearchTokens(romanNorm).filter((t) => !genericSet.has(t) && !/^\d+$/.test(t));
   if (tokens.length > 0) return tokens.join(' ');
   return matchedArea;
 }
@@ -351,8 +480,208 @@ function roleRestricted(activeRole: UserRole, attemptedRole: string, lang: Voice
   };
 }
 
-/** UI theme, auth, modal close, and active-portal bill/invoice actions */
-function matchGlobalCommand({ hasCmd, lang }: ParsedHelpers): VoiceAction | null {
+const COLOR_VOCAB: Array<{ pattern: RegExp; name: string; hex: string }> = [
+  { pattern: /\b(maroon|burgundy|wine)\b/, name: 'Maroon', hex: '#800020' },
+  { pattern: /\b(crimson|laal|red)\b/, name: 'Red', hex: '#DC2626' },
+  { pattern: /\b(emerald|green|hara)\b/, name: 'Emerald', hex: '#047857' },
+  { pattern: /\b(gold|golden|mustard|yellow|peela|zari)\b/, name: 'Gold', hex: '#D97706' },
+  { pattern: /\b(navy|blue|royal blue|neela)\b/, name: 'Navy', hex: '#1E3A8A' },
+  { pattern: /\b(ivory|white|cream|off white|safed)\b/, name: 'Ivory', hex: '#F8FAFC' },
+  { pattern: /\b(black|kala|charcoal)\b/, name: 'Black', hex: '#111827' },
+];
+
+const SIZE_ALIASES: Array<[RegExp, string]> = [
+  [/\bfree\s*size\b/, 'Free Size'],
+  [/\b(?:extra\s*large|xxl)\b/, 'XXL'],
+  [/\b(?:xl|extra large)\b/, 'XL'],
+  [/\b(?:large|size\s*l)\b/, 'L'],
+  [/\b(?:medium|size\s*m)\b/, 'M'],
+  [/\b(?:small|size\s*s)\b/, 'S'],
+  [/\bsize\s*(38|40|42|44)\b/, '$1'],
+];
+
+function extractColorAndSize(
+  norm: string,
+  romanNorm: string,
+  garment?: Garment
+): { size?: string; colorName?: string; colorHex?: string } {
+  const combined = `${norm} ${romanNorm}`.toLowerCase();
+  let colorName: string | undefined;
+  let colorHex: string | undefined;
+
+  for (const c of COLOR_VOCAB) {
+    if (c.pattern.test(combined)) {
+      colorName = c.name;
+      colorHex = c.hex;
+      break;
+    }
+  }
+
+  let size: string | undefined;
+  for (const [pat, mapped] of SIZE_ALIASES) {
+    const m = combined.match(pat);
+    if (m) {
+      size = mapped === '$1' ? m[1] : mapped;
+      break;
+    }
+  }
+
+  if (size && garment?.sizes?.length) {
+    const exact = garment.sizes.find((s) => s.toLowerCase() === size!.toLowerCase());
+    if (exact) size = exact;
+  }
+
+  if (colorHex && garment?.colors?.length) {
+    const exact = garment.colors.find((c) => c.toLowerCase() === colorHex!.toLowerCase());
+    if (exact) colorHex = exact;
+  }
+
+  return { size, colorName, colorHex };
+}
+
+function detectLanguageTarget(norm: string, romanNorm: string): VoiceLang | null {
+  const combined = `${norm} ${romanNorm}`.toLowerCase();
+  const hasSwitchContext =
+    /\b(switch|change|set|use|speak|talk|language|bhasha|mode|mein|bolo|baat)\b/.test(combined) ||
+    /^(english|hinglish|hindi|bengali|telugu|tamil|marathi|gujarati|kannada|malayalam)$/.test(combined.trim());
+  if (!hasSwitchContext) return null;
+
+  if (/\bhinglish\b/.test(combined)) return 'hinglish';
+  if (/\bhindi\b/.test(combined)) return 'hi-IN';
+  if (/\bbengali\b/.test(combined)) return 'bn-IN';
+  if (/\btelugu\b/.test(combined)) return 'te-IN';
+  if (/\btamil\b/.test(combined)) return 'ta-IN';
+  if (/\bmarathi\b/.test(combined)) return 'mr-IN';
+  if (/\bgujarati\b/.test(combined)) return 'gu-IN';
+  if (/\bkannada\b/.test(combined)) return 'kn-IN';
+  if (/\bmalayalam\b/.test(combined)) return 'ml-IN';
+  if (/\benglish\b/.test(combined)) return 'en-IN';
+  return null;
+}
+
+function parseShopkeeperUploadDictation(
+  rawTranscript: string,
+  norm: string,
+  romanNorm: string
+): {
+  title: string;
+  category: Garment['category'];
+  price?: number;
+  fabric?: string;
+  colors?: string;
+} | null {
+  const combined = `${norm} ${romanNorm}`.toLowerCase();
+  const asciiNumStr = normalizeIndicDigits(`${rawTranscript} ${romanNorm}`).replace(/,/g, '');
+  const priceMatch = asciiNumStr.match(/\b(\d{3,6})\b/);
+  const price = priceMatch ? Math.min(500000, Math.max(100, Number(priceMatch[1]))) : undefined;
+
+  let category: Garment['category'] = 'Sarees';
+  if (/\b(kurta|kurti|anarkali)\b/.test(combined)) category = 'Kurtas & Ethnic';
+  else if (/\b(sherwani|blazer|suit|nehru|jacket)\b/.test(combined)) category = 'Suits & Blazers';
+  else if (/\b(shirt|casual)\b/.test(combined)) category = 'Shirts & Casuals';
+  else if (/\b(dress|gown|maxi)\b/.test(combined)) category = 'Dresses';
+  else if (/\b(kids|child|baby|lehenga choli kids)\b/.test(combined)) category = 'Kids Wear';
+
+  let fabric = 'Pure Handloom Silk';
+  if (/\b(banarasi|katan|zari)\b/.test(combined)) fabric = 'Pure Katan Silk';
+  else if (/\b(tussar|kantha)\b/.test(combined)) fabric = 'Wild Tussar Ghicha Silk';
+  else if (/\b(chikankari|lucknowi|georgette)\b/.test(combined)) fabric = 'Hand-Embroidered Cotton';
+  else if (/\b(linen)\b/.test(combined)) fabric = '100% Pure Linen';
+  else if (/\b(velvet)\b/.test(combined)) fabric = 'Micro Velvet Silk Blend';
+  else if (/\b(cotton|malmal|block)\b/.test(combined)) fabric = 'Hand-Block Cotton';
+  else if (/\b(silk|resham|kanchipuram)\b/.test(combined)) fabric = 'Pure Handloom Silk';
+
+  const { colorHex } = extractColorAndSize(norm, romanNorm);
+
+  const boilerplate = new Set([
+    'upload',
+    'add',
+    'new',
+    'piece',
+    'cloth',
+    'clothes',
+    'outfit',
+    'garment',
+    'product',
+    'item',
+    'dictate',
+    'naya',
+    'kapda',
+    'karo',
+    'kardo',
+    'for',
+    'at',
+    'of',
+    'in',
+    'the',
+    'a',
+    'an',
+    'with',
+    'price',
+    'rupees',
+    'rupaye',
+    'rupaiye',
+    'rs',
+    'inr',
+    'to',
+    'catalog',
+    'store',
+    'form',
+    'open',
+    'tab',
+    'please',
+  ]);
+
+  const rawWords = normalizeIndicDigits(canonicalizeMultilingualText(rawTranscript))
+    .replace(/₹/g, ' ')
+    .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w && !boilerplate.has(w.toLowerCase()) && !/^\d+$/.test(w));
+
+  if (rawWords.length < 2 && !price) {
+    return null;
+  }
+
+  const title =
+    rawWords.length > 0
+      ? rawWords.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+      : `Boutique ${category} Piece`;
+
+  return {
+    title,
+    category,
+    price,
+    fabric,
+    colors: colorHex ? `${colorHex}, #D97706` : undefined,
+  };
+}
+
+/** UI theme, auth, modal close, language switch, help, and active-portal bill/invoice actions */
+function matchGlobalCommand({ hasCmd, lang, norm, romanNorm, ctx }: ParsedHelpers): VoiceAction | null {
+  const targetLang = detectLanguageTarget(norm, romanNorm);
+  if (targetLang) {
+    const meta = getVoiceLanguageMeta(targetLang);
+    return {
+      type: 'CHANGE_LANGUAGE',
+      targetLang,
+      summary: `Switched language to ${meta.englishName} (${meta.nativeName}).`,
+      spokenText: buildReply(targetLang, 'lang_switched', `Switched voice and app language to ${meta.englishName}.`),
+      voiceClip: 'lang_switched',
+      replyLang: targetLang,
+      preferDynamicTts: true,
+    };
+  }
+  if (hasCmd(/\b(what can i say|voice commands|command list|kya bol sakta|madad)\b|^help$/)) {
+    const activeMeta = ROLE_DISPLAY[ctx.currentDashboard];
+    return {
+      type: 'VOICE_HELP',
+      summary: `${activeMeta.name} voice examples: ${activeMeta.examples}`,
+      spokenText: buildReply(lang, 'voice_help', `In ${activeMeta.name} mode you can say ${activeMeta.examples}.`),
+      voiceClip: 'voice_help',
+      preferDynamicTts: true,
+    };
+  }
   if (hasCmd(/(dark mode|dark theme|night mode|andhera|kala mode|डार्क|ডার্ক|డార్క్|டார்க்|ડાર્ક|ಡಾರ್ಕ್|ഡാർക്ക്)/)) {
     return {
       type: 'THEME_DARK',
@@ -428,7 +757,7 @@ function matchGlobalCommand({ hasCmd, lang }: ParsedHelpers): VoiceAction | null
 }
 
 /** Delivery Partner (Rider) exclusive commands */
-function matchDeliveryCommand({ hasCmd, lang }: ParsedHelpers): VoiceAction | null {
+function matchDeliveryCommand({ hasCmd, lang, norm, romanNorm, ctx }: ParsedHelpers): VoiceAction | null {
   if (hasCmd(/(step 1|pickup|pick up|collect|স্টেপ ১|స్టెప్ 1|स्टेप 1)/)) {
     return {
       type: 'SET_DELIVERY_STEP',
@@ -465,12 +794,68 @@ function matchDeliveryCommand({ hasCmd, lang }: ParsedHelpers): VoiceAction | nu
       voiceClip: 'delivery_step4',
     };
   }
-  if (hasCmd(/(next step|aage badho|continue|confirm step|পরবর্তী|తదుపరి)/)) {
+  if (hasCmd(/(next step|aage badho|continue|confirm step|finish collection|complete return|পরবর্তী|తదుపరి)/)) {
     return {
       type: 'ADVANCE_DELIVERY_STEP',
       summary: 'Moved to next delivery step.',
       spokenText: buildReply(lang, 'delivery_next', 'Moved to the next delivery step.'),
       voiceClip: 'delivery_next',
+    };
+  }
+  if (hasCmd(/\b(keep all|mark all kept|sab keep|sabhi rakho|sab rakh|all kept)\b/)) {
+    return {
+      type: 'DELIVERY_SET_ITEM_DECISION',
+      decision: 'keep',
+      applyAll: true,
+      summary: 'Marked all trial items as Kept.',
+      spokenText: buildReply(lang, 'delivery_item_kept', 'Marked all picked items as kept by customer.'),
+      voiceClip: 'delivery_item_kept',
+      preferDynamicTts: true,
+    };
+  }
+  if (hasCmd(/\b(return all|mark all return|sab return|sab wapas)\b/)) {
+    return {
+      type: 'DELIVERY_SET_ITEM_DECISION',
+      decision: 'return',
+      applyAll: true,
+      summary: 'Marked all trial items for Return.',
+      spokenText: buildReply(lang, 'delivery_item_returned', 'Marked all picked items for store return.'),
+      voiceClip: 'delivery_item_returned',
+      preferDynamicTts: true,
+    };
+  }
+  if (hasCmd(/\b(mark|customer)\b.*\b(kept|keep|return|returning)\b|\b(keep|return)\b.*\b(saree|kurta|jacket|shirt|dress|item)\b/)) {
+    const isReturn = hasCmd(/\b(return|returning|wapas)\b/);
+    const decision: 'keep' | 'return' = isReturn ? 'return' : 'keep';
+    const target = findBestGarment(norm, romanNorm, ctx.garments);
+    if (target) {
+      return {
+        type: 'DELIVERY_SET_ITEM_DECISION',
+        decision,
+        garment: target,
+        summary: `Marked ${target.title} as ${isReturn ? 'Returned' : 'Kept'}.`,
+        spokenText: buildReply(
+          lang,
+          isReturn ? 'delivery_item_returned' : 'delivery_item_kept',
+          `Marked ${target.title} as ${isReturn ? 'returned to boutique' : 'kept by customer'}.`
+        ),
+        voiceClip: isReturn ? 'delivery_item_returned' : 'delivery_item_kept',
+        preferDynamicTts: true,
+      };
+    }
+  }
+  if (
+    hasCmd(
+      /\b(payment received|confirm payment|cash collected|upi received|payment done|payment mil gaya|paise mil gaye|received payment)\b/
+    )
+  ) {
+    return {
+      type: 'DELIVERY_CONFIRM_PAYMENT',
+      received: true,
+      summary: 'Confirmed doorstep payment received.',
+      spokenText: buildReply(lang, 'delivery_payment_done', 'Confirmed doorstep payment received.'),
+      voiceClip: 'delivery_payment_done',
+      preferDynamicTts: true,
     };
   }
   if (hasCmd(/(cash payment|pay (?:with |by )?cash|payment cash|^cash$|nakad|নগদ|నగదు|नकद|रॉख|રોકડ|ನಗದು|ക്യാഷ്)/)) {
@@ -531,7 +916,58 @@ function matchDeliveryCommand({ hasCmd, lang }: ParsedHelpers): VoiceAction | nu
 }
 
 /** Shopkeeper exclusive commands */
-function matchShopkeeperCommand({ hasCmd, lang }: ParsedHelpers): VoiceAction | null {
+function matchShopkeeperCommand({ hasCmd, lang, rawTranscript, norm, romanNorm }: ParsedHelpers): VoiceAction | null {
+  if (hasCmd(/\b(publish|submit|save|launch)\b.*\b(upload|outfit|piece|garment|listing|form|product)\b|^publish$/)) {
+    return {
+      type: 'SHOP_PUBLISH_UPLOAD',
+      summary: 'Publishing new outfit to live storefront.',
+      spokenText: buildReply(lang, 'shop_publish_upload', 'Publishing your outfit live to the storefront catalog.'),
+      voiceClip: 'shop_publish_upload',
+      preferDynamicTts: true,
+    };
+  }
+  if (hasCmd(/(quick upload|quick demo upload|demo upload|demo cloth|jaldi upload)/)) {
+    return {
+      type: 'SHOP_QUICK_UPLOAD',
+      summary: 'Added demo outfit to your storefront catalog.',
+      spokenText: buildReply(lang, 'shop_quick_upload', 'Added a new demo outfit live to your storefront catalog.'),
+      voiceClip: 'shop_quick_upload',
+    };
+  }
+  if (hasCmd(/(upload|add cloth|add outfit|add garment|new piece|naya kapda|add product|dictate|अपलोड|আপলোড|అప్ లోడ్|அப்லோட்|અપલોડ|ಅಪ್ ಲೋಡ್|അപ് ലോഡ്)/)) {
+    const dictated = parseShopkeeperUploadDictation(rawTranscript, norm, romanNorm);
+    if (dictated) {
+      const priceLabel = dictated.price ? ` at ₹${dictated.price.toLocaleString('en-IN')}` : '';
+      return {
+        type: 'VOICE_FILL_UPLOAD',
+        ...dictated,
+        summary: `Pre-filled upload: ${dictated.title} (${dictated.category}${priceLabel}).`,
+        spokenText: buildReply(
+          lang,
+          'shop_fill_upload',
+          `Pre-filled upload form with ${dictated.title} under ${dictated.category}${priceLabel}. Say publish upload to list it live.`
+        ),
+        voiceClip: 'shop_fill_upload',
+        preferDynamicTts: true,
+      };
+    }
+    return {
+      type: 'SWITCH_SHOP_TAB',
+      tab: 'upload',
+      summary: 'Opened Upload & Live Sync tab.',
+      spokenText: buildReply(lang, 'shop_upload', 'Opened the form to upload a new outfit.'),
+      voiceClip: 'shop_upload',
+    };
+  }
+  if (hasCmd(/(\b(?:catalog|inventory|products|stock)\b|samaan dikhao|कैटलॉग|ক্যাটালগ|క్యాటలాగ్|கேட்டலாக்|कॅटलॉग|કેટલોગ|ಕ್ಯಾಟಲಾಗ್|കാറ്റലോഗ്)/)) {
+    return {
+      type: 'SWITCH_SHOP_TAB',
+      tab: 'inventory',
+      summary: 'Opened Shop Catalog.',
+      spokenText: buildReply(lang, 'shop_catalog', 'Opened your shop’s live storefront catalog.'),
+      voiceClip: 'shop_catalog',
+    };
+  }
   if (hasCmd(/(sort.*price|price.*sort|kimat)/)) {
     return {
       type: 'SHOP_SORT',
@@ -557,32 +993,6 @@ function matchShopkeeperCommand({ hasCmd, lang }: ParsedHelpers): VoiceAction | 
       summary: 'Sorted ledger by revenue.',
       spokenText: buildReply(lang, 'shop_sort', 'Sorted your sales ledger.'),
       voiceClip: 'shop_sort',
-    };
-  }
-  if (hasCmd(/(quick upload|quick demo upload|demo upload|demo cloth|jaldi upload)/)) {
-    return {
-      type: 'SHOP_QUICK_UPLOAD',
-      summary: 'Added demo outfit to your storefront catalog.',
-      spokenText: buildReply(lang, 'shop_quick_upload', 'Added a new demo outfit live to your storefront catalog.'),
-      voiceClip: 'shop_quick_upload',
-    };
-  }
-  if (hasCmd(/(upload|add cloth|add outfit|add garment|new piece|naya kapda|add product|अपलोड|আপলোড|అప్ లోడ్|அப்லோட்|અપલોડ|ಅಪ್ ಲೋಡ್|അപ് ലോഡ്)/)) {
-    return {
-      type: 'SWITCH_SHOP_TAB',
-      tab: 'upload',
-      summary: 'Opened Upload & Live Sync tab.',
-      spokenText: buildReply(lang, 'shop_upload', 'Opened the form to upload a new outfit.'),
-      voiceClip: 'shop_upload',
-    };
-  }
-  if (hasCmd(/(\b(?:catalog|inventory|products|stock)\b|samaan dikhao|कैटलॉग|ক্যাটালগ|క్యాటలాగ్|கேட்டலாக்|कॅटलॉग|કેટલોગ|ಕ್ಯಾಟಲಾಗ್|കാറ്റലോഗ്)/)) {
-    return {
-      type: 'SWITCH_SHOP_TAB',
-      tab: 'inventory',
-      summary: 'Opened Shop Catalog.',
-      spokenText: buildReply(lang, 'shop_catalog', 'Opened your shop’s live storefront catalog.'),
-      voiceClip: 'shop_catalog',
     };
   }
   if (hasCmd(/((?:trial|active|pending|show|open|view|my)\s+orders\b|^orders$|order list|ऑर्डर लिस्ट|অর্ডার|ఆర్డర్లు)/)) {
@@ -625,11 +1035,58 @@ function matchCustomerCommand({
   hasCmd,
   ctx,
 }: ParsedHelpers): VoiceAction | null {
-  if (
-    hasCmd(
-      /(add to bag|add to cart|add bag|add cart|bag mein daalo|cart mein daalo|isko add|add .* (?:to )?(?:my )?(?:bag|cart)|try at home)/
-    )
-  ) {
+  if (hasCmd(/\b(upload|dictate|publish|quick upload|add cloth|add outfit|add garment|add product|naya kapda)\b/)) {
+    return null;
+  }
+
+  const matchedArea = findMatchingArea(norm, romanNorm, ctx.areas);
+  const maxPrice = extractMaxBudget(rawTranscript, romanNorm);
+
+  const variantInfo = extractColorAndSize(
+    norm,
+    romanNorm,
+    ctx.selectedGarmentForDetails || findBestGarment(norm, romanNorm, ctx.garments)
+  );
+  const wantsAddToBag = hasCmd(
+    /(add to bag|add to cart|add bag|add cart|bag mein daalo|cart mein daalo|isko add|add .* (?:to )?(?:my )?(?:bag|cart)|try at home)/
+  );
+  const wantsVariantPick =
+    Boolean(variantInfo.size || variantInfo.colorHex) &&
+    (wantsAddToBag ||
+      hasCmd(/\b(select|choose|pick|set|change|size|color|colour|chuno)\b/) ||
+      Boolean(ctx.selectedGarmentForDetails));
+
+  if (wantsVariantPick) {
+    const mentioned = findBestGarment(norm, romanNorm, ctx.garments);
+    const target = mentioned || ctx.selectedGarmentForDetails;
+    if (target || ctx.selectedGarmentForDetails) {
+      const descParts = [variantInfo.size ? `Size ${variantInfo.size}` : '', variantInfo.colorName || '']
+        .filter(Boolean)
+        .join(' · ');
+      return {
+        type: 'SELECT_VARIANT',
+        garment: target || undefined,
+        size: variantInfo.size,
+        colorName: variantInfo.colorName,
+        colorHex: variantInfo.colorHex,
+        addToBag: wantsAddToBag,
+        summary: wantsAddToBag && target
+          ? `Added ${target.title} (${descParts}) to your Bag.`
+          : `Selected ${descParts}${target ? ` for ${target.title}` : ''}.`,
+        spokenText: buildReply(
+          lang,
+          wantsAddToBag ? 'bag_added' : 'variant_selected',
+          wantsAddToBag && target
+            ? `Added ${target.title} in ${descParts} to your bag.`
+            : `Selected ${descParts}.`
+        ),
+        voiceClip: wantsAddToBag ? 'bag_added' : 'variant_selected',
+        preferDynamicTts: true,
+      };
+    }
+  }
+
+  if (wantsAddToBag) {
     const mentioned = findBestGarment(norm, romanNorm, ctx.garments);
     const target = mentioned || ctx.selectedGarmentForDetails;
     if (target) {
@@ -637,14 +1094,65 @@ function matchCustomerCommand({
         type: 'ADD_TO_BAG',
         garment: target,
         summary: `Added ${target.title} to your Bag (₹0 advance).`,
-        spokenText: buildReply(lang, 'bag_added', 'Added this outfit to your bag. Your doorstep home trial is completely free.'),
+        spokenText: buildReply(lang, 'bag_added', `Added ${target.title} to your bag. Home trial is completely free.`),
         voiceClip: 'bag_added',
+        preferDynamicTts: true,
       };
     }
   }
 
+  if (hasCmd(/\b(clear bag|empty bag|clear cart|empty cart|bag khali karo)\b/)) {
+    return {
+      type: 'REMOVE_FROM_BAG',
+      clearAll: true,
+      summary: 'Cleared all outfits from your Home Trial Bag.',
+      spokenText: buildReply(lang, 'removed_from_bag', 'Cleared all items from your home trial bag.'),
+      voiceClip: 'removed_from_bag',
+      preferDynamicTts: true,
+    };
+  }
+
   if (
-    !hasCmd(/\b(add|daalo|daal|jodo|try at home)\b/) &&
+    hasCmd(/\b(remove|delete|drop|hatao)\b/) &&
+    hasCmd(/\b(bag|cart|trial|saree|kurta|shirt|dress|jacket|blazer|anarkali)\b/)
+  ) {
+    const target = findBestGarment(norm, romanNorm, ctx.garments);
+    return {
+      type: 'REMOVE_FROM_BAG',
+      garment: target,
+      summary: target ? `Removed ${target.title} from Bag.` : 'Removed item from Bag.',
+      spokenText: buildReply(
+        lang,
+        'removed_from_bag',
+        target ? `Removed ${target.title} from your bag.` : 'Removed that item from your bag.'
+      ),
+      voiceClip: 'removed_from_bag',
+      preferDynamicTts: true,
+    };
+  }
+
+  if (hasCmd(/\b(place final order|confirm final order|complete doorstep settlement|complete trial order|final order)\b/)) {
+    return {
+      type: 'PLACE_FINAL_ORDER',
+      summary: 'Submitting final doorstep trial order.',
+      spokenText: buildReply(lang, 'order_placed', 'Confirming your final doorstep trial order.'),
+      voiceClip: 'order_placed',
+      preferDynamicTts: true,
+    };
+  }
+
+  if (hasCmd(/\b(book|confirm|submit|place)\b.*\b(home trial|trial booking|trial bag|trial order)\b|\btrial book karo\b/)) {
+    return {
+      type: 'BOOK_HOME_TRIAL',
+      summary: 'Booking your ₹0 home trial order.',
+      spokenText: buildReply(lang, 'booking_trial', 'Booking your zero advance home trial order now.'),
+      voiceClip: 'booking_trial',
+      preferDynamicTts: true,
+    };
+  }
+
+  if (
+    !hasCmd(/\b(add|daalo|daal|jodo|try at home|book)\b/) &&
     !hasCmd(/karol/) &&
     hasCmd(
       /\b(open|show|view|check|go to|mera|meri|my)\b.*\b(bag|cart)\b|\b(bag|cart)\b.*\b(open|show|view|kholo|khol|dekhao|dikhao|chupinchu|kaattu|udghada|thurakku|tereyiri)\b|^(bag|cart|my bag|my cart|bag kholo|cart kholo)$|(open bag|show bag|view bag|mera bag|bag kholo|check bag|बैग|कार्ट|ব্যাগ|কার্ট|బ్యాగ్|కార్ట్|பேக்|கார்ட்|बॅग|બેગ|ಬ್ಯಾಗ್|ബാഗ്|കാർട്ട്)/
@@ -667,6 +1175,43 @@ function matchCustomerCommand({
     };
   }
 
+  if (hasCmd(/\b(exit|close|hide|all)\b.*\b(saved|wishlist|favorites|favourites)\b/)) {
+    return {
+      type: 'TOGGLE_WISHLIST_VIEW',
+      showSavedOnly: false,
+      summary: 'Showing all curated outfits (exited saved view).',
+      spokenText: buildReply(lang, 'reset_filters', 'Showing all outfits again.'),
+      voiceClip: 'reset_filters',
+    };
+  }
+
+  if (
+    hasCmd(/\b(show|open|view|my)\b.*\b(saved|wishlist|favorites|favourites|liked)\b|^(wishlist|saved|favorites)$/)
+  ) {
+    return {
+      type: 'TOGGLE_WISHLIST_VIEW',
+      showSavedOnly: true,
+      summary: 'Showing your saved wishlist outfits.',
+      spokenText: buildReply(lang, 'wishlist_toggled', 'Showing your saved wishlist outfits.'),
+      voiceClip: 'wishlist_toggled',
+    };
+  }
+
+  if (hasCmd(/\b(save|wishlist|favorite|favourite|like|pasand)\b/)) {
+    const mentioned = findBestGarment(norm, romanNorm, ctx.garments);
+    const target = mentioned || ctx.selectedGarmentForDetails || ctx.garments[0];
+    if (target) {
+      return {
+        type: 'SAVE_GARMENT',
+        garment: target,
+        summary: `Saved ${target.title} to your Wishlist.`,
+        spokenText: buildReply(lang, 'garment_saved', `Saved ${target.title} to your wishlist.`),
+        voiceClip: 'garment_saved',
+        preferDynamicTts: true,
+      };
+    }
+  }
+
   if (hasCmd(/(whatsapp|ask family|ask parents|family ko bhejo|mummy|papa|share outfit|হোয়াটসঅ্যাপ|వాట్సాప్|व्हाट्सएप)/)) {
     const mentioned = findBestGarment(norm, romanNorm, ctx.garments);
     const target = ctx.selectedGarmentForDetails || mentioned || ctx.garments[0];
@@ -679,16 +1224,15 @@ function matchCustomerCommand({
     };
   }
 
-  const matchedArea = findMatchingArea(norm, romanNorm, ctx.areas);
-
   const matchedShop = findMatchingShop(norm, romanNorm, ctx.shops);
   if (matchedShop) {
     return {
       type: 'OPEN_SHOP',
       shop: matchedShop,
       summary: `Opened ${matchedShop.name} storefront.`,
-      spokenText: buildReply(lang, 'open_shop', 'Opened boutique storefront.'),
+      spokenText: buildReply(lang, 'open_shop', `Opened ${matchedShop.name} storefront in ${matchedShop.marketArea}.`),
       voiceClip: 'open_shop',
+      preferDynamicTts: true,
     };
   }
 
@@ -717,6 +1261,7 @@ function matchCustomerCommand({
             : 'Showing local boutiques matching your search.'
         ),
         voiceClip,
+        preferDynamicTts: true,
       };
     }
     return {
@@ -744,10 +1289,11 @@ function matchCustomerCommand({
         `Delivery area set to ${matchedArea}. Showing nearby boutiques and same-day trial availability.`
       ),
       voiceClip,
+      preferDynamicTts: lang !== 'en-IN',
     };
   }
 
-  if (hasCmd(/(reset filter|clear filter|clear search|all collections|show all|sab dikhao|saaf karo)/)) {
+  if (hasCmd(/(reset filter|clear filter|clear search|clear budget|all collections|show all|sab dikhao|saaf karo)/)) {
     return {
       type: 'RESET_FILTERS',
       summary: 'Showing all outfits across local shops.',
@@ -756,16 +1302,77 @@ function matchCustomerCommand({
     };
   }
 
+  if (hasCmd(/\b(lowest price|low to high|cheapest|cheap first|sasta|kam kimat|price low)\b/)) {
+    return {
+      type: 'SET_CUSTOMER_SORT',
+      sortBy: 'price_asc',
+      summary: 'Sorted outfits: Price low to high.',
+      spokenText: buildReply(lang, 'sort_applied', 'Sorted outfits from lowest price to highest.'),
+      voiceClip: 'sort_applied',
+      preferDynamicTts: true,
+    };
+  }
+  if (hasCmd(/\b(highest price|high to low|most expensive|expensive first|mehenga|mahanga|price high)\b/)) {
+    return {
+      type: 'SET_CUSTOMER_SORT',
+      sortBy: 'price_desc',
+      summary: 'Sorted outfits: Price high to low.',
+      spokenText: buildReply(lang, 'sort_applied', 'Sorted outfits from highest price first.'),
+      voiceClip: 'sort_applied',
+      preferDynamicTts: true,
+    };
+  }
+  if (hasCmd(/\b(top rated|best rated|highest rated|sort.*rating)\b/)) {
+    return {
+      type: 'SET_CUSTOMER_SORT',
+      sortBy: 'rating',
+      summary: 'Sorted outfits by top customer rating.',
+      spokenText: buildReply(lang, 'sort_applied', 'Sorted outfits by highest customer rating.'),
+      voiceClip: 'sort_applied',
+      preferDynamicTts: true,
+    };
+  }
+  if (hasCmd(/\b(best discount|highest discount|most discount|sort.*discount)\b/)) {
+    return {
+      type: 'SET_CUSTOMER_SORT',
+      sortBy: 'discount',
+      summary: 'Sorted outfits by highest discount.',
+      spokenText: buildReply(lang, 'sort_applied', 'Sorted outfits by biggest savings and discount.'),
+      voiceClip: 'sort_applied',
+      preferDynamicTts: true,
+    };
+  }
+  if (hasCmd(/\b(recommended sort|featured sort|default sort)\b/)) {
+    return {
+      type: 'SET_CUSTOMER_SORT',
+      sortBy: 'featured',
+      summary: 'Reset outfit sort to Recommended.',
+      spokenText: buildReply(lang, 'sort_applied', 'Sorted outfits by boutique recommendations.'),
+      voiceClip: 'sort_applied',
+    };
+  }
+
   if (hasCmd(/(saree|sarees|banarasi|kanchipuram|katan|zari)/) && !hasCmd(/^(open|inspect|view)\s+/)) {
     const refineQuery = buildCategoryRefineQuery(effectiveSearchText, ['saree', 'sarees'], matchedArea);
+    const budgetText = maxPrice ? ` under ₹${maxPrice.toLocaleString('en-IN')}` : '';
     return {
       type: 'SET_CATEGORY',
       category: 'Sarees',
       query: refineQuery,
       area: matchedArea,
-      summary: refineQuery ? `Filtered: Banarasi & Silk Sarees (${refineQuery}).` : 'Filtered: Banarasi & Silk Sarees.',
-      spokenText: buildReply(lang, 'cat_sarees', 'Here are our handcrafted Banarasi and pure silk sarees.'),
-      voiceClip: 'cat_sarees',
+      maxPrice,
+      summary: refineQuery
+        ? `Filtered: Banarasi & Silk Sarees (${refineQuery}${budgetText}).`
+        : `Filtered: Banarasi & Silk Sarees${budgetText}.`,
+      spokenText: buildReply(
+        lang,
+        maxPrice ? 'budget_filtered' : 'cat_sarees',
+        maxPrice
+          ? `Showing Banarasi and pure silk sarees under ₹${maxPrice.toLocaleString('en-IN')}.`
+          : 'Here are our handcrafted Banarasi and pure silk sarees.'
+      ),
+      voiceClip: maxPrice ? 'budget_filtered' : 'cat_sarees',
+      preferDynamicTts: Boolean(maxPrice || refineQuery),
     };
   }
   if (hasCmd(/(kurta|kurtas|kurti|kurtis|anarkali|anarkalis|ethnic)/) && !hasCmd(/^(open|inspect|view)\s+/)) {
@@ -774,14 +1381,25 @@ function matchCustomerCommand({
       ['kurta', 'kurtas', 'kurti', 'kurtis', 'anarkali', 'anarkalis', 'ethnic'],
       matchedArea
     );
+    const budgetText = maxPrice ? ` under ₹${maxPrice.toLocaleString('en-IN')}` : '';
     return {
       type: 'SET_CATEGORY',
       category: 'Kurtas & Ethnic',
       query: refineQuery,
       area: matchedArea,
-      summary: refineQuery ? `Filtered: Anarkalis & Kurtas (${refineQuery}).` : 'Filtered: Anarkalis & Kurtas.',
-      spokenText: buildReply(lang, 'cat_kurtas', 'Showing Anarkalis and handloom kurtas.'),
-      voiceClip: 'cat_kurtas',
+      maxPrice,
+      summary: refineQuery
+        ? `Filtered: Anarkalis & Kurtas (${refineQuery}${budgetText}).`
+        : `Filtered: Anarkalis & Kurtas${budgetText}.`,
+      spokenText: buildReply(
+        lang,
+        maxPrice ? 'budget_filtered' : 'cat_kurtas',
+        maxPrice
+          ? `Showing Anarkalis and handloom kurtas under ₹${maxPrice.toLocaleString('en-IN')}.`
+          : 'Showing Anarkalis and handloom kurtas.'
+      ),
+      voiceClip: maxPrice ? 'budget_filtered' : 'cat_kurtas',
+      preferDynamicTts: Boolean(maxPrice || refineQuery),
     };
   }
   if (hasCmd(/(sherwani|blazer|blazers|suit|suits|nehru jacket|menswear)/) && !hasCmd(/^(open|inspect|view)\s+/)) {
@@ -790,38 +1408,92 @@ function matchCustomerCommand({
       ['sherwani', 'blazer', 'blazers', 'suit', 'suits', 'menswear'],
       matchedArea
     );
+    const budgetText = maxPrice ? ` under ₹${maxPrice.toLocaleString('en-IN')}` : '';
     return {
       type: 'SET_CATEGORY',
       category: 'Suits & Blazers',
       query: refineQuery,
       area: matchedArea,
-      summary: refineQuery ? `Filtered: Men’s Sherwani & Suits (${refineQuery}).` : 'Filtered: Men’s Sherwani & Suits.',
-      spokenText: buildReply(lang, 'cat_suits', 'Showing men’s sherwanis and tailored blazers.'),
-      voiceClip: 'cat_suits',
+      maxPrice,
+      summary: refineQuery
+        ? `Filtered: Men’s Sherwani & Suits (${refineQuery}${budgetText}).`
+        : `Filtered: Men’s Sherwani & Suits${budgetText}.`,
+      spokenText: buildReply(
+        lang,
+        maxPrice ? 'budget_filtered' : 'cat_suits',
+        maxPrice
+          ? `Showing men’s sherwanis and blazers under ₹${maxPrice.toLocaleString('en-IN')}.`
+          : 'Showing men’s sherwanis and tailored blazers.'
+      ),
+      voiceClip: maxPrice ? 'budget_filtered' : 'cat_suits',
+      preferDynamicTts: Boolean(maxPrice || refineQuery),
     };
   }
   if (hasCmd(/(shirt|shirts|linen|casual|casuals)/) && !hasCmd(/^(open|inspect|view)\s+/)) {
     const refineQuery = buildCategoryRefineQuery(effectiveSearchText, ['shirt', 'shirts', 'casual', 'casuals'], matchedArea);
+    const budgetText = maxPrice ? ` under ₹${maxPrice.toLocaleString('en-IN')}` : '';
     return {
       type: 'SET_CATEGORY',
       category: 'Shirts & Casuals',
       query: refineQuery,
       area: matchedArea,
-      summary: refineQuery ? `Filtered: Pure Linen & Casuals (${refineQuery}).` : 'Filtered: Pure Linen & Casuals.',
-      spokenText: buildReply(lang, 'cat_shirts', 'Showing pure linen and casual shirts.'),
-      voiceClip: 'cat_shirts',
+      maxPrice,
+      summary: refineQuery
+        ? `Filtered: Pure Linen & Casuals (${refineQuery}${budgetText}).`
+        : `Filtered: Pure Linen & Casuals${budgetText}.`,
+      spokenText: buildReply(
+        lang,
+        maxPrice ? 'budget_filtered' : 'cat_shirts',
+        maxPrice
+          ? `Showing pure linen shirts under ₹${maxPrice.toLocaleString('en-IN')}.`
+          : 'Showing pure linen and casual shirts.'
+      ),
+      voiceClip: maxPrice ? 'budget_filtered' : 'cat_shirts',
+      preferDynamicTts: Boolean(maxPrice || refineQuery),
     };
   }
   if (hasCmd(/(dress|dresses|maxi|gown)/) && !hasCmd(/^(open|inspect|view)\s+/)) {
     const refineQuery = buildCategoryRefineQuery(effectiveSearchText, ['dress', 'dresses'], matchedArea);
+    const budgetText = maxPrice ? ` under ₹${maxPrice.toLocaleString('en-IN')}` : '';
     return {
       type: 'SET_CATEGORY',
       category: 'Dresses',
       query: refineQuery,
       area: matchedArea,
-      summary: refineQuery ? `Filtered: Hand-Block Dresses (${refineQuery}).` : 'Filtered: Hand-Block Dresses.',
-      spokenText: buildReply(lang, 'cat_dresses', 'Showing hand-block cotton dresses.'),
-      voiceClip: 'cat_dresses',
+      maxPrice,
+      summary: refineQuery
+        ? `Filtered: Hand-Block Dresses (${refineQuery}${budgetText}).`
+        : `Filtered: Hand-Block Dresses${budgetText}.`,
+      spokenText: buildReply(
+        lang,
+        maxPrice ? 'budget_filtered' : 'cat_dresses',
+        maxPrice
+          ? `Showing hand-block cotton dresses under ₹${maxPrice.toLocaleString('en-IN')}.`
+          : 'Showing hand-block cotton dresses.'
+      ),
+      voiceClip: maxPrice ? 'budget_filtered' : 'cat_dresses',
+      preferDynamicTts: Boolean(maxPrice || refineQuery),
+    };
+  }
+
+  if (maxPrice) {
+    const budgetTokens = normalizeSearchTokens(effectiveSearchText).filter((t) => !/^\d+$/.test(t));
+    const queryStr = budgetTokens.join(' ') || undefined;
+    return {
+      type: 'SET_PRICE_FILTER',
+      maxPrice,
+      query: queryStr,
+      area: matchedArea,
+      summary: queryStr
+        ? `Filtered "${queryStr}" under ₹${maxPrice.toLocaleString('en-IN')}.`
+        : `Showing outfits under ₹${maxPrice.toLocaleString('en-IN')}.`,
+      spokenText: buildReply(
+        lang,
+        'budget_filtered',
+        `Showing outfits under ₹${maxPrice.toLocaleString('en-IN')}.`
+      ),
+      voiceClip: 'budget_filtered',
+      preferDynamicTts: true,
     };
   }
 
@@ -841,8 +1513,9 @@ function matchCustomerCommand({
       type: 'INSPECT_GARMENT',
       garment: matchedGarment,
       summary: `Opening ${matchedGarment.title}.`,
-      spokenText: buildReply(lang, 'inspect_garment', 'Opening outfit details and high-resolution photos.'),
+      spokenText: buildReply(lang, 'inspect_garment', `Opening ${matchedGarment.title} details and photos.`),
       voiceClip: 'inspect_garment',
+      preferDynamicTts: true,
     };
   }
 
@@ -860,7 +1533,10 @@ export function parseVoiceCommand(rawTranscript: string, ctx: VoiceParseContext)
   const hasCmd = (pattern: RegExp): boolean => pattern.test(norm) || pattern.test(romanNorm);
   const effectiveSearchText = romanNorm || norm;
 
-  const finalize = (action: VoiceAction): VoiceAction => ({ ...action, replyLang });
+  const finalize = (action: VoiceAction): VoiceAction => ({
+    ...action,
+    replyLang: action.replyLang || replyLang,
+  });
 
   if (!norm && !romanNorm) {
     return finalize({
@@ -884,6 +1560,25 @@ export function parseVoiceCommand(rawTranscript: string, ctx: VoiceParseContext)
   // 1. Safe Global UI, Auth, and Active-Portal Invoice controls
   const globalAction = matchGlobalCommand(helpers);
   if (globalAction) return finalize(globalAction);
+
+  // 1.5. Conversational AI Assistant & Grounded Q&A (Greetings, Policy FAQs, Product Advice, Bag/Sales Q&A)
+  const chatReply = matchAiChatbotQuery(rawTranscript, norm, romanNorm, {
+    currentDashboard: ctx.currentDashboard,
+    garments: ctx.garments,
+    shops: ctx.shops,
+    areas: ctx.areas,
+    selectedGarmentForDetails: ctx.selectedGarmentForDetails,
+    trialItems: ctx.trialItems,
+    activeOrder: ctx.activeOrder,
+    currentShop: ctx.currentShop,
+    lang: replyLang,
+  });
+  if (chatReply) {
+    return finalize({
+      type: 'CHAT_REPLY',
+      ...chatReply,
+    });
+  }
 
   // 2. Role-partitioned matchers with strict cross-role blocking
   const customerAction = matchCustomerCommand(helpers);

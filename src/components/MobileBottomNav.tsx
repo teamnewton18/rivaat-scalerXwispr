@@ -3,7 +3,6 @@ import {
   Sparkles,
   TrendingUp,
   Store,
-  ShoppingBag,
   LogIn,
   LogOut,
   Package,
@@ -23,136 +22,130 @@ export type DeliveryStep = 'pickup' | 'transit' | 'doorstep_decision' | 'return_
 interface MobileBottomNavProps {
   currentDashboard: UserRole;
   currentUser: UserProfile | null;
-  trialItemsCount: number;
+  trialItemsCount?: number;
   customerTab: CustomerTab;
   setCustomerTab: (tab: CustomerTab) => void;
   shopTab: ShopTab;
   setShopTab: (tab: ShopTab) => void;
   deliveryStep: DeliveryStep;
   setDeliveryStep: (step: DeliveryStep) => void;
-  onOpenTrialCart: () => void;
+  onOpenTrialCart?: () => void;
   onOpenLoginPage: () => void;
   onLogout: () => void;
 }
 
+const CUSTOMER_ACTIVE_PILL =
+  'bg-amber-900/10 text-amber-950 border-amber-800/15 dark:bg-amber-400/15 dark:text-amber-200 dark:border-amber-400/20';
+const CUSTOMER_INACTIVE_PILL =
+  'border-transparent text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200';
+
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   currentDashboard,
   currentUser,
-  trialItemsCount,
   customerTab,
   setCustomerTab,
   shopTab,
   setShopTab,
   deliveryStep,
   setDeliveryStep,
-  onOpenTrialCart,
   onOpenLoginPage,
   onLogout,
 }) => {
   const { t } = useLanguage();
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FCF9F4]/95 dark:bg-[#1F1B18]/95 backdrop-blur-lg border-t border-stone-200 dark:border-stone-800 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] pb-safe">
+    <nav
+      aria-label="Mobile navigation"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#FAF6EE]/95 dark:bg-[#1E1A17]/95 backdrop-blur-md border-t border-stone-200/90 dark:border-stone-800 shadow-[0_-6px_18px_rgba(68,51,34,0.07)] dark:shadow-[0_-6px_18px_rgba(0,0,0,0.45)] pb-safe transition-colors"
+    >
       {currentDashboard === 'customer' && (
-        <div className="grid grid-cols-4 h-16 px-1">
+        <div className="grid grid-cols-3 h-[62px] px-2 items-center">
           <button
             type="button"
             onClick={() => setCustomerTab('shop')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition ${
-              customerTab === 'shop'
-                ? 'text-stone-900 dark:text-amber-300'
-                : 'text-stone-500 dark:text-stone-400'
-            }`}
+            className="flex items-center justify-center h-full"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>{t('explore')}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenTrialCart}
-            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-stone-900 dark:text-stone-100 relative"
-          >
-            <div className="relative p-1.5 rounded-lg bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900">
-              <ShoppingBag className="w-4 h-4" />
-              {trialItemsCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-600 text-stone-50 text-[10px] font-semibold flex items-center justify-center">
-                  {trialItemsCount}
-                </span>
-              )}
-            </div>
-            <span>{t('bag')}</span>
+            <span
+              className={`flex flex-col items-center justify-center gap-0.5 px-4 py-1 rounded-xl border text-[10px] font-semibold transition ${
+                customerTab === 'shop' ? CUSTOMER_ACTIVE_PILL : CUSTOMER_INACTIVE_PILL
+              }`}
+            >
+              <Sparkles className="w-[18px] h-[18px]" />
+              <span>{t('explore')}</span>
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setCustomerTab('dukaans')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition ${
-              customerTab === 'dukaans'
-                ? 'text-stone-900 dark:text-amber-300'
-                : 'text-stone-500 dark:text-stone-400'
-            }`}
+            className="flex items-center justify-center h-full"
           >
-            <Store className="w-4 h-4" />
-            <span>{t('boutiques')}</span>
+            <span
+              className={`flex flex-col items-center justify-center gap-0.5 px-4 py-1 rounded-xl border text-[10px] font-semibold transition ${
+                customerTab === 'dukaans' ? CUSTOMER_ACTIVE_PILL : CUSTOMER_INACTIVE_PILL
+              }`}
+            >
+              <Store className="w-[18px] h-[18px]" />
+              <span>{t('boutiques')}</span>
+            </span>
           </button>
 
           {currentUser ? (
             <button
               type="button"
               onClick={onLogout}
-              className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-stone-500 dark:text-stone-400 hover:text-rose-600"
+              className="flex items-center justify-center h-full"
             >
-              <LogOut className="w-5 h-5" />
-              <span>{t('logOut')}</span>
+              <span className="flex flex-col items-center justify-center gap-0.5 px-4 py-1 rounded-xl border border-transparent text-[10px] font-semibold text-stone-600 dark:text-stone-400 hover:text-rose-700 dark:hover:text-rose-400 transition">
+                <LogOut className="w-[18px] h-[18px]" />
+                <span>{t('logOut')}</span>
+              </span>
             </button>
           ) : (
             <button
               type="button"
               onClick={onOpenLoginPage}
-              className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400"
+              className="flex items-center justify-center h-full"
             >
-              <LogIn className="w-5 h-5" />
-              <span>{t('logIn')}</span>
+              <span className="flex flex-col items-center justify-center gap-0.5 px-4 py-1 rounded-xl border border-transparent text-[10px] font-semibold text-amber-800 dark:text-amber-300 transition">
+                <LogIn className="w-[18px] h-[18px]" />
+                <span>{t('logIn')}</span>
+              </span>
             </button>
           )}
         </div>
       )}
 
       {currentDashboard === 'shopkeeper' && (
-        <div className="grid grid-cols-5 h-16 px-1">
+        <div className="grid grid-cols-5 h-[62px] px-1 items-center">
           <button
             type="button"
             onClick={() => setShopTab('sales_tracker')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
-              shopTab === 'sales_tracker'
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-stone-500 dark:text-stone-400'
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 mx-0.5 rounded-xl border text-[10px] font-semibold transition ${
+              shopTab === 'sales_tracker' ? CUSTOMER_ACTIVE_PILL : CUSTOMER_INACTIVE_PILL
             }`}
           >
-            <TrendingUp className="w-5 h-5" />
+            <TrendingUp className="w-[18px] h-[18px]" />
             <span>{t('sales')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShopTab('orders')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
-              shopTab === 'orders'
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-stone-500 dark:text-stone-400'
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 mx-0.5 rounded-xl border text-[10px] font-semibold transition ${
+              shopTab === 'orders' ? CUSTOMER_ACTIVE_PILL : CUSTOMER_INACTIVE_PILL
             }`}
           >
-            <Package className="w-5 h-5" />
+            <Package className="w-[18px] h-[18px]" />
             <span>{t('orders')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShopTab('upload')}
-            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300"
+            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-amber-900 dark:text-amber-300"
           >
-            <div className="p-1.5 rounded-xl bg-amber-600 text-white shadow-md -mt-3 border-2 border-[#FCF9F4] dark:border-[#1F1B18]">
-              <PlusCircle className="w-5 h-5" />
+            <div className="p-1.5 rounded-xl bg-amber-700 dark:bg-amber-500 text-amber-50 dark:text-stone-950 shadow-sm border border-[#FAF6EE] dark:border-[#1E1A17]">
+              <PlusCircle className="w-[18px] h-[18px]" />
             </div>
             <span>{t('addPiece')}</span>
           </button>
@@ -160,66 +153,60 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <button
             type="button"
             onClick={() => setShopTab('inventory')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
-              shopTab === 'inventory'
-                ? 'text-amber-600 dark:text-amber-400'
-                : 'text-stone-500 dark:text-stone-400'
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 mx-0.5 rounded-xl border text-[10px] font-semibold transition ${
+              shopTab === 'inventory' ? CUSTOMER_ACTIVE_PILL : CUSTOMER_INACTIVE_PILL
             }`}
           >
-            <Store className="w-5 h-5" />
+            <Store className="w-[18px] h-[18px]" />
             <span>{t('catalog')}</span>
           </button>
 
           <button
             type="button"
             onClick={onLogout}
-            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-stone-500 dark:text-stone-400 hover:text-rose-600"
+            className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-stone-600 dark:text-stone-400 hover:text-rose-700 dark:hover:text-rose-400"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-[18px] h-[18px]" />
             <span>{t('logOut')}</span>
           </button>
         </div>
       )}
 
       {currentDashboard === 'delivery' && (
-        <div className="grid grid-cols-5 h-16 px-1">
+        <div className="grid grid-cols-5 h-[62px] px-1 items-center">
           <button
             type="button"
             onClick={() => setDeliveryStep('pickup')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 mx-0.5 rounded-xl border text-[10px] font-semibold transition ${
               deliveryStep === 'pickup'
-                ? 'text-sky-600 dark:text-sky-400'
-                : 'text-stone-500 dark:text-stone-400'
+                ? 'bg-sky-900/10 text-sky-900 border-sky-800/15 dark:bg-sky-400/15 dark:text-sky-200 dark:border-sky-400/20'
+                : CUSTOMER_INACTIVE_PILL
             }`}
           >
-            <MapPin className="w-5 h-5" />
+            <MapPin className="w-[18px] h-[18px]" />
             <span>{t('pickups')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setDeliveryStep('transit')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 mx-0.5 rounded-xl border text-[10px] font-semibold transition ${
               deliveryStep === 'transit'
-                ? 'text-sky-600 dark:text-sky-400'
-                : 'text-stone-500 dark:text-stone-400'
+                ? 'bg-sky-900/10 text-sky-900 border-sky-800/15 dark:bg-sky-400/15 dark:text-sky-200 dark:border-sky-400/20'
+                : CUSTOMER_INACTIVE_PILL
             }`}
           >
-            <Bike className="w-5 h-5" />
+            <Bike className="w-[18px] h-[18px]" />
             <span>{t('transit')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setDeliveryStep('doorstep_decision')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
-              deliveryStep === 'doorstep_decision'
-                ? 'text-sky-600 dark:text-sky-400'
-                : 'text-stone-500 dark:text-stone-400'
-            }`}
+            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-sky-800 dark:text-sky-300"
           >
-            <div className="p-1.5 rounded-xl bg-sky-600 text-white shadow-md -mt-3 border-2 border-[#FCF9F4] dark:border-[#1F1B18]">
-              <Printer className="w-5 h-5" />
+            <div className="p-1.5 rounded-xl bg-sky-700 dark:bg-sky-500 text-sky-50 dark:text-stone-950 shadow-sm border border-[#FAF6EE] dark:border-[#1E1A17]">
+              <Printer className="w-[18px] h-[18px]" />
             </div>
             <span>{t('spotPos')}</span>
           </button>
@@ -227,22 +214,22 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           <button
             type="button"
             onClick={() => setDeliveryStep('return_to_shop')}
-            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 mx-0.5 rounded-xl border text-[10px] font-semibold transition ${
               deliveryStep === 'return_to_shop'
-                ? 'text-sky-600 dark:text-sky-400'
-                : 'text-stone-500 dark:text-stone-400'
+                ? 'bg-sky-900/10 text-sky-900 border-sky-800/15 dark:bg-sky-400/15 dark:text-sky-200 dark:border-sky-400/20'
+                : CUSTOMER_INACTIVE_PILL
             }`}
           >
-            <RotateCcw className="w-5 h-5" />
+            <RotateCcw className="w-[18px] h-[18px]" />
             <span>{t('returns')}</span>
           </button>
 
           <button
             type="button"
             onClick={onLogout}
-            className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-stone-500 dark:text-stone-400 hover:text-rose-600"
+            className="flex flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-semibold text-stone-600 dark:text-stone-400 hover:text-rose-700 dark:hover:text-rose-400"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-[18px] h-[18px]" />
             <span>{t('logOut')}</span>
           </button>
         </div>

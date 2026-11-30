@@ -29,17 +29,22 @@
 
 ---
 
+## 🎙️ 100% Public Voice AI (Zero Private APIs · Zero Secret Keys)
+
+- **In-Browser Open-Source Whisper (`onnx-community/whisper-base` via `@huggingface/transformers`)**: Runs locally in a background Web Worker using WebGPU / WebAssembly from public Hugging Face open weights (cached in IndexedDB after first load) — **no OpenAI API keys or private servers required**.
+- **Regional Indian Voice Commands & Audio Feedback**: Supports **10 modes** (`English`, `Hinglish`, `Hindi`, `Bengali`, `Telugu`, `Tamil`, `Marathi`, `Gujarati`, `Kannada`, `Malayalam`) with bundled studio neural `.mp3` clips + standard browser `Web Speech API` (`Browser Mic` instant toggle + `window.speechSynthesis`).
+
+---
+
 ## 🐳 Run with Docker (One Command — Port 3000)
 
-No `.env` file or secret API keys are required to run Rivaat:
+No `.env` file, credentials, or private API keys are needed:
 
 ```bash
 docker compose up --build
 ```
 
 Then open **`http://localhost:3000`** in your browser.
-
-*(Optional environment placeholders are documented in `.env.example`.)*
 
 ---
 

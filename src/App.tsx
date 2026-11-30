@@ -19,15 +19,20 @@ import { GarmentDetailsModal } from './components/GarmentDetailsModal';
 import { TrialCartDrawer } from './components/TrialCartDrawer';
 import { DoorstepTrialModal } from './components/DoorstepTrialModal';
 import { LoginPage } from './components/LoginPage';
-import { VoiceCommandBar } from './components/VoiceCommandBar';
+import { VoiceCommandBar, VoiceChatMessage } from './components/VoiceCommandBar';
 import { AREA_PIN_MAP } from './data/deliveryEstimate';
 import { parseVoiceCommand } from './utils/voiceCommandParser';
 import { getLocalizedSpokenReply, getVoiceLanguageMeta } from './utils/voiceTranslations';
 import {
+  fetchVoiceCapabilities,
+  finishVoiceCapture,
+  getVoiceCapabilities,
+  SelectableMicEngine,
   startVoiceListening,
   stopVoiceListening,
   speakVoiceFeedback,
   stopSpeakingFeedback,
+  VoiceEngineMode,
   VoiceLang,
 } from './utils/voiceEngine';
 import {
@@ -58,6 +63,7 @@ const GARMENT_SALES_DELTAS_KEY = 'rivaat_garment_sales_deltas';
 const ORDERS_HISTORY_KEY = 'rivaat_orders_history';
 const SETTLEMENTS_HISTORY_KEY = 'rivaat_settlements_history';
 const SETTLED_APPLIED_IDS_KEY = 'rivaat_settled_applied_ids';
+const TRIAL_BAG_KEY = 'rivaat_trial_bag';
 
 type SalesDeltaMap = Record<string, { unitsDelta: number; revenueDelta: number }>;
 
@@ -118,6 +124,40 @@ function loadSalesDeltas(): SalesDeltaMap {
 function persistSalesDeltas(deltas: SalesDeltaMap): void {
   try {
     localStorage.setItem(GARMENT_SALES_DELTAS_KEY, JSON.stringify(deltas));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function loadInitialTrialBag(): TrialItem[] {
+  try {
+    const raw = localStorage.getItem(TRIAL_BAG_KEY);
+    if (!raw) return [];
+    const parsed = safeJsonParse<unknown[]>(raw, (v): v is unknown[] => Array.isArray(v));
+    if (!parsed) return [];
+    const seen = new Set<string>();
+    const valid: TrialItem[] = [];
+    for (const item of parsed) {
+      if (!isValidGarment(item)) continue;
+      if (seen.has(item.id)) continue;
+      seen.add(item.id);
+      const rawRec = item as unknown as Record<string, unknown>;
+      valid.push({
+        ...item,
+        selectedSize: stripUnsafeText(rawRec.selectedSize || item.sizes[0] || 'M', 32) || 'M',
+        selectedColor: sanitizeCssHexColor(rawRec.selectedColor || item.colors[0], '#B45309'),
+      });
+      if (valid.length >= 10) break;
+    }
+    return valid;
+  } catch {
+    return [];
+  }
+}
+
+function persistTrialBag(items: TrialItem[]): void {
+  try {
+    localStorage.setItem(TRIAL_BAG_KEY, JSON.stringify(items.slice(0, 10)));
   } catch {
     // ignore storage quota errors
   }
@@ -208,7 +248,7 @@ function persistCustomGarments(list: Garment[]): void {
 }
 
 export const App: React.FC = () => {
-  const { appLang, t } = useLanguage();
+  const { appLang, setAppLang, t } = useLanguage();
   const [sharedOutfitParam, setSharedOutfitParam] = useState<ParsedSharedOutfit | null>(() =>
     parseSharedOutfitFromLocation()
   );
@@ -386,8 +426,8 @@ export const App: React.FC = () => {
     lastSpokenRef.current = null;
   };
 
-  // Customer Bag (Starts Empty) & Persistent Orders / Settlements
-  const [trialItems, setTrialItems] = useState<TrialItem[]>([]);
+  // Customer Bag (Persisted across reloads & tabs) & Persistent Orders / Settlements
+  const [trialItems, setTrialItems] = useState<TrialItem[]>(() => loadInitialTrialBag());
   const [ordersHistory, setOrdersHistory] = useState<TrialOrder[]>(() => loadInitialOrdersHistory());
   const [activeOrder, setActiveOrder] = useState<TrialOrder | null>(() => loadInitialOrdersHistory()[0] || INITIAL_ACTIVE_ORDER);
 
@@ -397,6 +437,18 @@ export const App: React.FC = () => {
   );
   const latestSettlementEvent = settlementHistory[0] || null;
   const settledOrderIdsRef = React.useRef<Set<string>>(new Set(loadSettledAppliedIds()));
+
+  // Live Customer Bag Invoice (reflects exact current cart items; null when bag is empty so empty cart can never print static/stale bill)
+  const customerCartInvoice = React.useMemo<LiveSettlementEvent | null>(() => {
+    if (trialItems.length === 0) return null;
+    return buildSettlementEventFromItems({
+      orderId: 'TRIAL-BAG',
+      customerName: currentUser?.name || 'Customer',
+      paymentMethod: 'Doorstep Trial Bag · ₹0 Advance',
+      keptItems: trialItems,
+      returnedItems: [],
+    });
+  }, [trialItems, currentUser?.name]);
 
   // Real-time Sub-0.1ms Sync State
   const [latestSyncNotification, setLatestSyncNotification] = useState<{
@@ -473,6 +525,8 @@ export const App: React.FC = () => {
         setSettlementHistory(loadInitialSettlementHistory());
       } else if (e.key === CUSTOM_GARMENTS_KEY) {
         setBaseGarments(loadInitialGarments());
+      } else if (e.key === TRIAL_BAG_KEY) {
+        setTrialItems(loadInitialTrialBag());
       }
     };
     window.addEventListener('storage', handleStorageSync);
@@ -503,29 +557,83 @@ export const App: React.FC = () => {
   const [customerSearchQuery, setCustomerSearchQuery] = useState<string>('');
   const [customerSelectedShop, setCustomerSelectedShop] = useState<Shop | null>(null);
   const [voiceOpenShareNonce, setVoiceOpenShareNonce] = useState<number>(0);
+  const [voiceSettleNonce, setVoiceSettleNonce] = useState<number>(0);
+  const [voiceVariant, setVoiceVariant] = useState<{
+    garmentId: string;
+    size?: string;
+    color?: string;
+  } | null>(null);
   const [customerVoiceSignal, setCustomerVoiceSignal] = useState<{
-    type: 'print_bill' | 'view_invoice';
+    type:
+      | 'print_bill'
+      | 'view_invoice'
+      | 'sort'
+      | 'budget'
+      | 'wishlist_view'
+      | 'save_garment'
+      | 'reset';
+    sortBy?: 'featured' | 'price_asc' | 'price_desc' | 'rating' | 'discount';
+    maxPrice?: number | null;
+    showSavedOnly?: boolean;
+    garmentId?: string;
     nonce: number;
   } | null>(null);
   const [shopVoiceSignal, setShopVoiceSignal] = useState<{
-    type: 'quick_upload' | 'sort' | 'search' | 'print_bill' | 'view_invoice';
+    type:
+      | 'quick_upload'
+      | 'sort'
+      | 'search'
+      | 'print_bill'
+      | 'view_invoice'
+      | 'fill_upload'
+      | 'publish_upload';
     value?: string;
+    uploadPayload?: {
+      title: string;
+      category: Garment['category'];
+      price?: number;
+      fabric?: string;
+      colors?: string;
+    };
     nonce: number;
   } | null>(null);
   const [deliveryVoiceSignal, setDeliveryVoiceSignal] = useState<{
-    type: 'payment_mode' | 'show_receipt' | 'hide_receipt' | 'print_bill' | 'advance_step';
+    type:
+      | 'payment_mode'
+      | 'show_receipt'
+      | 'hide_receipt'
+      | 'print_bill'
+      | 'advance_step'
+      | 'set_decision'
+      | 'confirm_payment';
     value?: string;
+    decision?: 'keep' | 'return';
+    garmentId?: string;
+    applyAll?: boolean;
+    received?: boolean;
     nonce: number;
   } | null>(null);
 
   const [isVoiceBarOpen, setIsVoiceBarOpen] = useState<boolean>(false);
   const [isVoiceListening, setIsVoiceListening] = useState<boolean>(false);
+  const [isVoiceTranscribing, setIsVoiceTranscribing] = useState<boolean>(false);
+  const [voiceAudioLevel, setVoiceAudioLevel] = useState<number>(0);
+  const [preferredMicEngine, setPreferredMicEngine] = useState<SelectableMicEngine>('open-whisper');
+  const [voiceModelProgress, setVoiceModelProgress] = useState<{ percent: number; detail: string } | null>(null);
+  const [voiceEngineMode, setVoiceEngineMode] = useState<VoiceEngineMode>(() => getVoiceCapabilities('open-whisper').mode);
   const [voiceLang, setVoiceLang] = useState<VoiceLang>(() => appLang);
   const [ttsEnabled, setTtsEnabled] = useState<boolean>(true);
   const [interimTranscript, setInterimTranscript] = useState<string>('');
   const [lastTranscript, setLastTranscript] = useState<string>('');
   const [voiceFeedback, setVoiceFeedback] = useState<string | null>(null);
   const [voiceFeedbackKind, setVoiceFeedbackKind] = useState<'success' | 'error' | 'info'>('info');
+  const [voiceChatHistory, setVoiceChatHistory] = useState<VoiceChatMessage[]>([]);
+
+  React.useEffect(() => {
+    void fetchVoiceCapabilities().then(() => {
+      setVoiceEngineMode(getVoiceCapabilities(preferredMicEngine).mode);
+    });
+  }, [preferredMicEngine]);
 
   const handleAppLanguageChange = (nextLang: AppLanguageCode) => {
     setVoiceLang(nextLang);
@@ -536,6 +644,10 @@ export const App: React.FC = () => {
   React.useEffect(() => {
     persistCustomGarments(baseGarments);
   }, [baseGarments]);
+
+  React.useEffect(() => {
+    persistTrialBag(trialItems);
+  }, [trialItems]);
 
   React.useEffect(() => () => stopVoiceListening(), []);
 
@@ -741,7 +853,7 @@ export const App: React.FC = () => {
         ? garments.filter((g) => g.shopId === currentShop.id)
         : currentDashboard === 'customer'
         ? garments
-        : [];
+        : activeOrder?.items || [];
 
     const action = parseVoiceCommand(clean, {
       currentDashboard,
@@ -749,23 +861,69 @@ export const App: React.FC = () => {
       shops,
       areas: Object.keys(AREA_PIN_MAP),
       selectedGarmentForDetails: currentDashboard === 'customer' ? selectedGarmentForDetails : null,
+      trialItems,
+      activeOrder,
+      currentShop,
       lang: voiceLang,
     });
 
     const replyLang = action.replyLang || voiceLang;
     const isSuccess = action.type !== 'UNRECOGNIZED';
-    setVoiceFeedbackKind(isSuccess ? 'success' : 'error');
-    setVoiceFeedback(
-      replyLang !== 'en-IN' && action.spokenText && action.spokenText !== action.summary
+    const displayReply =
+      replyLang !== 'en-IN' &&
+      action.spokenText &&
+      action.spokenText !== action.summary &&
+      action.type !== 'CHAT_REPLY'
         ? `${action.summary} — “${action.spokenText}”`
-        : action.summary
-    );
-    lastSpokenRef.current = { spokenText: action.spokenText, voiceClip: action.voiceClip, lang: replyLang };
-    speakVoiceFeedback(action.spokenText, ttsEnabled, replyLang, action.voiceClip);
+        : action.summary;
+
+    setVoiceFeedbackKind(isSuccess ? (action.type === 'CHAT_REPLY' ? 'info' : 'success') : 'error');
+    setVoiceFeedback(displayReply);
+    setVoiceChatHistory((prev) => [
+      ...prev.slice(-14),
+      { id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, sender: 'user', text: clean },
+      {
+        id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        sender: 'assistant',
+        text: displayReply,
+        kind: isSuccess ? (action.type === 'CHAT_REPLY' ? 'info' : 'success') : 'error',
+      },
+    ]);
+    lastSpokenRef.current = {
+      spokenText: action.spokenText,
+      voiceClip: action.voiceClip,
+      lang: replyLang,
+      preferDynamicTts: action.preferDynamicTts,
+    };
+    speakVoiceFeedback(action.spokenText, ttsEnabled, replyLang, {
+      clipKey: action.voiceClip,
+      preferDynamicTts: action.preferDynamicTts,
+    });
 
     const nextNonce = Date.now() + Math.floor(Math.random() * 1000);
 
     switch (action.type) {
+      case 'CHANGE_LANGUAGE':
+        setAppLang(action.targetLang);
+        setVoiceLang(action.targetLang);
+        break;
+      case 'VOICE_HELP':
+        break;
+      case 'CHAT_REPLY':
+        if (
+          currentDashboard === 'customer' &&
+          (action.filterCategory || action.filterMaxPrice !== undefined || action.filterQuery || action.filterArea)
+        ) {
+          setCustomerSelectedShop(null);
+          if (action.filterArea) setSelectedArea(action.filterArea);
+          setCustomerTab('shop');
+          if (action.filterCategory) setCustomerCategory(action.filterCategory);
+          if (action.filterQuery) setCustomerSearchQuery(action.filterQuery);
+          if (action.filterMaxPrice !== undefined) {
+            setCustomerVoiceSignal({ type: 'budget', maxPrice: action.filterMaxPrice, nonce: nextNonce });
+          }
+        }
+        break;
       case 'THEME_DARK':
         setTheme('dark');
         break;
@@ -801,9 +959,9 @@ export const App: React.FC = () => {
       case 'VIEW_INVOICE': {
         const signalType = action.type === 'PRINT_BILL' ? 'print_bill' : 'view_invoice';
         if (currentDashboard === 'customer') {
-          if (!latestSettlementEvent) {
+          if (trialItems.length === 0 || !customerCartInvoice) {
             setVoiceFeedbackKind('info');
-            setVoiceFeedback('No settled bill yet — book & settle a trial first or inspect an outfit.');
+            setVoiceFeedback('Your bag is empty — add items to the bag first before viewing or printing an invoice.');
           } else {
             setCustomerVoiceSignal({ type: signalType, nonce: nextNonce });
           }
@@ -847,6 +1005,88 @@ export const App: React.FC = () => {
         setCustomerTab('shop');
         setCustomerCategory(action.category);
         setCustomerSearchQuery(action.query || '');
+        if (action.maxPrice !== undefined) {
+          setCustomerVoiceSignal({ type: 'budget', maxPrice: action.maxPrice, nonce: nextNonce });
+        }
+        break;
+      case 'SET_PRICE_FILTER':
+        if (currentDashboard !== 'customer') break;
+        setCustomerSelectedShop(null);
+        if (action.area) setSelectedArea(action.area);
+        setCustomerTab('shop');
+        setCustomerCategory(action.category || 'All');
+        setCustomerSearchQuery(action.query || '');
+        setCustomerVoiceSignal({ type: 'budget', maxPrice: action.maxPrice, nonce: nextNonce });
+        break;
+      case 'SET_CUSTOMER_SORT':
+        if (currentDashboard !== 'customer') break;
+        setCustomerVoiceSignal({ type: 'sort', sortBy: action.sortBy, nonce: nextNonce });
+        break;
+      case 'TOGGLE_WISHLIST_VIEW':
+        if (currentDashboard !== 'customer') break;
+        setCustomerVoiceSignal({
+          type: 'wishlist_view',
+          showSavedOnly: action.showSavedOnly,
+          nonce: nextNonce,
+        });
+        break;
+      case 'SAVE_GARMENT':
+        if (currentDashboard !== 'customer') break;
+        setCustomerVoiceSignal({
+          type: 'save_garment',
+          garmentId: action.garment.id,
+          nonce: nextNonce,
+        });
+        break;
+      case 'SELECT_VARIANT': {
+        if (currentDashboard !== 'customer') break;
+        const target = action.garment || selectedGarmentForDetails;
+        if (target) {
+          setVoiceVariant({
+            garmentId: target.id,
+            size: action.size,
+            color: action.colorHex,
+          });
+          if (action.addToBag) {
+            handleAddToTrial(
+              target,
+              action.size || target.sizes[0],
+              action.colorHex || target.colors[0]
+            );
+          } else if (!selectedGarmentForDetails) {
+            setSelectedGarmentForDetails(target);
+          }
+        }
+        break;
+      }
+      case 'REMOVE_FROM_BAG':
+        if (currentDashboard !== 'customer') break;
+        if (action.clearAll) {
+          setTrialItems([]);
+        } else if (action.garment) {
+          handleRemoveFromTrial(action.garment.id);
+        } else if (trialItems.length > 0) {
+          handleRemoveFromTrial(trialItems[trialItems.length - 1].id);
+        }
+        break;
+      case 'BOOK_HOME_TRIAL':
+        if (currentDashboard !== 'customer') break;
+        if (trialItems.length > 0) {
+          handleBookTrial({});
+          setIsCartOpen(false);
+        } else {
+          setIsCartOpen(true);
+          setVoiceFeedbackKind('info');
+          setVoiceFeedback('Your Home Trial Bag is empty — add an outfit first to book a ₹0 home trial.');
+        }
+        break;
+      case 'PLACE_FINAL_ORDER':
+        if (currentDashboard !== 'customer') break;
+        if (isTrialRoomOpen && activeOrder) {
+          setVoiceSettleNonce((n) => n + 1);
+        } else if (activeOrder) {
+          setIsTrialRoomOpen(true);
+        }
         break;
       case 'RESET_FILTERS':
         if (currentDashboard !== 'customer') break;
@@ -854,6 +1094,7 @@ export const App: React.FC = () => {
         setCustomerTab('shop');
         setCustomerCategory('All');
         setCustomerSearchQuery('');
+        setCustomerVoiceSignal({ type: 'reset', nonce: nextNonce });
         break;
       case 'SEARCH_QUERY':
         if (currentDashboard === 'shopkeeper') {
@@ -896,6 +1137,25 @@ export const App: React.FC = () => {
         if (currentDashboard !== 'shopkeeper') break;
         setShopVoiceSignal({ type: 'quick_upload', nonce: nextNonce });
         break;
+      case 'VOICE_FILL_UPLOAD':
+        if (currentDashboard !== 'shopkeeper') break;
+        setShopTab('upload');
+        setShopVoiceSignal({
+          type: 'fill_upload',
+          uploadPayload: {
+            title: action.title,
+            category: action.category,
+            price: action.price,
+            fabric: action.fabric,
+            colors: action.colors,
+          },
+          nonce: nextNonce,
+        });
+        break;
+      case 'SHOP_PUBLISH_UPLOAD':
+        if (currentDashboard !== 'shopkeeper') break;
+        setShopVoiceSignal({ type: 'publish_upload', nonce: nextNonce });
+        break;
       case 'SHOP_SORT':
         if (currentDashboard !== 'shopkeeper') break;
         setShopVoiceSignal({ type: 'sort', value: action.sortBy, nonce: nextNonce });
@@ -907,6 +1167,24 @@ export const App: React.FC = () => {
       case 'ADVANCE_DELIVERY_STEP':
         if (currentDashboard !== 'delivery') break;
         setDeliveryVoiceSignal({ type: 'advance_step', nonce: nextNonce });
+        break;
+      case 'DELIVERY_SET_ITEM_DECISION':
+        if (currentDashboard !== 'delivery') break;
+        setDeliveryVoiceSignal({
+          type: 'set_decision',
+          decision: action.decision,
+          applyAll: action.applyAll,
+          garmentId: action.garment?.id,
+          nonce: nextNonce,
+        });
+        break;
+      case 'DELIVERY_CONFIRM_PAYMENT':
+        if (currentDashboard !== 'delivery') break;
+        setDeliveryVoiceSignal({
+          type: 'confirm_payment',
+          received: action.received,
+          nonce: nextNonce,
+        });
         break;
       case 'SET_PAYMENT_MODE':
         if (currentDashboard !== 'delivery') break;
@@ -926,25 +1204,52 @@ export const App: React.FC = () => {
 
   const executeVoiceCommandRef = React.useRef(executeVoiceCommand);
   executeVoiceCommandRef.current = executeVoiceCommand;
-  const lastSpokenRef = React.useRef<{ spokenText: string; voiceClip: string; lang?: VoiceLang } | null>(null);
+  const lastSpokenRef = React.useRef<{
+    spokenText: string;
+    voiceClip: string;
+    lang?: VoiceLang;
+    preferDynamicTts?: boolean;
+  } | null>(null);
 
-  const beginVoiceSession = (overrideLang?: VoiceLang) => {
+  const beginVoiceSession = (overrideLang?: VoiceLang, overrideEngine?: SelectableMicEngine) => {
     const activeLang = overrideLang ?? voiceLang;
+    const activePreferredEngine = overrideEngine ?? preferredMicEngine;
     const meta = getVoiceLanguageMeta(activeLang);
     setInterimTranscript('');
+    setIsVoiceTranscribing(false);
+    setVoiceAudioLevel(0);
     setIsVoiceListening(true);
     setVoiceFeedbackKind('info');
     setVoiceFeedback(`Listening for ${meta.englishName} (${meta.nativeName}) command…`);
 
     startVoiceListening({
       lang: activeLang,
+      preferredEngine: activePreferredEngine,
       onInterim: (text) => setInterimTranscript(text),
-      onResult: (transcript) => {
+      onAudioLevel: (lvl) => setVoiceAudioLevel(lvl),
+      onModelProgress: (percent, detail) => {
+        setVoiceModelProgress(percent >= 100 ? null : { percent, detail });
+      },
+      onTranscribing: () => {
         setIsVoiceListening(false);
+        setIsVoiceTranscribing(true);
+        setVoiceAudioLevel(0);
+        setVoiceFeedbackKind('info');
+        setVoiceFeedback(`Transcribing ${meta.englishName} voice locally with Open Whisper…`);
+      },
+      onResult: (transcript, resultMeta) => {
+        setIsVoiceListening(false);
+        setIsVoiceTranscribing(false);
+        setVoiceAudioLevel(0);
+        if (resultMeta?.engine) {
+          setVoiceEngineMode(resultMeta.engine);
+        }
         executeVoiceCommandRef.current(transcript);
       },
       onError: (msg, code) => {
         setIsVoiceListening(false);
+        setIsVoiceTranscribing(false);
+        setVoiceAudioLevel(0);
         const isEmbeddedBlock = code === 'network' || code === 'unsupported';
         setVoiceFeedbackKind(isEmbeddedBlock ? 'info' : 'error');
         setVoiceFeedback(msg);
@@ -960,6 +1265,8 @@ export const App: React.FC = () => {
       },
       onEnd: () => {
         setIsVoiceListening(false);
+        setIsVoiceTranscribing(false);
+        setVoiceAudioLevel(0);
       },
     });
   };
@@ -1029,7 +1336,7 @@ export const App: React.FC = () => {
             selectedArea={selectedArea}
             setSelectedArea={setSelectedArea}
             latestSyncNotification={latestSyncNotification}
-            latestSettlementEvent={latestSettlementEvent}
+            latestSettlementEvent={customerCartInvoice}
             activeTab={customerTab}
             onTabChange={setCustomerTab}
             selectedCategory={customerCategory}
@@ -1073,12 +1380,16 @@ export const App: React.FC = () => {
         <GarmentDetailsModal
           garment={selectedGarmentForDetails}
           initialSize={
-            sharedOutfitParam?.outfitId === selectedGarmentForDetails.id
+            voiceVariant?.garmentId === selectedGarmentForDetails.id && voiceVariant.size
+              ? voiceVariant.size
+              : sharedOutfitParam?.outfitId === selectedGarmentForDetails.id
               ? sharedOutfitParam.size
               : undefined
           }
           initialColor={
-            sharedOutfitParam?.outfitId === selectedGarmentForDetails.id
+            voiceVariant?.garmentId === selectedGarmentForDetails.id && voiceVariant.color
+              ? voiceVariant.color
+              : sharedOutfitParam?.outfitId === selectedGarmentForDetails.id
               ? sharedOutfitParam.color
               : undefined
           }
@@ -1104,23 +1415,45 @@ export const App: React.FC = () => {
       <VoiceCommandBar
         isOpen={isVoiceBarOpen}
         isListening={isVoiceListening}
+        isTranscribing={isVoiceTranscribing}
+        audioLevel={voiceAudioLevel}
+        engineMode={voiceEngineMode}
+        preferredEngine={preferredMicEngine}
+        modelProgress={voiceModelProgress}
         lang={voiceLang}
         ttsEnabled={ttsEnabled}
         interimTranscript={interimTranscript}
         lastTranscript={lastTranscript}
         feedbackMessage={voiceFeedback}
         feedbackKind={voiceFeedbackKind}
+        chatMessages={voiceChatHistory}
+        onClearChat={() => setVoiceChatHistory([])}
         hasReplayableVoice={Boolean(lastSpokenRef.current)}
         currentDashboard={currentDashboard}
+        onChangePreferredEngine={(nextEngine) => {
+          stopVoiceListening();
+          setIsVoiceListening(false);
+          setIsVoiceTranscribing(false);
+          setPreferredMicEngine(nextEngine);
+          setVoiceEngineMode(getVoiceCapabilities(nextEngine).mode);
+          setVoiceFeedbackKind('info');
+          setVoiceFeedback(
+            nextEngine === 'open-whisper'
+              ? 'Switched to Public Open-Source Whisper (in-browser AI, zero API keys).'
+              : 'Switched to Browser Mic (instant W3C Web Speech API).'
+          );
+        }}
         onClose={() => {
           stopVoiceListening();
           stopSpeakingFeedback();
           setIsVoiceListening(false);
+          setIsVoiceTranscribing(false);
+          setVoiceAudioLevel(0);
           setIsVoiceBarOpen(false);
         }}
         onToggleListen={() => {
           if (isVoiceListening) {
-            stopVoiceListening();
+            finishVoiceCapture();
             setIsVoiceListening(false);
           } else {
             beginVoiceSession();
@@ -1151,12 +1484,10 @@ export const App: React.FC = () => {
         }}
         onReplayVoice={() => {
           if (lastSpokenRef.current) {
-            speakVoiceFeedback(
-              lastSpokenRef.current.spokenText,
-              true,
-              lastSpokenRef.current.lang || voiceLang,
-              lastSpokenRef.current.voiceClip
-            );
+            speakVoiceFeedback(lastSpokenRef.current.spokenText, true, lastSpokenRef.current.lang || voiceLang, {
+              clipKey: lastSpokenRef.current.voiceClip,
+              preferDynamicTts: lastSpokenRef.current.preferDynamicTts,
+            });
           }
         }}
         onRunCommandText={executeVoiceCommand}
@@ -1181,6 +1512,7 @@ export const App: React.FC = () => {
       {isTrialRoomOpen && activeOrder && (
         <DoorstepTrialModal
           order={activeOrder}
+          voiceSettleNonce={voiceSettleNonce}
           onClose={() => setIsTrialRoomOpen(false)}
           onSettled={handleSettledOrder}
         />

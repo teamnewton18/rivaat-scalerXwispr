@@ -38,7 +38,7 @@ export const APP_TRANSLATIONS = {
     // Common & Navigation
     brandName: 'Rivaat',
     brandTagline: 'Local Boutiques, Tried at Home • ₹0 Doorstep Trial',
-    footerSubtitle: 'Local boutiques, doorstep home trials & same-day delivery',
+    footerSubtitle: 'Local boutiques · ₹0 doorstep trial',
     footerEmpowering: "Empowering India's Local Clothing Retailers.",
     loggedInAs: 'Logged in as',
     logOutSwitch: 'Log Out / Switch Account',
@@ -71,7 +71,7 @@ export const APP_TRANSLATIONS = {
 
     // Login Page
     loginWelcomeTitle: 'Welcome to Rivaat',
-    loginWelcomeSubtitle: 'Sign in or create an account, or browse nearby outfits directly as a customer.',
+    loginWelcomeSubtitle: 'Sign in or browse nearby boutiques as a guest.',
     skipToCustomerShort: 'Skip to Customer Page',
     continueAs: 'Continue as',
     subCustomer: '₹0 Home Trial • Max 10 Outfits',
@@ -95,10 +95,10 @@ export const APP_TRANSLATIONS = {
     tabDesignerOutfits: 'Designer Outfits',
     tabLocalBoutiques: 'Iconic Boutiques',
     savedLabel: 'Saved',
-    heroBadge: "Wedding & Festive Vault ’26 · Delhi Ateliers",
+    heroBadge: "Festive Vault ’26 · Delhi Ateliers",
     heroTitle: 'Heirloom Silk & Handlooms, Tried in Your Living Room.',
     heroDesc:
-      'Curated directly from generational shops of Chandni Chowk, Karol Bagh, Lajpat Nagar & South Ex. Try up to 10 outfits at home for ₹0 advance — inspect drape & weave with family before paying a single rupee.',
+      'Curated from Delhi heritage boutiques. Try up to 10 outfits at home for ₹0 advance — pay only for what you keep.',
     heroExploreCta: 'Explore Festive Collection',
     heroBrowseShopsCta: 'Browse Heritage Boutiques',
     trustSilkMark: 'Silk Mark & Handloom Verified',
@@ -110,7 +110,7 @@ export const APP_TRANSLATIONS = {
     step2Sub: 'Free 30-min home trial visit',
     step3Title: 'Pay Only What You Keep',
     step3Sub: 'Spot UPI / card / cash bill',
-    searchPlaceholder: 'Search outfits, fabrics, shops, areas (e.g. Banarasi, Kurta, Chandni Chowk)...',
+    searchPlaceholder: 'Search outfits, fabrics, shops...',
     curatedRackHeading: 'Curated Boutique Rack',
     savedWardrobeHeading: 'Saved Wardrobe',
     sortLabel: 'Sort:',
@@ -127,7 +127,7 @@ export const APP_TRANSLATIONS = {
     catDresses: 'Dresses',
     resetFilters: 'Reset Filters',
     iconicDirectoryHeading: 'Iconic Heritage Boutiques of Delhi',
-    iconicDirectorySub: 'Browse directly from generational master weavers and heritage boutiques.',
+    iconicDirectorySub: 'Generational master weavers and trusted Delhi ateliers.',
     allBazaars: 'All Historic Bazaars',
     showAllBoutiques: 'Show All Boutiques',
     tryAtHome: 'Try at Home',
@@ -227,7 +227,7 @@ export const APP_TRANSLATIONS = {
     returns: 'Wapasi',
 
     loginWelcomeTitle: 'Rivaat mein Swagat Hai',
-    loginWelcomeSubtitle: 'Apna account kholein ya bina login kiye seedha aas-paas ki dukaans ke kapde dekhein.',
+    loginWelcomeSubtitle: 'Account kholein ya guest ke roop mein nearby outfits dekhein.',
     skipToCustomerShort: 'Seedha Kapde Dekhein',
     continueAs: 'Kis roop mein aage badhein',
     subCustomer: '₹0 Home Trial • Max 10 Kapde',
@@ -253,7 +253,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: "Shaadi & Festive Collection ’26 · Delhi Dukaans",
     heroTitle: 'Asli Silk aur Handloom Kapde, Ab Apne Ghar Par Try Karein.',
     heroDesc:
-      'Chandni Chowk, Karol Bagh, Lajpat Nagar aur South Ex ki bharosemand dukaans se seedha ghar par ₹0 advance mein 10 tak outfits mangwayein — family ke saath try karein aur jo pasand aaye sirf usi ka payment karein.',
+      'Delhi heritage boutiques se ₹0 advance mein 10 outfits ghar mangwayein — pasand aaye toh hi payment karein.',
     heroExploreCta: 'Festive Collection Dekhein',
     heroBrowseShopsCta: 'Heritage Dukaans Dekhein',
     trustSilkMark: 'Silk Mark & Asli Handloom',
@@ -265,7 +265,7 @@ export const APP_TRANSLATIONS = {
     step2Sub: 'Ghar par 30-min free trial visit',
     step3Title: 'Sirf Pasand Aaye Kapdon Ka Bill',
     step3Sub: 'Spot par UPI, card ya cash dein',
-    searchPlaceholder: 'Kapde, fabric, dukaan ya area search karein (e.g. Banarasi, Kurta, Chandni Chowk)...',
+    searchPlaceholder: 'Kapde, fabric ya boutique search karein...',
     curatedRackHeading: 'Chune Hue Boutique Outfits',
     savedWardrobeHeading: 'Saved Pasandida Kapde',
     sortLabel: 'Sort:',
@@ -405,7 +405,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: 'विवाह और उत्सव संग्रह ’26 · दिल्ली बुटीक',
     heroTitle: 'असली सिल्क और हैंडलूम, अब अपने घर पर आज़माएं।',
     heroDesc:
-      'चांदनी चौक, करोल बाग, लाजपत नगर और साउथ एक्स की भरोसेमंद दुकानों से ₹0 एडवांस पर 10 तक कपड़े घर मंगाएं — परिवार के साथ पहनकर देखें और केवल पसंद आए कपड़ों का भुगतान करें।',
+      'दिल्ली के हेरिटेज बुटीक से ₹0 एडवांस पर 10 तक कपड़े घर मंगाएं — पसंद आएं तभी भुगतान करें।',
     heroExploreCta: 'उत्सव संग्रह देखें',
     heroBrowseShopsCta: 'प्रसिद्ध दुकानें देखें',
     trustSilkMark: 'सिल्क मार्क और हैंडलूम प्रमाणित',
@@ -417,7 +417,7 @@ export const APP_TRANSLATIONS = {
     step2Sub: 'घर पर 30 मिनट का फ्री ट्रायल',
     step3Title: 'केवल पसंद आए कपड़ों का बिल',
     step3Sub: 'स्पॉट पर UPI, कार्ड या नकद भुगतान',
-    searchPlaceholder: 'कपड़े, फैब्रिक, दुकान या क्षेत्र खोजें (जैसे बनारसी, कुर्ता, चांदनी चौक)...',
+    searchPlaceholder: 'कपड़े, फैब्रिक या बुटीक खोजें...',
     curatedRackHeading: 'चुने हुए बुटीक परिधान',
     savedWardrobeHeading: 'सहेजे गए परिधान',
     sortLabel: 'क्रम:',
@@ -557,7 +557,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: 'উৎসব ও বিবাহ সংগ্রহ ’২৬ · দিল্লি বুটিক',
     heroTitle: 'খাঁটি সিল্ক ও হ্যান্ডলুম, এবার আপনার বসার ঘরেই ট্রায়াল করুন।',
     heroDesc:
-      'চাঁদনি চক, করোল বাগ, লাজপত নগর ও সাউথ এক্সের বিশ্বস্ত দোকান থেকে ₹0 অগ্রিমে ১০টি পর্যন্ত পোশাক বাড়িতে আনুন — পরিবারের সাথে দেখে কেবল পছন্দের পোশাকের দাম দিন।',
+      'দিল্লির ঐতিহ্যবাহী বুটিক থেকে ₹0 অগ্রিমে ১০টি পর্যন্ত পোশাক বাড়িতে আনুন — পছন্দ হলেই দাম দিন।',
     heroExploreCta: 'উৎসবের কালেকশন দেখুন',
     heroBrowseShopsCta: 'ঐতিহ্যবাহী দোকান দেখুন',
     trustSilkMark: 'সিল্ক মার্ক ও হ্যান্ডলুম যাচাইকৃত',
@@ -709,7 +709,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: 'వివాహ & పండుగ కలెక్షన్ ’26 · ఢిల్లీ బొటిక్స్',
     heroTitle: 'అసలైన సిల్క్ & హ్యాండ్లూమ్, మీ ఇంటి వద్దే ట్రయ్ చేయండి.',
     heroDesc:
-      'చాందినీ చౌక్, కరోల్ బాగ్, లజ్‌పత్ నగర్ & సౌత్ ఎక్స్ షాపుల నుండి ₹0 అడ్వాన్స్‌తో 10 దుస్తుల వరకు ఇంటికి తెప్పించుకుని కుటుంబంతో పరిశీలించండి.',
+      'ఢిల్లీ హెరిటేజ్ బొటిక్‌ల నుండి ₹0 అడ్వాన్స్‌తో 10 దుస్తులు ఇంటికి తెప్పించి నచ్చినవి మాత్రమే కొనండి.',
     heroExploreCta: 'ఫెస్టివ్ కలెక్షన్ చూడండి',
     heroBrowseShopsCta: 'హెరిటేజ్ షాపులు చూడండి',
     trustSilkMark: 'సిల్క్ మార్క్ & హ్యాండ్లూమ్ సర్టిఫైడ్',
@@ -861,7 +861,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: 'திருமண & பண்டிகை தொகுப்பு ’26 · டெல்லி',
     heroTitle: 'அசல் பட்டு மற்றும் கைத்தறி ஆடைகள், உங்கள் வீட்டிலேயே முயற்சிக்கவும்.',
     heroDesc:
-      'சாந்தினி சௌக், கரோல் பாக், லஜ்பத் நகர் கடைகளிலிருந்து ₹0 முன்பணத்தில் 10 ஆடைகள் வரை வீட்டிற்கு வரவழைத்து குடும்பத்துடன் பார்த்துப் பிடித்தவற்றிற்கு மட்டும் பணம் செலுத்துங்கள்.',
+      'டெல்லி பாரம்பரிய கடைகளிலிருந்து ₹0 முன்பணத்தில் 10 ஆடைகள் வீட்டில் முயற்சித்து பிடித்ததை மட்டும் வாங்குங்கள்.',
     heroExploreCta: 'பண்டிகை ஆடைகளைப் பார்க்க',
     heroBrowseShopsCta: 'பாரம்பரிய கடைகளைப் பார்க்க',
     trustSilkMark: 'சில்க் மார்க் & கைத்தறி சான்றளிக்கப்பட்டது',
@@ -1013,7 +1013,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: 'लग्न आणि सण संग्रह ’२६ · दिल्ली बुटीक्स',
     heroTitle: 'अस्सल सिल्क आणि हँडलूम, आता घरबसल्या तपासून पहा.',
     heroDesc:
-      'चांदनी चौक, करोल बाग, लाजपत नगर व साऊथ एक्सच्या दुकानांमधून ₹0 आगाऊ शुल्कात १० पर्यंत कपडे घरी मागवा — कुटुंबासोबत पाहून फक्त आवडलेल्या कपड्यांचेच पैसे द्या.',
+      'दिल्लीच्या हेरिटेज बुटीकमधून ₹0 आगाऊ शुल्कात १० पर्यंत कपडे घरी पहा — आवडल्यास पैसे द्या.',
     heroExploreCta: 'उत्सव संग्रह पहा',
     heroBrowseShopsCta: 'पारंपारिक दुकाने पहा',
     trustSilkMark: 'सिल्क मार्क आणि हँडलूम प्रमाणित',
@@ -1165,7 +1165,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: 'લગ્ન અને તહેવાર કલેક્શન ’૨૬ · દિલ્હી',
     heroTitle: 'અસલી સિલ્ક અને હેન્ડલૂમ, હવે ઘરે જ ટ્રાય કરો.',
     heroDesc:
-      'ચાંદની ચોક, કરોલ બાગ, લાજપત નગર અને સાઉથ એક્સની વિશ્વસનીય દુકાનોમાંથી ₹0 એડવાન્સમાં ૧૦ સુધી કપડાં ઘરે મંગાવો અને પરિવાર સાથે પસંદ પડે તેનું જ બિલ ચૂકવો.',
+      'દિલ્હીના હેરિટેજ બુટીકમાંથી ₹0 એડવાન્સમાં ૧૦ સુધી કપડાં ઘરે મંગાવો — પસંદ પડે તેનું જ ચૂકવો.',
     heroExploreCta: 'ફેસ્ટિવ કલેક્શન જુઓ',
     heroBrowseShopsCta: 'હેરિટેજ દુકાનો જુઓ',
     trustSilkMark: 'સિલ્ક માર્ક અને હેન્ડલૂમ પ્રમાણિત',
@@ -1317,7 +1317,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: 'ಮದುವೆ & ಹಬ್ಬದ ಸಂಗ್ರಹ ’26 · ದೆಹಲಿ',
     heroTitle: 'ಅಸಲಿ ರೇಷ್ಮೆ ಮತ್ತು ಕೈಮಗ್ಗ, ನಿಮ್ಮ ಮನೆಯಲ್ಲಿಯೇ ಟ್ರೈ ಮಾಡಿ.',
     heroDesc:
-      'ಚಾಂದಿನಿ ಚೌಕ್, ಕರೋಲ್ ಬಾಗ್, ಲಜಪತ್ ನಗರ ಅಂಗಡಿಗಳಿಂದ ₹0 ಮುಂಗಡದಲ್ಲಿ 10 ಬಟ್ಟೆಗಳವರೆಗೆ ಮನೆಗೆ ತರಿಸಿ ಕುಟುಂಬದೊಂದಿಗೆ ಪರಿಶೀಲಿಸಿ ಇಷ್ಟವಾದದ್ದಕ್ಕೆ ಮಾತ್ರ ಪಾವತಿಸಿ.',
+      'ದೆಹಲಿಯ ಪಾರಂಪರಿಕ ಬೊಟಿಕ್‌ಗಳಿಂದ ₹0 ಮುಂಗಡದಲ್ಲಿ 10 ಬಟ್ಟೆಗಳನ್ನು ಮನೆಯಲ್ಲಿ ಟ್ರೈ ಮಾಡಿ ಇಷ್ಟವಾದದ್ದಕ್ಕೆ ಮಾತ್ರ ಪಾವತಿಸಿ.',
     heroExploreCta: 'ಹಬ್ಬದ ಸಂಗ್ರಹ ನೋಡಿ',
     heroBrowseShopsCta: 'ಪಾರಂಪರಿಕ ಅಂಗಡಿಗಳು ನೋಡಿ',
     trustSilkMark: 'ಸಿಲ್ಕ್ ಮಾರ್ಕ್ & ಕೈಮಗ್ಗ ಪ್ರಮಾಣಿತ',
@@ -1469,7 +1469,7 @@ export const APP_TRANSLATIONS = {
     heroBadge: 'വിവാഹ & ഉത്സവ ശേഖരം ’26 · ഡൽഹി',
     heroTitle: 'ഒറിജിനൽ സിൽക്കും കൈത്തറിയും, ഇപ്പോൾ വീട്ടിലിരുന്ന് ട്രയൽ ചെയ്യാം.',
     heroDesc:
-      'ചാന്ദ്നി ചൗക്ക്, കരോൾ ബാഗ്, ലജ്പത് നഗർ കടകളിൽ നിന്ന് ₹0 അഡ്വാൻസിൽ 10 വസ്ത്രങ്ങൾ വരെ വീട്ടിൽ എത്തിച്ച് കുടുംബത്തോടൊപ്പം പരിശോധിച്ച് ഇഷ്ടപ്പെട്ടതിന് മാത്രം പണം നൽകൂ.',
+      'ഡൽഹിയിലെ പാരമ്പര്യ ബോട്ടിക്കുകളിൽ നിന്ന് ₹0 അഡ്വാൻസിൽ 10 വസ്ത്രങ്ങൾ വീട്ടിൽ പരീക്ഷിച്ച് ഇഷ്ടമുള്ളവയ്ക്ക് മാത്രം പണം നൽകൂ.',
     heroExploreCta: 'ശേഖരം കാണുക',
     heroBrowseShopsCta: 'പ്രസിദ്ധ കടകൾ കാണുക',
     trustSilkMark: 'സിൽക്ക് മാർക്ക് & കൈത്തറി അംഗീകൃതം',

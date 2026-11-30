@@ -3,6 +3,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  handleCapabilitiesRequest,
+  handleSpeakRequest,
+  handleTranscribeRequest,
+} from './api/_lib/voiceProxy.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, 'dist');
@@ -12,6 +17,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
@@ -27,12 +34,12 @@ const MIME_TYPES = {
 
 const BASE_CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval' blob:",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' https://images.unsplash.com data: blob:",
   "media-src 'self' blob:",
-  "connect-src 'self' https://images.unsplash.com",
+  "connect-src 'self' https://images.unsplash.com https://huggingface.co https://*.huggingface.co https://hf.co https://*.hf.co https://cdn-lfs.huggingface.co https://cdn-lfs.hf.co https://*.xethub.com https://cdn.jsdelivr.net",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -108,6 +115,20 @@ function isInsideDist(targetPath) {
 }
 
 const server = http.createServer((req, res) => {
+  const apiPath = (req.url || '/').split('?')[0].split('#')[0];
+  if (apiPath === '/api/voice/capabilities') {
+    void handleCapabilitiesRequest(req, res, buildSecurityHeaders(req));
+    return;
+  }
+  if (apiPath === '/api/voice/transcribe') {
+    void handleTranscribeRequest(req, res, buildSecurityHeaders(req));
+    return;
+  }
+  if (apiPath === '/api/voice/speak') {
+    void handleSpeakRequest(req, res, buildSecurityHeaders(req));
+    return;
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     sendPlainError(res, req, 405, 'Method Not Allowed', { Allow: 'GET, HEAD' });
     return;

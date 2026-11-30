@@ -58,7 +58,21 @@ interface CustomerDashboardProps {
   onSearchChange?: (q: string) => void;
   selectedShopDetail?: Shop | null;
   onSelectShopDetail?: (shop: Shop | null) => void;
-  voiceSignal?: { type: 'print_bill' | 'view_invoice'; nonce: number } | null;
+  voiceSignal?: {
+    type:
+      | 'print_bill'
+      | 'view_invoice'
+      | 'sort'
+      | 'budget'
+      | 'wishlist_view'
+      | 'save_garment'
+      | 'reset';
+    sortBy?: SortOption;
+    maxPrice?: number | null;
+    showSavedOnly?: boolean;
+    garmentId?: string;
+    nonce: number;
+  } | null;
   isGuest?: boolean;
   onOpenLoginPage?: () => void;
 }
@@ -186,7 +200,11 @@ const GarmentStoreCard: React.FC<GarmentStoreCardProps> = ({
 
           <p className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
             {garment.fabric}
-            {garment.fabricDetails?.weave ? ` · ${garment.fabricDetails.weave}` : ''}
+            {garment.fabricDetails?.weave &&
+            !garment.fabricDetails.weave.toLowerCase().includes(garment.fabric.toLowerCase()) &&
+            !garment.fabric.toLowerCase().includes(garment.fabricDetails.weave.toLowerCase())
+              ? ` · ${garment.fabricDetails.weave}`
+              : ''}
           </p>
 
           {/* Swatches + Quick Sizes */}
@@ -234,20 +252,13 @@ const GarmentStoreCard: React.FC<GarmentStoreCardProps> = ({
           </div>
 
           {/* Pricing Block */}
-          <div className="flex items-baseline justify-between pt-1 tabular-nums">
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
-                ₹{garment.price.toLocaleString('en-IN')}
-              </span>
-              <span className="text-xs line-through text-stone-400 dark:text-stone-500">
-                ₹{garment.originalPrice.toLocaleString('en-IN')}
-              </span>
-            </div>
-            {garment.originalPrice > garment.price && (
-              <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
-                Save ₹{(garment.originalPrice - garment.price).toLocaleString('en-IN')}
-              </span>
-            )}
+          <div className="flex items-baseline gap-2 pt-1 tabular-nums">
+            <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+              ₹{garment.price.toLocaleString('en-IN')}
+            </span>
+            <span className="text-xs line-through text-stone-400 dark:text-stone-500">
+              ₹{garment.originalPrice.toLocaleString('en-IN')}
+            </span>
           </div>
         </div>
       </div>
@@ -270,7 +281,7 @@ const GarmentStoreCard: React.FC<GarmentStoreCardProps> = ({
               <span>{t('inTrialBag')}</span>
             </>
           ) : (
-            <span>{t('tryAtHome')} — ₹0</span>
+            <span>{t('tryAtHome')}</span>
           )}
         </button>
         <button
@@ -343,17 +354,50 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   };
 
   const [sortBy, setSortBy] = useState<SortOption>('featured');
+  const [maxPriceBudget, setMaxPriceBudget] = useState<number | null>(null);
   const [showSavedOnly, setShowSavedOnly] = useState<boolean>(false);
   const [selectedBazaarFilter, setSelectedBazaarFilter] = useState<string>('All');
   const [cardSizes, setCardSizes] = useState<Record<string, string>>({});
   const [cardColors, setCardColors] = useState<Record<string, string>>({});
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
 
+  const lastHandledVoiceNonce = React.useRef<number>(0);
   React.useEffect(() => {
-    if (!voiceSignal || !latestSettlementEvent) return;
-    setBillAutoPrint(voiceSignal.type === 'print_bill');
-    setIsBillModalOpen(true);
-  }, [voiceSignal, latestSettlementEvent]);
+    if (trialItems.length === 0 || !latestSettlementEvent) {
+      setIsBillModalOpen(false);
+      setBillAutoPrint(false);
+    } else {
+      setShowBillBanner(true);
+    }
+  }, [trialItems.length, latestSettlementEvent]);
+
+  React.useEffect(() => {
+    if (!voiceSignal || voiceSignal.nonce === lastHandledVoiceNonce.current) return;
+    lastHandledVoiceNonce.current = voiceSignal.nonce;
+    if (voiceSignal.type === 'print_bill' || voiceSignal.type === 'view_invoice') {
+      if (!latestSettlementEvent || trialItems.length === 0) return;
+      setBillAutoPrint(voiceSignal.type === 'print_bill');
+      setIsBillModalOpen(true);
+    } else if (voiceSignal.type === 'sort' && voiceSignal.sortBy) {
+      setSortBy(voiceSignal.sortBy);
+      setActiveTab('shop');
+      setSelectedShopDetail(null);
+    } else if (voiceSignal.type === 'budget') {
+      setMaxPriceBudget(voiceSignal.maxPrice ?? null);
+      setActiveTab('shop');
+      setSelectedShopDetail(null);
+    } else if (voiceSignal.type === 'wishlist_view') {
+      setShowSavedOnly(Boolean(voiceSignal.showSavedOnly));
+      setActiveTab('shop');
+      setSelectedShopDetail(null);
+    } else if (voiceSignal.type === 'save_garment' && voiceSignal.garmentId) {
+      setFavorites((prev) => ({ ...prev, [voiceSignal.garmentId!]: true }));
+    } else if (voiceSignal.type === 'reset') {
+      setMaxPriceBudget(null);
+      setShowSavedOnly(false);
+      setSortBy('featured');
+    }
+  });
 
   const categories = [
     { id: 'All', label: t('catAll'), icon: Sparkles },
@@ -377,6 +421,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
     let base = garments.filter((g) => garmentMatchesSearch(g, searchQuery));
     if (showSavedOnly) {
       base = base.filter((g) => favorites[g.id]);
+    }
+    if (maxPriceBudget !== null) {
+      base = base.filter((g) => g.price <= maxPriceBudget);
     }
     if (selectedCategory !== 'All') {
       const inCategory = base.filter((g) => g.category === selectedCategory);
@@ -407,7 +454,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
         break;
     }
     return sorted;
-  }, [garments, selectedCategory, searchQuery, sortBy, showSavedOnly, favorites]);
+  }, [garments, selectedCategory, searchQuery, sortBy, showSavedOnly, favorites, maxPriceBudget]);
 
   const filteredShops = useMemo(() => {
     return shops.filter((s) => {
@@ -432,7 +479,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
     !selectedShopDetail &&
     !searchQuery.trim() &&
     selectedCategory === 'All' &&
-    !showSavedOnly;
+    !showSavedOnly &&
+    maxPriceBudget === null;
 
   const findShopById = (shopId: string) => shops.find((s) => s.id === shopId) || null;
 
@@ -462,7 +510,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           <span className="text-stone-300 dark:text-stone-700 hidden sm:inline">·</span>
           <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
             <Bike size={12} />
-            <span>Same-day trial within 10 km · ₹0 advance</span>
+            <span className="hidden sm:inline">Same-day trial within 10 km · ₹0 advance</span>
+            <span className="sm:hidden">Same-day · ₹0 trial</span>
           </span>
         </div>
 
@@ -507,7 +556,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           <span className="flex items-center gap-2 text-stone-700 dark:text-stone-200">
             <Sparkles size={13} className="text-amber-600 dark:text-amber-400 flex-shrink-0" />
             <span>
-              <strong>New Arrival</strong> from {latestSyncNotification.shopName}: {latestSyncNotification.title}
+              <strong>New:</strong> {latestSyncNotification.shopName} · {latestSyncNotification.title}
             </span>
           </span>
           <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium whitespace-nowrap">
@@ -516,15 +565,15 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
         </div>
       )}
 
-      {/* Settlement Invoice Strip */}
-      {latestSettlementEvent && showBillBanner && (
+      {/* Live Bag Invoice Strip (only shown when cart has >= 1 item; never prints/shows static empty-cart invoice) */}
+      {latestSettlementEvent && trialItems.length > 0 && showBillBanner && (
         <div className="bg-[#FCF9F4] dark:bg-[#25211E] text-stone-800 dark:text-stone-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs border border-stone-200/90 dark:border-stone-800 animate-fade-in">
           <div className="flex items-center gap-2.5 truncate">
             <FileCheck size={14} className="text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <span className="truncate">
-              <strong className="font-medium text-stone-900 dark:text-stone-100">Receipt Ready:</strong> Order #
-              {latestSettlementEvent.orderId} (₹{latestSettlementEvent.totalAmount.toLocaleString('en-IN')}) shared with
-              you, your rider &amp; shops.
+              <strong className="font-medium text-stone-900 dark:text-stone-100">Bag Invoice:</strong>{' '}
+              {trialItems.length} {trialItems.length === 1 ? 'item' : 'items'} · ₹
+              {latestSettlementEvent.totalAmount.toLocaleString('en-IN')}
             </span>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
@@ -534,7 +583,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 setBillAutoPrint(false);
                 setIsBillModalOpen(true);
               }}
-              className="px-2.5 py-1 border border-stone-300/80 dark:border-stone-700 hover:bg-stone-200/60 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium rounded-md text-xs transition"
+              className="hidden sm:inline-flex px-2.5 py-1 border border-stone-300/80 dark:border-stone-700 hover:bg-stone-200/60 dark:hover:bg-stone-800 text-stone-800 dark:text-stone-200 font-medium rounded-md text-xs transition"
             >
               View Invoice
             </button>
@@ -731,8 +780,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
             </div>
           </section>
 
-          {/* Compact 3-Step Storefront Assurance Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {/* Compact 3-Step Storefront Assurance Bar (hidden on narrow phones to prioritize outfits) */}
+          <div className="hidden sm:grid sm:grid-cols-3 gap-2.5">
             <div className="rounded-xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800 px-3.5 py-2.5 flex items-center gap-3">
               <span className="w-7 h-7 rounded-full bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 text-[11px] font-semibold flex items-center justify-center flex-shrink-0">
                 01
@@ -843,14 +892,16 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
               </div>
             </div>
 
-            {searchQuery.trim() && (
+            {(searchQuery.trim() || maxPriceBudget !== null) && (
               <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-[#FCF9F4] dark:bg-[#25211E] border border-stone-200/80 dark:border-stone-800 text-xs">
                 <span className="text-stone-600 dark:text-stone-300">
                   Showing <strong className="text-stone-900 dark:text-stone-100">{filteredGarments.length}</strong>{' '}
-                  outfit{filteredGarments.length === 1 ? '' : 's'} for “{searchQuery}”
+                  outfit{filteredGarments.length === 1 ? '' : 's'}
+                  {searchQuery.trim() ? ` for “${searchQuery}”` : ''}
+                  {maxPriceBudget !== null ? ` under ₹${maxPriceBudget.toLocaleString('en-IN')}` : ''}
                 </span>
                 <div className="flex items-center gap-3">
-                  {filteredShops.length > 0 && (
+                  {filteredShops.length > 0 && searchQuery.trim() && (
                     <button
                       type="button"
                       onClick={() => setActiveTab('dukaans')}
@@ -867,6 +918,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                     onClick={() => {
                       setSelectedCategory('All');
                       setSearchQuery('');
+                      setMaxPriceBudget(null);
                       setShowSavedOnly(false);
                     }}
                     className="text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 underline"
@@ -1185,8 +1237,8 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
         </div>
       )}
 
-      {/* Instant Digital Bill Modal */}
-      {isBillModalOpen && latestSettlementEvent && (
+      {/* Live Bag Digital Invoice Modal */}
+      {isBillModalOpen && latestSettlementEvent && trialItems.length > 0 && (
         <CustomerBillModal
           settlement={latestSettlementEvent}
           autoPrint={billAutoPrint}

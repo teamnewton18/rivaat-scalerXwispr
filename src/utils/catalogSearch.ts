@@ -15,6 +15,26 @@ const REGIONAL_CANONICAL_MAP: Array<[RegExp, string]> = [
   [/लिनन|লিনেন|లినెన్|லினன்|લિનન|ಲಿನನ್|ലിനൻ/gi, 'linen'],
   [/शर्ट|শার্ট|షర్ట్|சட்டை|શર્ટ|ಶರ್ಟ್|ഷർട്ട്/gi, 'shirt'],
   [/ड्रेसेज़|ड्रेस|ড্রেস|ফ্রক|డ్రెస్సులు|డ్రెస్|டிரஸ்|ડ્રેસ|ಡ್ರೆಸ್|ഡ്രസ്സ്/gi, 'dress'],
+  [/सस्ता|कम\s*कीमत|कम\s*दाम|কম\s*দাম|সস্তা|తక్కువ\s*ధర|குறைந்த\s*விலை|स्वस्त|ઓછી\s*કિંમત|કમ\s*દામ|ಕಡಿಮೆ\s*ಬೆಲೆ|വില\s*കുറഞ്ഞ/gi, 'sasta cheap'],
+  [/महंगा|ज्यादा\s*कीमत|বেশি\s*দাম|ఎక్కువ\s*ధర|அதிக\s*விலை|महाग|વધુ\s*કિંમત|ಹೆಚ್ಚು\s*ಬೆಲೆ|കൂടിയ\s*വില/gi, 'mehenga expensive'],
+  [/के\s*अंदर|के\s*नीचे|तक|নিচে|তলের|లోపు|க்குள்|குள்|आत|અંદર|નીચે|ಒಳಗೆ|താഴെ/gi, 'under'],
+  [/रुपये|रुपए|টাকা|రూపాయలు|ரூபாய்|રૂપિયા|ರೂಪಾಯಿ|രൂപ/gi, 'rupees'],
+  [/विशलिस्ट|पसंद|सेव|সেভ|উইশলিস্ট|సేవ్|విష్‌లిస్ట్|சேமி|सेव्ह|સેવ|ಉಳಿಸು|സേവ്/gi, 'save wishlist'],
+  [/हटाओ|निकालो|সরাও|తొలగించు|நீக்கு|काढा|દૂર\s*કરો|ತೆಗೆದುಹಾಕು|നീക്കം/gi, 'remove'],
+  [/रखो|राख|রাখো|ఉంచు|வை|ठेवा|રાખો|ಇರಿಸಿ|സൂക്ഷിക്കുക/gi, 'keep'],
+  [/वापस|रिटर्न|ফেরত|రిటర్న్|திரும்ப|परत|પરત|ಹಿಂತಿರುಗಿಸು|തിരികെ/gi, 'return'],
+  [/साइज|साइज़|সাইজ|సైజు|அளவு|साइज|સાઇઝ|ಗಾತ್ರ|സൈസ്/gi, 'size'],
+  [/पब्लिश|सबमिट|পাবলिश|పబ్లిష్|வெளியிடு|पब्लिश|પબ્લિશ|ಪ್ರಕಟಿಸಿ|പ്രസിദ്ധീകരിക്കുക/gi, 'publish'],
+  [/इंग्लिश|अंग्रेजी|ইংরেজি|ఇంగ్లీష్|ஆங்கிலம்|इंग्रजी|અંગ્રેજી|ಇಂಗ್ಲಿಷ್|ഇംഗ്ലീഷ്/gi, 'english'],
+  [/हिंग्लिश|হিংলিশ|హింగ్లిష్|ஹிங்கிலிஷ்|હિંગ્લિશ|ಹಿಂಗ್ಲಿಷ್|ഹിംഗ്ലിഷ്/gi, 'hinglish'],
+  [/हिंदी|हिन्दी|হিন্দি|హిందీ|இந்தி|हिंदी|હિન્દી|ಹಿಂದಿ|हिन्दी/gi, 'hindi'],
+  [/बंगाली|बांग्ला|বাংলা|బెంగాలీ|வங்காளம்|बंगाली|બંગાળી|ಬಂಗಾಳಿ|ബംഗാളി/gi, 'bengali'],
+  [/तेलुगु|তেলেগু|తెలుగు|தెலுங்கு|तेलगू|તેલુગુ|ತೆಲುಗು|തെലുങ്ക്/gi, 'telugu'],
+  [/तमिल|তামিল|తమిళం|தமிழ்|तमिळ|તમિલ|ತಮಿಳು|തമിഴ്/gi, 'tamil'],
+  [/मराठी|মারাঠি|మరాఠీ|மராத்தி|मराठी|મરાಠી|ಮರಾಠಿ|മറാഠി/gi, 'marathi'],
+  [/गुजराती|গুজরাটি|గుజరాతీ|குஜராத்தி|गुजराती|ગુજરાતી|ಗುજરાತಿ|ഗുജറാത്തി/gi, 'gujarati'],
+  [/कन्नड़|কন্নড়|కన్నడ|கன்னடம்|कन्नड|કન્નડ|ಕನ್ನಡ|കന്നഡ/gi, 'kannada'],
+  [/मलयालम|মালায়ালাম|మలయాళం|மலையாளம்|मल्याळम|മലയാളം|ಮലಯಾಳಂ/gi, 'malayalam'],
 ];
 
 const INDIC_BLOCKS: Array<[number, number]> = [
@@ -391,6 +411,25 @@ const VOICE_LOANWORD_ALIASES: Record<string, string> = {
   heritej: 'heritage',
   plij: 'please',
   pliz: 'please',
+  sasta: 'sasta',
+  kimat: 'price',
+  prais: 'price',
+  praice: 'price',
+  rupaye: 'rupees',
+  rupaiye: 'rupees',
+  rupees: 'rupees',
+  andar: 'under',
+  saiz: 'size',
+  kalar: 'color',
+  vishlist: 'wishlist',
+  fevret: 'wishlist',
+  rimuv: 'remove',
+  pablish: 'publish',
+  sabmit: 'publish',
+  bangla: 'bengali',
+  hinglish: 'hinglish',
+  reting: 'rating',
+  diskaunt: 'discount',
 };
 
 /**
@@ -497,7 +536,68 @@ const QUERY_NOISE_WORDS = new Set([
   'ತೋರಿಸು',
   'കടകൾ',
   'കാണിക്കൂ',
+  'under',
+  'below',
+  'within',
+  'upto',
+  'max',
+  'budget',
+  'tak',
+  'kam',
+  'rupees',
+  'rupaye',
+  'rs',
+  'inr',
+  'cheap',
+  'cheapest',
+  'sasta',
+  'mehenga',
+  'expensive',
+  'lowest',
+  'highest',
+  'price',
+  'sort',
+  'rating',
+  'discount',
 ]);
+
+const INDIC_DIGIT_BASES = [0x0966, 0x09e6, 0x0ae6, 0x0be6, 0x0c66, 0x0ce6, 0x0d66];
+
+/** Converts Indic script numerals (Devanagari, Bengali, Gujarati, Tamil, Telugu, Kannada, Malayalam) to ASCII digits. */
+export function normalizeIndicDigits(raw: string): string {
+  let out = '';
+  for (const ch of raw) {
+    const cp = ch.codePointAt(0) ?? 0;
+    let mapped = ch;
+    for (const base of INDIC_DIGIT_BASES) {
+      if (cp >= base && cp <= base + 9) {
+        mapped = String(cp - base);
+        break;
+      }
+    }
+    out += mapped;
+  }
+  return out;
+}
+
+/** Extracts an explicit maximum price budget like "under 3000", "₹4,500 ke andar", or "below 2500". */
+export function extractMaxBudget(rawText: string, romanNorm = ''): number | undefined {
+  const candidates = [
+    normalizeIndicDigits(canonicalizeMultilingualText(rawText)).replace(/,/g, ''),
+    normalizeIndicDigits(romanNorm).replace(/,/g, ''),
+  ];
+  for (const src of candidates) {
+    const underBefore = src.match(
+      /(?:under|below|less than|within|up\s*to|upto|max|budget)\s*(?:rs\.?|inr|₹|rupees?)?\s*(\d{3,6})/i
+    );
+    if (underBefore?.[1]) return Number(underBefore[1]);
+    const underAfter = src.match(
+      /(?:rs\.?|inr|₹)?\s*(\d{3,6})\s*(?:rs\.?|inr|₹|rupees?)?\s*(?:under|ke andar|andar|tak|kam|below|or less|only)/i
+    );
+    if (underAfter?.[1]) return Number(underAfter[1]);
+  }
+  return undefined;
+}
 
 export function canonicalizeMultilingualText(raw: string): string {
   let out = raw;

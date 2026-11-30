@@ -47,8 +47,19 @@ interface DeliveryDashboardProps {
   deliveryStep?: 'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed';
   onStepChange?: (step: 'pickup' | 'transit' | 'doorstep_decision' | 'return_to_shop' | 'completed') => void;
   voiceSignal?: {
-    type: 'payment_mode' | 'show_receipt' | 'hide_receipt' | 'print_bill' | 'advance_step';
+    type:
+      | 'payment_mode'
+      | 'show_receipt'
+      | 'hide_receipt'
+      | 'print_bill'
+      | 'advance_step'
+      | 'set_decision'
+      | 'confirm_payment';
     value?: string;
+    decision?: 'keep' | 'return';
+    garmentId?: string;
+    applyAll?: boolean;
+    received?: boolean;
     nonce: number;
   } | null;
 }
@@ -131,11 +142,29 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
         setBillAutoPrint(true);
         setIsBillModalOpen(true);
       }
+    } else if (voiceSignal.type === 'set_decision' && voiceSignal.decision) {
+      if (voiceSignal.applyAll) {
+        setDoorstepDecisions((prev) => {
+          const next = { ...prev };
+          order.items.forEach((item) => {
+            if (pickedItemIds[item.id]) {
+              next[item.id] = voiceSignal.decision!;
+            }
+          });
+          return next;
+        });
+      } else if (voiceSignal.garmentId) {
+        setItemDecision(voiceSignal.garmentId, voiceSignal.decision);
+      }
+      setDeliveryStep('doorstep_decision');
+    } else if (voiceSignal.type === 'confirm_payment') {
+      setPaymentReceived(Boolean(voiceSignal.received ?? true));
+      setDeliveryStep('doorstep_decision');
     } else if (voiceSignal.type === 'advance_step') {
       if (deliveryStep === 'pickup') setDeliveryStep('transit');
       else if (deliveryStep === 'transit') setDeliveryStep('doorstep_decision');
-      else if (deliveryStep === 'doorstep_decision') setDeliveryStep('return_to_shop');
-      else if (deliveryStep === 'return_to_shop') setDeliveryStep('completed');
+      else if (deliveryStep === 'doorstep_decision') handleFinishDoorstepCollection();
+      else if (deliveryStep === 'return_to_shop') handleCompleteReturnToShop();
     }
   });
 
@@ -304,8 +333,8 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
                 · {t('shiftActive')} ({currentUser?.riderId || 'Partner #104'})
               </span>
             </div>
-            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">
-              Zone: {currentUser?.zone || 'South Delhi & Central Hub'} · Printer 98% · Wireless POS ready · Cash float ₹2,500
+            <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5 truncate">
+              {currentUser?.zone || 'South Delhi Hub'} · POS ready · Float ₹2,500
             </p>
           </div>
         </div>
@@ -354,7 +383,7 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
             ₹{order.items.reduce((acc, curr) => acc + curr.price, 0).toLocaleString('en-IN')}
           </div>
           <span className="text-[11px] text-stone-500 dark:text-stone-400 block mt-0.5">
-            ₹0 advance · Pay only after trying
+            ₹0 advance · Spot billing
           </span>
         </div>
 

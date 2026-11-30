@@ -18,8 +18,13 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
 }) => {
   const [copiedReceipt, setCopiedReceipt] = useState(false);
 
+  const hasBillItems = settlement.shopBreakdowns.some(
+    (shop) => shop.keptItems.length > 0 || shop.returnedItems.length > 0
+  );
+  const isLiveBagEstimate = settlement.orderId === 'TRIAL-BAG';
+
   useEffect(() => {
-    if (!autoPrint) return;
+    if (!autoPrint || !hasBillItems) return;
     let timerId: number | undefined;
     const rafId = window.requestAnimationFrame(() => {
       timerId = window.setTimeout(() => {
@@ -30,9 +35,10 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
       window.cancelAnimationFrame(rafId);
       if (timerId !== undefined) window.clearTimeout(timerId);
     };
-  }, [autoPrint, settlement.orderId]);
+  }, [autoPrint, hasBillItems, settlement.orderId]);
 
   const handlePrintBill = () => {
+    if (!hasBillItems) return;
     window.print();
   };
 
@@ -92,16 +98,20 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
           <div className="no-print p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-2xl flex items-center gap-2.5 text-xs text-emerald-950 dark:text-emerald-200">
             <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
             <span>
-              {merchantScopeName ? (
-                <>
-                  <strong>Shop-Only Invoice:</strong> Showing items, totals &amp; 92% payout strictly for{' '}
-                  <strong>{merchantScopeName}</strong>. Other boutiques are hidden.
-                </>
-              ) : (
-                <>
-                  <strong>Instant Digital Receipt:</strong> Shared across the customer, delivery partner, and participating local boutiques.
-                </>
-              )}
+                {merchantScopeName ? (
+                  <>
+                    <strong>Shop-Only Invoice:</strong> Showing items, totals &amp; 92% payout strictly for{' '}
+                    <strong>{merchantScopeName}</strong>. Other boutiques are hidden.
+                  </>
+                ) : isLiveBagEstimate ? (
+                  <>
+                    <strong>Live Trial Bag Invoice:</strong> Updates automatically as you add or remove items in your bag. Pay ₹0 now — pay only for clothes you keep at your doorstep.
+                  </>
+                ) : (
+                  <>
+                    <strong>Instant Digital Receipt:</strong> Shared across the customer, delivery partner, and participating local boutiques.
+                  </>
+                )}
             </span>
           </div>
 
@@ -124,8 +134,17 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
             <div className="text-[11px] text-stone-800 space-y-0.5 border-b border-stone-300 pb-2">
               <p><strong>Customer:</strong> {settlement.customerName}</p>
               <p><strong>Payment Mode:</strong> {settlement.paymentMethod}</p>
-              <p><strong>Settlement:</strong> Verified by Doorstep Rider</p>
+              <p>
+                <strong>Status:</strong>{' '}
+                {isLiveBagEstimate ? 'Live Trial Bag Estimate (₹0 Advance)' : 'Verified by Doorstep Rider'}
+              </p>
             </div>
+
+            {!hasBillItems && (
+              <div className="py-4 text-center text-xs text-stone-500 italic">
+                No items in cart — add outfits to generate and print an invoice.
+              </div>
+            )}
 
             {/* Shop by Shop Section */}
             <div className="space-y-3 py-1">
@@ -185,7 +204,12 @@ export const CustomerBillModal: React.FC<CustomerBillModalProps> = ({
             <button
               type="button"
               onClick={handlePrintBill}
-              className="flex-1 py-2.5 rounded-xl bg-stone-900 dark:bg-amber-600 hover:bg-stone-800 dark:hover:bg-amber-700 text-stone-50 font-semibold transition flex items-center justify-center gap-1.5 shadow-sm"
+              disabled={!hasBillItems}
+              className={`flex-1 py-2.5 rounded-xl font-semibold transition flex items-center justify-center gap-1.5 shadow-sm ${
+                hasBillItems
+                  ? 'bg-stone-900 dark:bg-amber-600 hover:bg-stone-800 dark:hover:bg-amber-700 text-stone-50'
+                  : 'bg-stone-200 dark:bg-stone-800 text-stone-400 cursor-not-allowed'
+              }`}
             >
               <Printer className="w-3.5 h-3.5" /> Print Bill
             </button>

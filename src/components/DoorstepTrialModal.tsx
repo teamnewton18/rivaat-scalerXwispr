@@ -32,12 +32,14 @@ interface DoorstepTrialModalProps {
     shopSettlements?: ShopSettlementSummary[],
     paymentLabel?: string
   ) => void;
+  voiceSettleNonce?: number;
 }
 
 export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
   order,
   onClose,
   onSettled,
+  voiceSettleNonce = 0,
 }) => {
   const { t } = useLanguage();
   // Decision state for each item: 'keep' | 'return' (all items start as kept until changed)
@@ -130,6 +132,16 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
       paymentLabel
     );
   };
+
+  const lastVoiceSettleRef = React.useRef<number>(voiceSettleNonce);
+  React.useEffect(() => {
+    if (voiceSettleNonce && voiceSettleNonce !== lastVoiceSettleRef.current) {
+      lastVoiceSettleRef.current = voiceSettleNonce;
+      if (!isSettled) {
+        handleCompleteSettlement();
+      }
+    }
+  });
 
   return (
     <>

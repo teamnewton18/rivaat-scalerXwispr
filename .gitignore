@@ -26,6 +26,11 @@ dist-ssr
 # Vercel
 .vercel
 
+# Environment secrets
+.env
+.env.*
+!.env.example
+
 # Android built APKs
 *.apk
 apk/
