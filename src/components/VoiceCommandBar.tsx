@@ -5,10 +5,6 @@ import { UserRole } from '../types';
 import { getSampleCommandsForRole } from '../utils/voiceCommandParser';
 import {
   getVoiceCapabilities,
-  isCloudVoiceSupported,
-  isOpenWhisperSupported,
-  isWebSpeechSupported,
-  SelectableMicEngine,
   VoiceEngineMode,
 } from '../utils/voiceEngine';
 import { getVoiceLanguageMeta, VOICE_LANGUAGES, VoiceLang } from '../utils/voiceTranslations';
@@ -27,8 +23,6 @@ interface VoiceCommandBarProps {
   isTranscribing?: boolean;
   audioLevel?: number;
   engineMode?: VoiceEngineMode;
-  preferredEngine?: SelectableMicEngine;
-  cloudApiReady?: boolean;
   modelProgress?: { percent: number; detail: string } | null;
   lang: VoiceLang;
   ttsEnabled: boolean;
@@ -36,6 +30,7 @@ interface VoiceCommandBarProps {
   lastTranscript: string;
   feedbackMessage: string | null;
   feedbackKind: 'success' | 'error' | 'info';
+  floatingToast?: { text: string; kind: 'success' | 'error' | 'info' } | null;
   chatMessages?: VoiceChatMessage[];
   onClearChat?: () => void;
   hasReplayableVoice?: boolean;
@@ -46,7 +41,6 @@ interface VoiceCommandBarProps {
   onPushToTalkStart?: () => void;
   onPushToTalkEnd?: () => void;
   onCancelPushToTalk?: () => void;
-  onChangePreferredEngine?: (engine: SelectableMicEngine) => void;
   onChangeLang: (lang: VoiceLang) => void;
   onToggleTts: () => void;
   onReplayVoice?: () => void;
@@ -60,8 +54,6 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
   isTranscribing = false,
   audioLevel = 0,
   engineMode,
-  preferredEngine = isWebSpeechSupported() ? 'web-speech' : 'open-whisper',
-  cloudApiReady = false,
   modelProgress = null,
   lang,
   ttsEnabled,
@@ -69,6 +61,7 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
   lastTranscript,
   feedbackMessage,
   feedbackKind,
+  floatingToast = null,
   chatMessages = [],
   onClearChat,
   hasReplayableVoice = false,
@@ -79,7 +72,6 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
   onPushToTalkStart,
   onPushToTalkEnd,
   onCancelPushToTalk,
-  onChangePreferredEngine,
   onChangeLang,
   onToggleTts,
   onReplayVoice,
@@ -94,14 +86,7 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
   pttStartRef.current = onPushToTalkStart;
   pttEndRef.current = onPushToTalkEnd;
 
-  const capabilities = getVoiceCapabilities(preferredEngine);
-  const activeMode = engineMode || capabilities.mode;
-  const webSpeechReady = isWebSpeechSupported();
-  const openWhisperReady = isOpenWhisperSupported();
-  const cloudSupported = cloudApiReady && isCloudVoiceSupported();
-  const hasEngineOptions =
-    activeMode !== 'android-native' &&
-    [webSpeechReady, openWhisperReady, cloudSupported].filter(Boolean).length > 1;
+  const activeMode = engineMode || getVoiceCapabilities().mode;
   const langMeta = getVoiceLanguageMeta(lang);
   const sampleChips = getSampleCommandsForRole(currentDashboard, lang);
 
@@ -148,7 +133,7 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
     if (!onPushToTalkStart || !onPushToTalkEnd) return null;
     const floatingOrb = (
       <div className="no-print fixed bottom-[76px] left-1/2 -translate-x-1/2 md:bottom-6 md:right-6 md:left-auto md:translate-x-0 z-[45] flex flex-col items-center md:items-end gap-2">
-        {(isListening || isTranscribing) && (
+        {(isListening || isTranscribing) ? (
           <div className="px-3 py-1.5 rounded-full bg-stone-900/95 dark:bg-stone-100/95 text-stone-50 dark:text-stone-900 text-[11px] font-semibold shadow-lg whitespace-nowrap animate-fade-in">
             {isTranscribing
               ? 'Transcribing speech…'
@@ -156,7 +141,20 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
               ? 'Release to Send · Speak now'
               : 'Listening…'}
           </div>
-        )}
+        ) : floatingToast ? (
+          <div
+            role="status"
+            className={`max-w-[280px] truncate px-3 py-1.5 rounded-full text-[11px] font-medium shadow-lg border animate-fade-in ${
+              floatingToast.kind === 'error'
+                ? 'bg-rose-950/95 text-rose-100 border-rose-700/70'
+                : floatingToast.kind === 'info'
+                ? 'bg-stone-900/95 text-stone-100 border-stone-700/70'
+                : 'bg-emerald-950/95 text-emerald-100 border-emerald-700/70'
+            }`}
+          >
+            {floatingToast.text}
+          </div>
+        ) : null}
         <button
           type="button"
           disabled={isTranscribing}
@@ -223,15 +221,6 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
     setManualText('');
   };
 
-  const engineLabel =
-    activeMode === 'groq-api'
-      ? `Groq Whisper (${langMeta.voicePerson})`
-      : activeMode === 'android-native'
-      ? `Android (${langMeta.voicePerson})`
-      : activeMode === 'open-whisper'
-      ? `Public Whisper (${langMeta.voicePerson})`
-      : `Browser Mic (${langMeta.voicePerson})`;
-
   const levelPct = Math.round(Math.min(1, Math.max(0.08, audioLevel)) * 100);
 
   const content = (
@@ -267,24 +256,15 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
           <div className="min-w-0">
             <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
               {isTranscribing
-                ? activeMode === 'groq-api'
-                  ? 'Transcribing speech…'
-                  : 'Transcribing locally…'
+                ? 'Transcribing speech…'
                 : isPushToTalk && isListening
                 ? 'Holding Mic · Speak now'
                 : isListening
                 ? 'Listening… Speak now'
                 : 'Rivaat Voice Assistant'}
             </div>
-            <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate flex items-center gap-1.5">
-              {(activeMode === 'groq-api' || activeMode === 'open-whisper') && (
-                <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex-shrink-0">
-                  {activeMode === 'groq-api' ? 'Groq API' : 'Open Whisper'}
-                </span>
-              )}
-              <span className="truncate">
-                {engineLabel} · {langMeta.nativeName}
-              </span>
+            <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate">
+              {langMeta.voicePerson} · {langMeta.nativeName}
             </div>
           </div>
         </div>
@@ -327,54 +307,6 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
           </button>
         </div>
       </div>
-
-      {/* Mic Engine Switch */}
-      {hasEngineOptions && onChangePreferredEngine && (
-        <div className="flex items-center justify-between gap-2 text-[10px]">
-          <span className="text-stone-500 dark:text-stone-400 font-medium truncate">Mic Engine</span>
-          <div className="inline-flex rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-900 p-0.5 flex-shrink-0">
-            {cloudSupported && (
-              <button
-                type="button"
-                onClick={() => onChangePreferredEngine('groq-api')}
-                className={`px-1.5 py-0.5 rounded-md font-semibold transition ${
-                  preferredEngine === 'groq-api'
-                    ? 'bg-amber-700 text-white shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-                }`}
-              >
-                Groq API
-              </button>
-            )}
-            {openWhisperReady && (
-              <button
-                type="button"
-                onClick={() => onChangePreferredEngine('open-whisper')}
-                className={`px-1.5 py-0.5 rounded-md font-semibold transition ${
-                  preferredEngine === 'open-whisper'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-                }`}
-              >
-                Open Whisper
-              </button>
-            )}
-            {webSpeechReady && (
-              <button
-                type="button"
-                onClick={() => onChangePreferredEngine('web-speech')}
-                className={`px-1.5 py-0.5 rounded-md font-semibold transition ${
-                  preferredEngine === 'web-speech'
-                    ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
-                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-                }`}
-              >
-                Browser Mic
-              </button>
-            )}
-          </div>
-        </div>
-      )}
 
       {modelProgress && modelProgress.percent > 0 && modelProgress.percent < 100 && (
         <div className="space-y-1 px-2.5 py-1.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
@@ -419,9 +351,7 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
           <p className="font-medium text-stone-800 dark:text-stone-200 mt-0.5 break-words">
             “
             {isTranscribing
-              ? activeMode === 'groq-api'
-                ? 'Transcribing speech via Groq Whisper API…'
-                : 'Transcribing audio locally with Open Whisper…'
+              ? 'Transcribing your speech…'
               : interimTranscript || lastTranscript || 'Speak a command…'}
             ”
           </p>

@@ -396,13 +396,7 @@ export const App: React.FC = () => {
     }
 
     setIsLoginPageOpen(false);
-    stopVoiceListening();
-    stopSpeakingFeedback();
-    setIsVoiceListening(false);
-    setInterimTranscript('');
-    setLastTranscript('');
-    setVoiceFeedback(null);
-    lastSpokenRef.current = null;
+    resetVoiceUiState();
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -413,6 +407,7 @@ export const App: React.FC = () => {
     localStorage.removeItem(SESSION_USER_KEY);
     localStorage.setItem(SESSION_GUEST_KEY, 'true');
     setIsLoginPageOpen(false);
+    resetVoiceUiState();
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
@@ -422,13 +417,7 @@ export const App: React.FC = () => {
     localStorage.removeItem(SESSION_USER_KEY);
     localStorage.removeItem(SESSION_GUEST_KEY);
     setIsLoginPageOpen(false);
-    stopVoiceListening();
-    stopSpeakingFeedback();
-    setIsVoiceListening(false);
-    setInterimTranscript('');
-    setLastTranscript('');
-    setVoiceFeedback(null);
-    lastSpokenRef.current = null;
+    resetVoiceUiState();
   };
 
   // Customer Bag (Persisted across reloads & tabs) & Persistent Orders / Settlements
@@ -591,7 +580,8 @@ export const App: React.FC = () => {
       | 'print_bill'
       | 'view_invoice'
       | 'fill_upload'
-      | 'publish_upload';
+      | 'publish_upload'
+      | 'reset';
     value?: string;
     uploadPayload?: {
       title: string;
@@ -610,7 +600,8 @@ export const App: React.FC = () => {
       | 'print_bill'
       | 'advance_step'
       | 'set_decision'
-      | 'confirm_payment';
+      | 'confirm_payment'
+      | 'reset';
     value?: string;
     decision?: 'keep' | 'return';
     garmentId?: string;
@@ -628,12 +619,17 @@ export const App: React.FC = () => {
   } | null>(null);
 
   const [isVoiceBarOpen, setIsVoiceBarOpen] = useState<boolean>(false);
+  const isVoiceBarOpenRef = React.useRef<boolean>(isVoiceBarOpen);
+  isVoiceBarOpenRef.current = isVoiceBarOpen;
+  const [floatingOrbToast, setFloatingOrbToast] = useState<{
+    text: string;
+    kind: 'success' | 'error' | 'info';
+  } | null>(null);
+  const floatingOrbToastTimerRef = React.useRef<number | null>(null);
   const [isVoiceListening, setIsVoiceListening] = useState<boolean>(false);
   const [isPushToTalkActive, setIsPushToTalkActive] = useState<boolean>(false);
   const [isVoiceTranscribing, setIsVoiceTranscribing] = useState<boolean>(false);
   const [voiceAudioLevel, setVoiceAudioLevel] = useState<number>(0);
-  const [serverCloudApiReady, setServerCloudApiReady] = useState<boolean>(false);
-  const hasUserChosenEngineRef = React.useRef<boolean>(false);
   const [preferredMicEngine, setPreferredMicEngine] = useState<SelectableMicEngine>(() =>
     hasCloudApiConfigured() ? 'groq-api' : isWebSpeechSupported() ? 'web-speech' : 'open-whisper'
   );
@@ -651,11 +647,43 @@ export const App: React.FC = () => {
   const [voiceFeedbackKind, setVoiceFeedbackKind] = useState<'success' | 'error' | 'info'>('info');
   const [voiceChatHistory, setVoiceChatHistory] = useState<VoiceChatMessage[]>([]);
 
+  const clearFloatingOrbToast = () => {
+    if (floatingOrbToastTimerRef.current !== null) {
+      window.clearTimeout(floatingOrbToastTimerRef.current);
+      floatingOrbToastTimerRef.current = null;
+    }
+    setFloatingOrbToast(null);
+  };
+
+  const showFloatingOrbToast = (text: string, kind: 'success' | 'error' | 'info') => {
+    clearFloatingOrbToast();
+    setFloatingOrbToast({ text, kind });
+    floatingOrbToastTimerRef.current = window.setTimeout(() => {
+      setFloatingOrbToast(null);
+      floatingOrbToastTimerRef.current = null;
+    }, 2800);
+  };
+
+  const resetVoiceUiState = () => {
+    stopVoiceListening();
+    stopSpeakingFeedback();
+    clearFloatingOrbToast();
+    setIsVoiceListening(false);
+    setIsPushToTalkActive(false);
+    setIsVoiceTranscribing(false);
+    setVoiceAudioLevel(0);
+    setInterimTranscript('');
+    setLastTranscript('');
+    setVoiceFeedback(null);
+    setVoiceChatHistory([]);
+    setIsVoiceBarOpen(false);
+    lastSpokenRef.current = null;
+  };
+
   React.useEffect(() => {
     void fetchVoiceCapabilities(isVoiceBarOpen).then((caps) => {
       const serverReady = Boolean(caps.cloudApiAvailable);
-      setServerCloudApiReady(serverReady);
-      if (serverReady && !hasUserChosenEngineRef.current && preferredMicEngine !== 'groq-api') {
+      if (serverReady && preferredMicEngine !== 'groq-api') {
         setPreferredMicEngine('groq-api');
         setVoiceEngineMode(getVoiceCapabilities('groq-api').mode);
         return;
@@ -678,7 +706,15 @@ export const App: React.FC = () => {
     persistTrialBag(trialItems);
   }, [trialItems]);
 
-  React.useEffect(() => () => stopVoiceListening(), []);
+  React.useEffect(
+    () => () => {
+      stopVoiceListening();
+      if (floatingOrbToastTimerRef.current !== null) {
+        window.clearTimeout(floatingOrbToastTimerRef.current);
+      }
+    },
+    []
+  );
 
   // Actions
   const handleAddToTrial = (garment: Garment, size?: string, color?: string) => {
@@ -924,9 +960,17 @@ export const App: React.FC = () => {
       replyLang !== 'en-IN' && action.spokenText
         ? action.spokenText
         : action.summary;
+    const replyKind: 'success' | 'error' | 'info' = isSuccess
+      ? action.type === 'CHAT_REPLY'
+        ? 'info'
+        : 'success'
+      : 'error';
 
-    setVoiceFeedbackKind(isSuccess ? (action.type === 'CHAT_REPLY' ? 'info' : 'success') : 'error');
+    setVoiceFeedbackKind(replyKind);
     setVoiceFeedback(displayReply);
+    if (!isVoiceBarOpenRef.current) {
+      showFloatingOrbToast(displayReply, replyKind);
+    }
     setVoiceChatHistory((prev) => [
       ...prev.slice(-14),
       { id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`, sender: 'user', text: clean },
@@ -934,7 +978,7 @@ export const App: React.FC = () => {
         id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
         sender: 'assistant',
         text: displayReply,
-        kind: isSuccess ? (action.type === 'CHAT_REPLY' ? 'info' : 'success') : 'error',
+        kind: replyKind,
       },
     ]);
     lastSpokenRef.current = {
@@ -1285,7 +1329,7 @@ export const App: React.FC = () => {
     const activeLang = overrideLang ?? voiceLang;
     const activePreferredEngine = overrideEngine ?? preferredMicEngine;
     const meta = getVoiceLanguageMeta(activeLang);
-    let sessionMode: VoiceEngineMode = getVoiceCapabilities(activePreferredEngine).mode;
+    clearFloatingOrbToast();
     setInterimTranscript('');
     setIsVoiceTranscribing(false);
     setVoiceAudioLevel(0);
@@ -1305,16 +1349,11 @@ export const App: React.FC = () => {
       onInterim: (text) => setInterimTranscript(text),
       onAudioLevel: (lvl) => setVoiceAudioLevel(lvl),
       onEngineChange: (mode, fallbackEngine) => {
-        sessionMode = mode;
         setVoiceEngineMode(mode);
         if (fallbackEngine) {
           setPreferredMicEngine(fallbackEngine);
           setVoiceFeedbackKind('info');
-          setVoiceFeedback(
-            fallbackEngine === 'groq-api'
-              ? 'Browser speech is offline here — listening with Groq Whisper API…'
-              : 'Browser speech is offline here — listening with Open Whisper…'
-          );
+          setVoiceFeedback('Switching voice capture mode — speak now…');
         }
       },
       onModelProgress: (percent, detail) => {
@@ -1326,18 +1365,13 @@ export const App: React.FC = () => {
         setIsVoiceTranscribing(true);
         setVoiceAudioLevel(0);
         setVoiceFeedbackKind('info');
-        setVoiceFeedback(
-          sessionMode === 'groq-api'
-            ? `Transcribing ${meta.englishName} speech via Groq Whisper API…`
-            : `Transcribing ${meta.englishName} voice locally with Open Whisper…`
-        );
+        setVoiceFeedback(`Transcribing ${meta.englishName} speech…`);
       },
       onResult: (transcript, resultMeta) => {
         setIsVoiceListening(false);
         setIsPushToTalkActive(false);
         setIsVoiceTranscribing(false);
         setVoiceAudioLevel(0);
-        setIsVoiceBarOpen(true);
         if (resultMeta?.engine) {
           setVoiceEngineMode(resultMeta.engine);
         }
@@ -1348,10 +1382,13 @@ export const App: React.FC = () => {
         setIsPushToTalkActive(false);
         setIsVoiceTranscribing(false);
         setVoiceAudioLevel(0);
-        setIsVoiceBarOpen(true);
         const isEmbeddedBlock = code === 'network' || code === 'unsupported';
-        setVoiceFeedbackKind(isEmbeddedBlock ? 'info' : 'error');
+        const errKind = isEmbeddedBlock ? 'info' : 'error';
+        setVoiceFeedbackKind(errKind);
         setVoiceFeedback(msg);
+        if (!isVoiceBarOpenRef.current) {
+          showFloatingOrbToast(msg, errKind);
+        }
         if (isEmbeddedBlock) {
           const spokenText = getLocalizedSpokenReply(
             activeLang,
@@ -1392,6 +1429,7 @@ export const App: React.FC = () => {
   };
 
   const handleToggleVoiceAssistant = () => {
+    clearFloatingOrbToast();
     if (!isVoiceBarOpen) {
       setIsVoiceBarOpen(true);
       const initialMode = getVoiceCapabilities(preferredMicEngine).mode;
@@ -1408,6 +1446,33 @@ export const App: React.FC = () => {
     } else {
       handlePushToTalkStart();
     }
+  };
+
+  const brandResetNonceRef = React.useRef<number>(0);
+  const handleBrandHomeClick = () => {
+    setSelectedGarmentForDetails(null);
+    setIsCartOpen(false);
+    setIsTrialRoomOpen(false);
+    setIsLoginPageOpen(false);
+
+    const nextNonce = Math.max(Date.now(), brandResetNonceRef.current + 1);
+    brandResetNonceRef.current = nextNonce;
+
+    if (currentDashboard === 'customer') {
+      setCustomerTab('shop');
+      setCustomerSelectedShop(null);
+      setCustomerCategory('All');
+      setCustomerSearchQuery('');
+      setCustomerVoiceSignal({ type: 'reset', nonce: nextNonce });
+    } else if (currentDashboard === 'shopkeeper') {
+      setShopTab('sales_tracker');
+      setShopVoiceSignal({ type: 'reset', nonce: nextNonce });
+    } else {
+      setDeliveryStep('pickup');
+      setDeliveryVoiceSignal({ type: 'reset', nonce: nextNonce });
+    }
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // FIRST PAGE GATEWAY: If neither logged-in nor guest skip selected, show Login / Sign Up + Skip screen
@@ -1446,6 +1511,7 @@ export const App: React.FC = () => {
         isVoiceBarOpen={isVoiceBarOpen}
         onToggleVoiceAssistant={handleToggleVoiceAssistant}
         onAppLanguageChange={handleAppLanguageChange}
+        onBrandHomeClick={handleBrandHomeClick}
       />
 
       {/* Main Body */}
@@ -1546,8 +1612,6 @@ export const App: React.FC = () => {
         isTranscribing={isVoiceTranscribing}
         audioLevel={voiceAudioLevel}
         engineMode={voiceEngineMode}
-        preferredEngine={preferredMicEngine}
-        cloudApiReady={serverCloudApiReady}
         modelProgress={voiceModelProgress}
         lang={voiceLang}
         ttsEnabled={ttsEnabled}
@@ -1555,30 +1619,20 @@ export const App: React.FC = () => {
         lastTranscript={lastTranscript}
         feedbackMessage={voiceFeedback}
         feedbackKind={voiceFeedbackKind}
+        floatingToast={floatingOrbToast}
         chatMessages={voiceChatHistory}
-        onClearChat={() => setVoiceChatHistory([])}
+        onClearChat={() => {
+          setVoiceChatHistory([]);
+          setVoiceFeedback(null);
+          setLastTranscript('');
+          setInterimTranscript('');
+        }}
         hasReplayableVoice={Boolean(lastSpokenRef.current)}
         currentDashboard={currentDashboard}
-        onChangePreferredEngine={(nextEngine) => {
-          stopVoiceListening();
-          setIsVoiceListening(false);
-          setIsPushToTalkActive(false);
-          setIsVoiceTranscribing(false);
-          hasUserChosenEngineRef.current = true;
-          setPreferredMicEngine(nextEngine);
-          setVoiceEngineMode(getVoiceCapabilities(nextEngine).mode);
-          setVoiceFeedbackKind('info');
-          setVoiceFeedback(
-            nextEngine === 'groq-api'
-              ? 'Switched to Groq Whisper API (whisper-large-v3-turbo).'
-              : nextEngine === 'open-whisper'
-              ? 'Switched to Public Open-Source Whisper (in-browser AI, zero API keys).'
-              : 'Switched to Browser Mic (instant W3C Web Speech API).'
-          );
-        }}
         onClose={() => {
           stopVoiceListening();
           stopSpeakingFeedback();
+          clearFloatingOrbToast();
           setIsVoiceListening(false);
           setIsPushToTalkActive(false);
           setIsVoiceTranscribing(false);
@@ -1598,6 +1652,7 @@ export const App: React.FC = () => {
         onPushToTalkEnd={handlePushToTalkEnd}
         onCancelPushToTalk={handlePushToTalkCancel}
         onOpenAssistant={() => {
+          clearFloatingOrbToast();
           setIsVoiceBarOpen(true);
           setVoiceFeedbackKind('info');
           setVoiceFeedback('Hold “Hold to Talk” (or press Spacebar) while speaking, then release.');
@@ -1704,6 +1759,7 @@ export const App: React.FC = () => {
         onSelectShopTab={setShopTab}
         onSelectDeliveryStep={setDeliveryStep}
         onSelectArea={setSelectedArea}
+        onBrandHomeClick={handleBrandHomeClick}
       />
 
       {/* Mobile Bottom Navigation Bar */}

@@ -3,11 +3,7 @@ import {
   MapPin,
   Mic,
   Moon,
-  ShieldCheck,
-  Sparkles,
-  Store,
   Sun,
-  Truck,
   ArrowUpRight,
 } from 'lucide-react';
 import { AREA_PIN_MAP } from '../data/deliveryEstimate';
@@ -27,6 +23,7 @@ interface FooterProps {
   onSelectShopTab: (tab: ShopTab) => void;
   onSelectDeliveryStep: (step: DeliveryStep) => void;
   onSelectArea: (area: string) => void;
+  onBrandHomeClick?: () => void;
 }
 
 const HUB_AREAS = [
@@ -58,6 +55,7 @@ export const Footer: React.FC<FooterProps> = ({
   onSelectShopTab,
   onSelectDeliveryStep,
   onSelectArea,
+  onBrandHomeClick,
 }) => {
   const { appLang, t } = useLanguage();
 
@@ -67,58 +65,21 @@ export const Footer: React.FC<FooterProps> = ({
 
   return (
     <footer className="relative overflow-hidden bg-[#171310] dark:bg-[#0E0B09] text-stone-300 border-t border-amber-800/30 mt-14 pt-10 pb-24 md:pb-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        {/* Service Pillars Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            {
-              icon: Sparkles,
-              title: 'Zero Upfront Lock-In',
-              desc: 'Order up to 10 boutique garments home with zero advance.',
-              accent: 'text-amber-400',
-            },
-            {
-              icon: Truck,
-              title: 'Same-Day Within 10 km',
-              desc: 'Dedicated Rivaat Saathi rider delivers and collects returns.',
-              accent: 'text-emerald-400',
-            },
-            {
-              icon: Store,
-              title: '92% Direct Atelier Share',
-              desc: 'Chandni Chowk & neighborhood ateliers keep 92% of every sale.',
-              accent: 'text-amber-300',
-            },
-            {
-              icon: ShieldCheck,
-              title: 'Spot POS, UPI & Digital Bill',
-              desc: 'Settle cleanly at your doorstep with synchronized GST-free slips.',
-              accent: 'text-sky-400',
-            },
-          ].map((pillar) => {
-            const Icon = pillar.icon;
-            return (
-              <div
-                key={pillar.title}
-                className="rounded-2xl bg-[#221D19] dark:bg-[#161310] border border-stone-800/80 px-4 py-3.5 flex items-start gap-3"
-              >
-                <div className={`p-2 rounded-xl bg-stone-900/80 border border-stone-800 ${pillar.accent} flex-shrink-0`}>
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-xs font-semibold text-stone-100">{pillar.title}</h3>
-                  <p className="text-[11px] text-stone-400 mt-0.5 leading-relaxed">{pillar.desc}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Main 3-Column Architectural Footer */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8">
           {/* Column 1: Brand & Quick Controls */}
           <div className="sm:col-span-2 lg:col-span-5 space-y-4">
-            <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                onBrandHomeClick?.();
+                scrollTopSmooth();
+              }}
+              title="Rivaat Home — clear all filters"
+              aria-label="Rivaat Home — clear all filters"
+              className="flex items-center gap-3 text-left cursor-pointer rounded-xl hover:opacity-85 active:scale-[0.99] transition"
+            >
               <img
                 src="./rivaat-crest.svg"
                 alt="Rivaat Crest Logo"
@@ -135,7 +96,7 @@ export const Footer: React.FC<FooterProps> = ({
                 </div>
                 <p className="text-xs text-stone-400">{t('footerSubtitle')}</p>
               </div>
-            </div>
+            </button>
 
             <p className="text-xs text-stone-400 leading-relaxed max-w-sm">
               Connecting Delhi’s generational craft boutiques directly to neighborhood households for private

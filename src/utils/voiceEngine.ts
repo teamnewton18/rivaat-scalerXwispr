@@ -595,14 +595,14 @@ function beginWebSpeechFallback(
       if (hasCloudApiConfigured() && canCaptureMicAudio()) {
         activeCallbacks = callbacks;
         callbacks.onEngineChange?.('groq-api', 'groq-api');
-        callbacks.onInterim?.('Browser Mic offline here — switched to Groq API…');
+        callbacks.onInterim?.('Switching voice capture mode…');
         void beginAudioRecorderCapture(callbacks, lang, 'groq-api');
         return;
       }
       if (canRunOpenWhisper()) {
         activeCallbacks = callbacks;
         callbacks.onEngineChange?.('open-whisper', 'open-whisper');
-        callbacks.onInterim?.('Browser Mic offline here — switched to Open Whisper…');
+        callbacks.onInterim?.('Switching voice capture mode…');
         void beginAudioRecorderCapture(callbacks, lang, 'open-whisper');
         return;
       }
@@ -611,10 +611,9 @@ function beginWebSpeechFallback(
     activeCallbacks = null;
     const errorMap: Record<string, string> = {
       'not-allowed': 'Microphone permission denied. Please allow mic access or type/tap a command below.',
-      'no-speech': 'No speech detected. Tap the mic and speak clearly, or tap a button below.',
+      'no-speech': 'No speech detected. Hold Push-to-Talk and speak clearly, or tap a button below.',
       'audio-capture': 'No microphone found on this device. You can still type or tap commands below.',
-      network:
-        'Browser speech service is offline here. Switch to Open Whisper (Public) or type a command below!',
+      network: 'Voice service is offline right now — please type a command below!',
       aborted: '',
     };
     const msg = errorMap[event.error] ?? `Voice input stopped (${event.error}).`;
@@ -745,14 +744,18 @@ async function beginAudioRecorderCapture(
         // Ignore requestData unsupported/inactive edge errors
       }
     }
-    stopHardware();
     if (recorder.state !== 'inactive') {
       try {
         recorder.stop();
+        if (!submit) {
+          stopHardware();
+        }
+        return;
       } catch {
-        // ignore stop errors
+        // ignore stop errors and fall through to hardware cleanup
       }
     }
+    stopHardware();
   };
 
   activeRecorderCleanup = finishOrAbort;
@@ -805,7 +808,7 @@ async function beginAudioRecorderCapture(
         cb.onError?.(
           callbacks.pushToTalk
             ? 'No speech detected. Hold Push-to-Talk while speaking clearly.'
-            : 'No speech detected. Speak clearly closer to the mic or tap Browser Mic.',
+            : 'No speech detected. Hold Push-to-Talk and speak clearly closer to the mic.',
           'no-speech'
         );
         return;
@@ -816,7 +819,7 @@ async function beginAudioRecorderCapture(
         const result = await transcribeWithCloudApi(uploadBlob, lang);
         const transcript = cleanTranscriptStutter(result.transcript);
         if (!transcript) {
-          cb.onError?.('No speech detected. Speak clearly closer to the mic or tap Browser Mic.', 'no-speech');
+          cb.onError?.('No speech detected. Hold Push-to-Talk and speak clearly closer to the mic.', 'no-speech');
         } else {
           cb.onResult(transcript, {
             engine: result.engine,
@@ -828,13 +831,13 @@ async function beginAudioRecorderCapture(
 
       const pcm16k = decodedPcm16k || (await decodeAudioBlobTo16kFloat32(audioBlob));
       if (pcm16k.length < 1600) {
-        cb.onError?.('No speech detected. Speak clearly closer to the mic or tap Browser Mic.', 'no-speech');
+        cb.onError?.('No speech detected. Hold Push-to-Talk and speak clearly closer to the mic.', 'no-speech');
         return;
       }
       const result = await transcribeWithOpenWhisperWorker(pcm16k, lang, cb.onModelProgress);
       const transcript = cleanTranscriptStutter(result.transcript);
       if (!transcript) {
-        cb.onError?.('No speech detected. Tap the mic and speak clearly.', 'no-speech');
+        cb.onError?.('No speech detected. Hold Push-to-Talk and speak clearly.', 'no-speech');
       } else {
         cb.onResult(transcript, {
           engine: 'open-whisper',

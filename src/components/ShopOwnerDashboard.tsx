@@ -60,7 +60,8 @@ interface ShopOwnerDashboardProps {
       | 'print_bill'
       | 'view_invoice'
       | 'fill_upload'
-      | 'publish_upload';
+      | 'publish_upload'
+      | 'reset';
     value?: string;
     uploadPayload?: {
       title: string;
@@ -295,6 +296,12 @@ export const ShopOwnerDashboard: React.FC<ShopOwnerDashboardProps> = ({
       setNoBillNotice(null);
       setBillAutoPrint(voiceSignal.type === 'print_bill');
       setActivePrintBill(targetBill);
+    } else if (voiceSignal.type === 'reset') {
+      setActiveTab('sales_tracker');
+      setSearchQuery('');
+      setSortBy('revenue');
+      setActivePrintBill(null);
+      setNoBillNotice(null);
     }
   });
 

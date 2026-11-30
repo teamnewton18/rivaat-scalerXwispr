@@ -34,6 +34,7 @@ interface NavbarProps {
   isVoiceBarOpen?: boolean;
   onToggleVoiceAssistant?: () => void;
   onAppLanguageChange?: (lang: AppLanguageCode) => void;
+  onBrandHomeClick?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -52,14 +53,21 @@ export const Navbar: React.FC<NavbarProps> = ({
   isVoiceBarOpen = false,
   onToggleVoiceAssistant,
   onAppLanguageChange,
+  onBrandHomeClick,
 }) => {
   const { appLang, t } = useLanguage();
   return (
     <header className="sticky top-0 z-40 bg-[#F6F2EA]/95 dark:bg-[#1B1816]/95 backdrop-blur-md border-b border-stone-200/80 dark:border-stone-800/80 transition-colors duration-200">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
         
-        {/* Left: Brand Wordmark */}
-        <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+        {/* Left: Brand Wordmark (redirects to Home & clears all filters) */}
+        <button
+          type="button"
+          onClick={onBrandHomeClick}
+          title="Rivaat Home — clear all filters"
+          aria-label="Rivaat Home — clear all filters"
+          className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 text-left cursor-pointer rounded-lg hover:opacity-85 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600/60 transition"
+        >
           <img
             src="./rivaat-crest.svg"
             alt="Rivaat Crest Logo"
@@ -81,7 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               </span>
             )}
           </div>
-        </div>
+        </button>
 
         {/* Center: Plain Context Line (Desktop) */}
         <div className="hidden lg:flex items-center gap-2 text-xs text-stone-500 dark:text-stone-400">

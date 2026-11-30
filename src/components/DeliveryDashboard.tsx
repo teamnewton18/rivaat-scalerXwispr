@@ -54,7 +54,8 @@ interface DeliveryDashboardProps {
       | 'print_bill'
       | 'advance_step'
       | 'set_decision'
-      | 'confirm_payment';
+      | 'confirm_payment'
+      | 'reset';
     value?: string;
     decision?: 'keep' | 'return';
     garmentId?: string;
@@ -165,6 +166,10 @@ export const DeliveryDashboard: React.FC<DeliveryDashboardProps> = ({
       else if (deliveryStep === 'transit') setDeliveryStep('doorstep_decision');
       else if (deliveryStep === 'doorstep_decision') handleFinishDoorstepCollection();
       else if (deliveryStep === 'return_to_shop') handleCompleteReturnToShop();
+    } else if (voiceSignal.type === 'reset') {
+      setDeliveryStep('pickup');
+      setIsBillModalOpen(false);
+      setBillAutoPrint(false);
     }
   });
 

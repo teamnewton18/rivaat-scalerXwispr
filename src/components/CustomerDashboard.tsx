@@ -361,6 +361,15 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
   const [cardColors, setCardColors] = useState<Record<string, string>>({});
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
 
+  const clearAllFilters = () => {
+    setSelectedCategory('All');
+    setSearchQuery('');
+    setMaxPriceBudget(null);
+    setShowSavedOnly(false);
+    setSortBy('featured');
+    setSelectedBazaarFilter('All');
+  };
+
   const lastHandledVoiceNonce = React.useRef<number>(0);
   React.useEffect(() => {
     if (trialItems.length === 0 || !latestSettlementEvent) {
@@ -393,9 +402,11 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
     } else if (voiceSignal.type === 'save_garment' && voiceSignal.garmentId) {
       setFavorites((prev) => ({ ...prev, [voiceSignal.garmentId!]: true }));
     } else if (voiceSignal.type === 'reset') {
-      setMaxPriceBudget(null);
-      setShowSavedOnly(false);
-      setSortBy('featured');
+      clearAllFilters();
+      setActiveTab('shop');
+      setSelectedShopDetail(null);
+      setIsBillModalOpen(false);
+      setBillAutoPrint(false);
     }
   });
 
@@ -915,12 +926,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                   )}
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedCategory('All');
-                      setSearchQuery('');
-                      setMaxPriceBudget(null);
-                      setShowSavedOnly(false);
-                    }}
+                    onClick={clearAllFilters}
                     className="text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 underline"
                   >
                     Clear
@@ -955,11 +961,7 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                 )}
                 <button
                   type="button"
-                  onClick={() => {
-                    setSelectedCategory('All');
-                    setSearchQuery('');
-                    setShowSavedOnly(false);
-                  }}
+                  onClick={clearAllFilters}
                   className="px-4 py-2 bg-stone-900 dark:bg-stone-100 text-stone-50 dark:text-stone-900 font-medium rounded-lg text-xs"
                 >
                   {t('resetFilters')}
