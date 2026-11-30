@@ -5,6 +5,7 @@ import { UserRole } from '../types';
 import { getSampleCommandsForRole } from '../utils/voiceCommandParser';
 import {
   getVoiceCapabilities,
+  isCloudVoiceSupported,
   isOpenWhisperSupported,
   isWebSpeechSupported,
   SelectableMicEngine,
@@ -22,10 +23,12 @@ export interface VoiceChatMessage {
 interface VoiceCommandBarProps {
   isOpen: boolean;
   isListening: boolean;
+  isPushToTalk?: boolean;
   isTranscribing?: boolean;
   audioLevel?: number;
   engineMode?: VoiceEngineMode;
   preferredEngine?: SelectableMicEngine;
+  cloudApiReady?: boolean;
   modelProgress?: { percent: number; detail: string } | null;
   lang: VoiceLang;
   ttsEnabled: boolean;
@@ -38,7 +41,11 @@ interface VoiceCommandBarProps {
   hasReplayableVoice?: boolean;
   currentDashboard: UserRole;
   onClose: () => void;
+  onOpenAssistant?: () => void;
   onToggleListen: () => void;
+  onPushToTalkStart?: () => void;
+  onPushToTalkEnd?: () => void;
+  onCancelPushToTalk?: () => void;
   onChangePreferredEngine?: (engine: SelectableMicEngine) => void;
   onChangeLang: (lang: VoiceLang) => void;
   onToggleTts: () => void;
@@ -49,10 +56,12 @@ interface VoiceCommandBarProps {
 export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
   isOpen,
   isListening,
+  isPushToTalk = false,
   isTranscribing = false,
   audioLevel = 0,
   engineMode,
-  preferredEngine = 'open-whisper',
+  preferredEngine = isWebSpeechSupported() ? 'web-speech' : 'open-whisper',
+  cloudApiReady = false,
   modelProgress = null,
   lang,
   ttsEnabled,
@@ -65,7 +74,11 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
   hasReplayableVoice = false,
   currentDashboard,
   onClose,
+  onOpenAssistant,
   onToggleListen,
+  onPushToTalkStart,
+  onPushToTalkEnd,
+  onCancelPushToTalk,
   onChangePreferredEngine,
   onChangeLang,
   onToggleTts,
@@ -74,9 +87,21 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
 }) => {
   const [manualText, setManualText] = useState('');
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const spaceHeldRef = useRef(false);
+  const pttPointerDownAtRef = useRef<number>(0);
+  const pttStartRef = useRef(onPushToTalkStart);
+  const pttEndRef = useRef(onPushToTalkEnd);
+  pttStartRef.current = onPushToTalkStart;
+  pttEndRef.current = onPushToTalkEnd;
+
   const capabilities = getVoiceCapabilities(preferredEngine);
   const activeMode = engineMode || capabilities.mode;
-  const bothEnginesAvailable = activeMode !== 'android-native' && isOpenWhisperSupported() && isWebSpeechSupported();
+  const webSpeechReady = isWebSpeechSupported();
+  const openWhisperReady = isOpenWhisperSupported();
+  const cloudSupported = cloudApiReady && isCloudVoiceSupported();
+  const hasEngineOptions =
+    activeMode !== 'android-native' &&
+    [webSpeechReady, openWhisperReady, cloudSupported].filter(Boolean).length > 1;
   const langMeta = getVoiceLanguageMeta(lang);
   const sampleChips = getSampleCommandsForRole(currentDashboard, lang);
 
@@ -84,7 +109,111 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [chatMessages.length]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen || !pttStartRef.current || !pttEndRef.current) return;
+    const isTypingTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || target.isContentEditable;
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTypingTarget(e.target) || isTypingTarget(document.activeElement)) return;
+      e.preventDefault();
+      if (!spaceHeldRef.current) {
+        spaceHeldRef.current = true;
+        pttStartRef.current?.();
+      }
+    };
+    const releaseSpace = () => {
+      if (!spaceHeldRef.current) return;
+      spaceHeldRef.current = false;
+      pttEndRef.current?.();
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === 'Space') releaseSpace();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', releaseSpace);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', releaseSpace);
+      releaseSpace();
+    };
+  }, [isOpen]);
+
+  if (!isOpen) {
+    if (!onPushToTalkStart || !onPushToTalkEnd) return null;
+    const floatingOrb = (
+      <div className="no-print fixed bottom-[76px] left-1/2 -translate-x-1/2 md:bottom-6 md:right-6 md:left-auto md:translate-x-0 z-[45] flex flex-col items-center md:items-end gap-2">
+        {(isListening || isTranscribing) && (
+          <div className="px-3 py-1.5 rounded-full bg-stone-900/95 dark:bg-stone-100/95 text-stone-50 dark:text-stone-900 text-[11px] font-semibold shadow-lg whitespace-nowrap animate-fade-in">
+            {isTranscribing
+              ? 'Transcribing speech…'
+              : isPushToTalk
+              ? 'Release to Send · Speak now'
+              : 'Listening…'}
+          </div>
+        )}
+        <button
+          type="button"
+          disabled={isTranscribing}
+          onPointerDown={(e) => {
+            if (e.button !== 0 || isTranscribing) return;
+            e.preventDefault();
+            pttPointerDownAtRef.current = Date.now();
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // ignore pointer capture fallback
+            }
+            onPushToTalkStart();
+          }}
+          onPointerUp={(e) => {
+            e.preventDefault();
+            try {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              }
+            } catch {
+              // ignore
+            }
+            const heldMs = pttPointerDownAtRef.current ? Date.now() - pttPointerDownAtRef.current : 0;
+            pttPointerDownAtRef.current = 0;
+            if (heldMs < 180) {
+              onCancelPushToTalk?.();
+              onOpenAssistant?.();
+            } else {
+              onPushToTalkEnd();
+            }
+          }}
+          onPointerCancel={() => {
+            pttPointerDownAtRef.current = 0;
+            onCancelPushToTalk?.();
+          }}
+          onContextMenu={(e) => e.preventDefault()}
+          aria-label="Floating Push to Talk"
+          title="Hold to speak (Push-to-Talk) · Tap to open Voice Assistant"
+          className={`select-none touch-none w-12 h-12 md:w-14 md:h-14 rounded-full flex items-center justify-center shadow-2xl border-2 transition-all cursor-pointer ${
+            isTranscribing
+              ? 'bg-amber-600 border-amber-300 text-white cursor-wait scale-100'
+              : isListening && isPushToTalk
+              ? 'bg-emerald-600 border-emerald-200 text-white scale-110 ring-4 ring-emerald-500/35'
+              : 'bg-[#221D19] dark:bg-amber-700 hover:bg-stone-800 dark:hover:bg-amber-600 border-amber-500/60 dark:border-amber-300/70 text-amber-100 dark:text-stone-50 hover:scale-105'
+          }`}
+        >
+          {isTranscribing ? (
+            <Loader2 className="w-5 h-5 animate-spin" />
+          ) : (
+            <Mic className={`w-5 h-5 md:w-6 md:h-6 ${isListening && isPushToTalk ? 'animate-pulse' : ''}`} />
+          )}
+        </button>
+      </div>
+    );
+    return createPortal(floatingOrb, document.body);
+  }
 
   const handleManualSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,7 +224,9 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
   };
 
   const engineLabel =
-    activeMode === 'android-native'
+    activeMode === 'groq-api'
+      ? `Groq Whisper (${langMeta.voicePerson})`
+      : activeMode === 'android-native'
       ? `Android (${langMeta.voicePerson})`
       : activeMode === 'open-whisper'
       ? `Public Whisper (${langMeta.voicePerson})`
@@ -136,15 +267,19 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
           <div className="min-w-0">
             <div className="text-xs font-semibold text-stone-900 dark:text-stone-100 truncate">
               {isTranscribing
-                ? 'Transcribing locally…'
+                ? activeMode === 'groq-api'
+                  ? 'Transcribing speech…'
+                  : 'Transcribing locally…'
+                : isPushToTalk && isListening
+                ? 'Holding Mic · Speak now'
                 : isListening
                 ? 'Listening… Speak now'
                 : 'Rivaat Voice Assistant'}
             </div>
             <div className="text-[11px] text-stone-500 dark:text-stone-400 truncate flex items-center gap-1.5">
-              {activeMode === 'open-whisper' && (
+              {(activeMode === 'groq-api' || activeMode === 'open-whisper') && (
                 <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex-shrink-0">
-                  Open Whisper
+                  {activeMode === 'groq-api' ? 'Groq API' : 'Open Whisper'}
                 </span>
               )}
               <span className="truncate">
@@ -193,33 +328,50 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
         </div>
       </div>
 
-      {/* Public Engine Switch & First-Run Whisper Progress */}
-      {bothEnginesAvailable && onChangePreferredEngine && (
+      {/* Mic Engine Switch */}
+      {hasEngineOptions && onChangePreferredEngine && (
         <div className="flex items-center justify-between gap-2 text-[10px]">
-          <span className="text-stone-500 dark:text-stone-400 font-medium">Mic Engine (100% Public)</span>
-          <div className="inline-flex rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-900 p-0.5">
-            <button
-              type="button"
-              onClick={() => onChangePreferredEngine('open-whisper')}
-              className={`px-2 py-0.5 rounded-md font-semibold transition ${
-                preferredEngine === 'open-whisper'
-                  ? 'bg-emerald-700 text-white shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-              }`}
-            >
-              Open Whisper
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangePreferredEngine('web-speech')}
-              className={`px-2 py-0.5 rounded-md font-semibold transition ${
-                preferredEngine === 'web-speech'
-                  ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
-                  : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
-              }`}
-            >
-              Browser Mic
-            </button>
+          <span className="text-stone-500 dark:text-stone-400 font-medium truncate">Mic Engine</span>
+          <div className="inline-flex rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-100 dark:bg-stone-900 p-0.5 flex-shrink-0">
+            {cloudSupported && (
+              <button
+                type="button"
+                onClick={() => onChangePreferredEngine('groq-api')}
+                className={`px-1.5 py-0.5 rounded-md font-semibold transition ${
+                  preferredEngine === 'groq-api'
+                    ? 'bg-amber-700 text-white shadow-xs'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                }`}
+              >
+                Groq API
+              </button>
+            )}
+            {openWhisperReady && (
+              <button
+                type="button"
+                onClick={() => onChangePreferredEngine('open-whisper')}
+                className={`px-1.5 py-0.5 rounded-md font-semibold transition ${
+                  preferredEngine === 'open-whisper'
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                }`}
+              >
+                Open Whisper
+              </button>
+            )}
+            {webSpeechReady && (
+              <button
+                type="button"
+                onClick={() => onChangePreferredEngine('web-speech')}
+                className={`px-1.5 py-0.5 rounded-md font-semibold transition ${
+                  preferredEngine === 'web-speech'
+                    ? 'bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 shadow-xs'
+                    : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
+                }`}
+              >
+                Browser Mic
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -239,8 +391,8 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
         </div>
       )}
 
-      {/* Live Mic Level Bar (for Open Whisper MediaRecorder capture) */}
-      {isListening && activeMode === 'open-whisper' && (
+      {/* Live Mic Level Bar (when Tap-to-Listen is active) */}
+      {isListening && !isPushToTalk && (activeMode === 'groq-api' || activeMode === 'open-whisper') && (
         <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
           <div className="flex-1 h-1.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
             <div
@@ -265,7 +417,13 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
             {isTranscribing ? 'Transcribing' : isListening ? 'Hearing' : 'Heard'}
           </span>
           <p className="font-medium text-stone-800 dark:text-stone-200 mt-0.5 break-words">
-            “{isTranscribing ? 'Transcribing audio locally with Open Whisper…' : interimTranscript || lastTranscript || 'Speak a command…'}”
+            “
+            {isTranscribing
+              ? activeMode === 'groq-api'
+                ? 'Transcribing speech via Groq Whisper API…'
+                : 'Transcribing audio locally with Open Whisper…'
+              : interimTranscript || lastTranscript || 'Speak a command…'}
+            ”
           </p>
         </div>
       )}
@@ -358,6 +516,71 @@ export const VoiceCommandBar: React.FC<VoiceCommandBarProps> = ({
             </button>
           )}
         </div>
+      )}
+
+      {/* Push-to-Talk Hold Button (mouse, touch & Spacebar) */}
+      {onPushToTalkStart && onPushToTalkEnd && (
+        <button
+          type="button"
+          disabled={isTranscribing}
+          onPointerDown={(e) => {
+            if (e.button !== 0 || isTranscribing) return;
+            e.preventDefault();
+            try {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            } catch {
+              // ignore pointer capture fallback
+            }
+            onPushToTalkStart();
+          }}
+          onPointerUp={(e) => {
+            e.preventDefault();
+            try {
+              if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+              }
+            } catch {
+              // ignore
+            }
+            onPushToTalkEnd();
+          }}
+          onPointerCancel={() => onPushToTalkEnd()}
+          onKeyDown={(e) => {
+            if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && !isTranscribing) {
+              e.preventDefault();
+              onPushToTalkStart();
+            }
+          }}
+          onKeyUp={(e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+              e.preventDefault();
+              onPushToTalkEnd();
+            }
+          }}
+          aria-label="Push to talk"
+          aria-pressed={Boolean(isPushToTalk && isListening)}
+          className={`w-full select-none touch-none py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer ${
+            isTranscribing
+              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200 cursor-wait'
+              : isPushToTalk && isListening
+              ? 'bg-emerald-700 text-white border-emerald-600 shadow-lg ring-4 ring-emerald-500/25'
+              : 'bg-stone-900 dark:bg-amber-700 text-stone-50 border-stone-800 dark:border-amber-600 hover:opacity-95 active:scale-[0.99]'
+          }`}
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <Mic className={`w-3.5 h-3.5 flex-shrink-0 ${isPushToTalk && isListening ? 'animate-pulse' : ''}`} />
+            <span className="truncate">
+              {isTranscribing
+                ? 'Transcribing speech…'
+                : isPushToTalk && isListening
+                ? 'Release to Send'
+                : 'Hold to Talk'}
+            </span>
+          </span>
+          <span className="text-[10px] font-medium opacity-85 px-1.5 py-0.5 rounded bg-white/15 flex-shrink-0 tabular-nums">
+            {isPushToTalk && isListening ? `${Math.max(10, levelPct)}% mic` : 'Hold Space'}
+          </span>
+        </button>
       )}
 
       {/* Type Fallback Input */}

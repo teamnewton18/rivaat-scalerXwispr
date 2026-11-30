@@ -2,21 +2,26 @@ import { VoiceLang } from './voiceTranslations';
 
 export type { VoiceLang } from './voiceTranslations';
 
-export type VoiceEngineMode = 'open-whisper' | 'android-native' | 'web-speech' | 'text-fallback';
-export type SelectableMicEngine = 'open-whisper' | 'web-speech';
+export type VoiceEngineMode = 'groq-api' | 'open-whisper' | 'android-native' | 'web-speech' | 'text-fallback';
+export type SelectableMicEngine = 'groq-api' | 'open-whisper' | 'web-speech';
 
 export interface VoiceServerCapabilities {
   checked: boolean;
   publicMode: boolean;
   requiresSecretKeys: boolean;
+  cloudApiAvailable?: boolean;
+  cloudProvider?: 'groq' | 'openai' | null;
+  cloudModel?: string | null;
   whisperModel?: string;
 }
 
 export interface VoiceListenCallbacks {
   lang?: VoiceLang;
   preferredEngine?: SelectableMicEngine;
+  pushToTalk?: boolean;
   onInterim?: (text: string) => void;
   onResult: (transcript: string, meta?: { engine?: VoiceEngineMode; model?: string }) => void;
+  onEngineChange?: (mode: VoiceEngineMode, fallbackEngine?: SelectableMicEngine) => void;
   onTranscribing?: () => void;
   onModelProgress?: (percent: number, detail: string) => void;
   onAudioLevel?: (level: number) => void;
@@ -80,14 +85,15 @@ declare global {
 }
 
 const MAX_RECORDING_MS = 15_000;
-const SILENCE_HOLD_MS = 1_650;
-const SPEECH_RMS_THRESHOLD = 0.025;
+const SILENCE_HOLD_MS = 1_100;
+const SPEECH_RMS_THRESHOLD = 0.014;
 const OPEN_WHISPER_MODEL = 'onnx-community/whisper-base';
 
 let activeRecognition: SpeechRecognitionLike | null = null;
 let activeCallbacks: VoiceListenCallbacks | null = null;
 let activeAudioPlayer: HTMLAudioElement | null = null;
 let activeRecorderCleanup: ((submitRecording: boolean) => void) | null = null;
+let pendingPttRelease = false;
 let ttsPlaybackNonce = 0;
 
 let whisperWorker: Worker | null = null;
@@ -103,9 +109,16 @@ let cachedCapabilities: VoiceServerCapabilities = {
   checked: false,
   publicMode: true,
   requiresSecretKeys: false,
+  cloudApiAvailable: false,
+  cloudProvider: null,
+  cloudModel: null,
   whisperModel: OPEN_WHISPER_MODEL,
 };
 let pendingCapFetch: Promise<VoiceServerCapabilities> | null = null;
+
+export function hasCloudApiConfigured(): boolean {
+  return Boolean(cachedCapabilities.cloudApiAvailable);
+}
 
 function getSpeechCtor(): SpeechRecognitionCtor | null {
   if (typeof window === 'undefined') return null;
@@ -130,6 +143,10 @@ export function isOpenWhisperSupported(): boolean {
   return canRunOpenWhisper();
 }
 
+export function isCloudVoiceSupported(): boolean {
+  return canCaptureMicAudio();
+}
+
 export async function fetchVoiceCapabilities(force = false): Promise<VoiceServerCapabilities> {
   if (typeof window === 'undefined') return cachedCapabilities;
   if (cachedCapabilities.checked && !force) return cachedCapabilities;
@@ -146,6 +163,10 @@ export async function fetchVoiceCapabilities(force = false): Promise<VoiceServer
         checked: true,
         publicMode: data?.publicMode !== false,
         requiresSecretKeys: Boolean(data?.requiresSecretKeys),
+        cloudApiAvailable: Boolean(data?.cloudApiAvailable),
+        cloudProvider:
+          data?.cloudProvider === 'groq' || data?.cloudProvider === 'openai' ? data.cloudProvider : null,
+        cloudModel: typeof data?.cloudModel === 'string' ? data.cloudModel : null,
         whisperModel: typeof data?.whisperModel === 'string' ? data.whisperModel : OPEN_WHISPER_MODEL,
       };
       return cachedCapabilities;
@@ -155,6 +176,9 @@ export async function fetchVoiceCapabilities(force = false): Promise<VoiceServer
         checked: true,
         publicMode: true,
         requiresSecretKeys: false,
+        cloudApiAvailable: false,
+        cloudProvider: null,
+        cloudModel: null,
         whisperModel: OPEN_WHISPER_MODEL,
       };
       return cachedCapabilities;
@@ -174,7 +198,14 @@ export function getVoiceCapabilities(preferredEngine?: SelectableMicEngine): {
   if (typeof window !== 'undefined' && window.RivaatAndroid?.startVoiceRecognition) {
     return { supported: true, mode: 'android-native', publicMode: true };
   }
-  if (preferredEngine === 'web-speech' && getSpeechCtor()) {
+  const cloudReady = hasCloudApiConfigured() && canCaptureMicAudio();
+  if ((preferredEngine === 'groq-api' || !preferredEngine) && cloudReady) {
+    return { supported: true, mode: 'groq-api', publicMode: true };
+  }
+  if (preferredEngine === 'open-whisper' && canRunOpenWhisper()) {
+    return { supported: true, mode: 'open-whisper', publicMode: true };
+  }
+  if ((preferredEngine === 'web-speech' || !preferredEngine) && getSpeechCtor()) {
     return { supported: true, mode: 'web-speech', publicMode: true };
   }
   if (canRunOpenWhisper()) {
@@ -274,22 +305,88 @@ function cleanTranscriptStutter(raw: string): string {
   return repeated?.[1] ? repeated[1].trim() : compact;
 }
 
-function trimLeadingTrailingSilence(pcm: Float32Array, sampleRate = 16000): Float32Array {
-  const threshold = 0.008;
-  const padSamples = Math.round(sampleRate * 0.16);
-  let first = -1;
-  let last = -1;
+function prepareWhisperAudio16k(pcm: Float32Array, sampleRate = 16000): Float32Array {
+  if (pcm.length === 0) return new Float32Array(0);
+
+  // 1. Remove hardware DC offset
+  let mean = 0;
+  for (let i = 0; i < pcm.length; i += 1) mean += pcm[i];
+  mean /= pcm.length;
+
+  const centered = new Float32Array(pcm.length);
+  let maxAbs = 0;
+  let sumSq = 0;
   for (let i = 0; i < pcm.length; i += 1) {
-    if (Math.abs(pcm[i]) >= threshold) {
-      if (first === -1) first = i;
-      last = i;
+    const val = pcm[i] - mean;
+    centered[i] = val;
+    const abs = Math.abs(val);
+    if (abs > maxAbs) maxAbs = abs;
+    sumSq += val * val;
+  }
+  const rms = Math.sqrt(sumSq / pcm.length);
+
+  // Reject dead-muted mic silence while keeping quiet laptop/phone speech
+  if (maxAbs < 0.0025 || rms < 0.00035) {
+    return new Float32Array(0);
+  }
+
+  // 2. Locate active speech via 20ms RMS frames (ignores 1ms click spikes, keeps soft "hi" onset)
+  const frameSize = Math.max(160, Math.round(sampleRate * 0.02));
+  const frameCount = Math.max(1, Math.floor(centered.length / frameSize));
+  const frameRms = new Float32Array(frameCount);
+  let maxFrameRms = 0;
+  for (let f = 0; f < frameCount; f += 1) {
+    const offset = f * frameSize;
+    let fSq = 0;
+    for (let j = 0; j < frameSize; j += 1) {
+      const s = centered[offset + j];
+      fSq += s * s;
+    }
+    const r = Math.sqrt(fSq / frameSize);
+    frameRms[f] = r;
+    if (r > maxFrameRms) maxFrameRms = r;
+  }
+
+  const activeThreshold = Math.max(0.0035, maxFrameRms * 0.14);
+  let firstFrame = -1;
+  let lastFrame = -1;
+  for (let f = 0; f < frameCount; f += 1) {
+    if (frameRms[f] >= activeThreshold) {
+      if (firstFrame === -1) firstFrame = f;
+      lastFrame = f;
     }
   }
-  if (first === -1 || last === -1) return pcm;
-  const start = Math.max(0, first - padSamples);
-  const end = Math.min(pcm.length, last + padSamples + 1);
-  if (end - start < sampleRate * 0.35) return pcm;
-  return pcm.slice(start, end);
+
+  const padSamples = Math.round(sampleRate * 0.24);
+  const start = firstFrame === -1 ? 0 : Math.max(0, firstFrame * frameSize - padSamples);
+  const end = lastFrame === -1 ? centered.length : Math.min(centered.length, (lastFrame + 1) * frameSize + padSamples);
+  const trimmed = centered.slice(start, end);
+  if (trimmed.length < Math.round(sampleRate * 0.12)) {
+    return new Float32Array(0);
+  }
+
+  // 3. Peak-normalize quiet laptop/phone speech to Whisper's sweet spot + smooth 12ms edge fades
+  let trimPeak = 0;
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const a = Math.abs(trimmed[i]);
+    if (a > trimPeak) trimPeak = a;
+  }
+  const gain = trimPeak > 0.0015 && trimPeak < 0.7 ? Math.min(32, 0.78 / trimPeak) : 1;
+  const fadeSamples = Math.min(Math.round(sampleRate * 0.012), Math.floor(trimmed.length / 6));
+
+  for (let i = 0; i < trimmed.length; i += 1) {
+    let sample = trimmed[i] * gain;
+    if (fadeSamples > 0) {
+      if (i < fadeSamples) {
+        sample *= i / fadeSamples;
+      } else if (i >= trimmed.length - fadeSamples) {
+        sample *= (trimmed.length - 1 - i) / fadeSamples;
+      }
+    }
+    trimmed[i] = Math.max(-1, Math.min(1, sample));
+  }
+
+  return trimmed;
 }
 
 async function decodeAudioBlobTo16kFloat32(blob: Blob): Promise<Float32Array> {
@@ -307,10 +404,36 @@ async function decodeAudioBlobTo16kFloat32(blob: Blob): Promise<Float32Array> {
     source.connect(offline.destination);
     source.start(0);
     const rendered = await offline.startRendering();
-    return trimLeadingTrailingSilence(rendered.getChannelData(0).slice(), 16000);
+    return prepareWhisperAudio16k(rendered.getChannelData(0).slice(), 16000);
   } finally {
     audioCtx.close().catch(() => {});
   }
+}
+
+function encodePcm16Wav(pcm: Float32Array, sampleRate = 16000): Blob {
+  const dataLen = pcm.length * 2;
+  const buf = new ArrayBuffer(44 + dataLen);
+  const view = new DataView(buf);
+  const writeStr = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i += 1) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataLen, true);
+  writeStr(8, 'WAVEfmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataLen, true);
+  for (let i = 0; i < pcm.length; i += 1) {
+    const s = Math.max(-1, Math.min(1, pcm[i]));
+    view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([buf], { type: 'audio/wav' });
 }
 
 function transcribeWithOpenWhisperWorker(
@@ -358,7 +481,57 @@ function pickRecorderMimeType(): string {
   return candidates.find((c) => MediaRecorder.isTypeSupported(c)) || '';
 }
 
-function beginWebSpeechFallback(callbacks: VoiceListenCallbacks, lang: VoiceLang): void {
+const CLOUD_ISO_LANG: Record<VoiceLang, string | null> = {
+  'en-IN': 'en',
+  hinglish: null,
+  'hi-IN': 'hi',
+  'bn-IN': 'bn',
+  'te-IN': 'te',
+  'ta-IN': 'ta',
+  'mr-IN': 'mr',
+  'gu-IN': 'gu',
+  'kn-IN': 'kn',
+  'ml-IN': 'ml',
+};
+
+async function transcribeWithCloudApi(
+  blob: Blob,
+  lang: VoiceLang
+): Promise<{ transcript: string; engine: VoiceEngineMode; model: string }> {
+  let res: Response | null = null;
+  try {
+    res = await fetch(`./api/voice/transcribe?lang=${encodeURIComponent(lang)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': blob.type || 'audio/webm',
+      },
+      body: blob,
+    });
+  } catch {
+    res = null;
+  }
+
+  if (!res) {
+    throw new Error('Could not reach voice transcription server.');
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || `Voice API error (HTTP ${res.status}).`);
+  }
+
+  return {
+    transcript: String(data?.transcript || ''),
+    engine: data?.engine === 'groq-api' || data?.engine === 'open-whisper' ? data.engine : 'groq-api',
+    model: typeof data?.model === 'string' ? data.model : 'whisper-large-v3-turbo',
+  };
+}
+
+function beginWebSpeechFallback(
+  callbacks: VoiceListenCallbacks,
+  lang: VoiceLang,
+  allowWhisperFallback = true
+): void {
   const speechLocale = lang === 'hinglish' ? 'en-IN' : lang;
   const Ctor = getSpeechCtor();
   if (!Ctor) {
@@ -379,6 +552,7 @@ function beginWebSpeechFallback(callbacks: VoiceListenCallbacks, lang: VoiceLang
   recognition.maxAlternatives = 1;
 
   let finished = false;
+  let latestInterim = '';
 
   recognition.onresult = (event) => {
     let interimText = '';
@@ -394,11 +568,16 @@ function beginWebSpeechFallback(callbacks: VoiceListenCallbacks, lang: VoiceLang
     }
 
     if (interimText.trim()) {
-      callbacks.onInterim?.(interimText.trim());
+      const cleanedInterim = cleanTranscriptStutter(interimText);
+      if (cleanedInterim) {
+        latestInterim = cleanedInterim;
+        callbacks.onInterim?.(cleanedInterim);
+      }
     }
 
     if (finalText.trim() && !finished) {
       finished = true;
+      latestInterim = '';
       activeRecognition = null;
       activeCallbacks = null;
       callbacks.onResult(cleanTranscriptStutter(finalText), { engine: 'web-speech' });
@@ -409,7 +588,26 @@ function beginWebSpeechFallback(callbacks: VoiceListenCallbacks, lang: VoiceLang
   recognition.onerror = (event) => {
     if (finished) return;
     finished = true;
+    latestInterim = '';
     activeRecognition = null;
+
+    if ((event.error === 'network' || event.error === 'service-not-allowed') && allowWhisperFallback) {
+      if (hasCloudApiConfigured() && canCaptureMicAudio()) {
+        activeCallbacks = callbacks;
+        callbacks.onEngineChange?.('groq-api', 'groq-api');
+        callbacks.onInterim?.('Browser Mic offline here — switched to Groq API…');
+        void beginAudioRecorderCapture(callbacks, lang, 'groq-api');
+        return;
+      }
+      if (canRunOpenWhisper()) {
+        activeCallbacks = callbacks;
+        callbacks.onEngineChange?.('open-whisper', 'open-whisper');
+        callbacks.onInterim?.('Browser Mic offline here — switched to Open Whisper…');
+        void beginAudioRecorderCapture(callbacks, lang, 'open-whisper');
+        return;
+      }
+    }
+
     activeCallbacks = null;
     const errorMap: Record<string, string> = {
       'not-allowed': 'Microphone permission denied. Please allow mic access or type/tap a command below.',
@@ -429,6 +627,9 @@ function beginWebSpeechFallback(callbacks: VoiceListenCallbacks, lang: VoiceLang
       finished = true;
       activeRecognition = null;
       activeCallbacks = null;
+      if (latestInterim) {
+        callbacks.onResult(latestInterim, { engine: 'web-speech' });
+      }
       callbacks.onEnd?.();
     }
   };
@@ -446,10 +647,25 @@ function beginWebSpeechFallback(callbacks: VoiceListenCallbacks, lang: VoiceLang
   }
 }
 
-async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: VoiceLang): Promise<void> {
+async function beginAudioRecorderCapture(
+  callbacks: VoiceListenCallbacks,
+  lang: VoiceLang,
+  captureMode: 'groq-api' | 'open-whisper'
+): Promise<void> {
   let stream: MediaStream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          channelCount: 1,
+        },
+      });
+    } catch {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
   } catch (err) {
     const domErr = err as { name?: string };
     if (domErr?.name === 'NotAllowedError' || domErr?.name === 'PermissionDeniedError') {
@@ -460,7 +676,7 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
       callbacks.onEnd?.();
       return;
     }
-    beginWebSpeechFallback(callbacks, lang);
+    beginWebSpeechFallback(callbacks, lang, false);
     return;
   }
 
@@ -469,12 +685,14 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
     return;
   }
 
-  // Pre-warm open-source ONNX Whisper model in background worker while user speaks
-  try {
-    activeProgressListener = callbacks.onModelProgress || null;
-    getOrCreateWhisperWorker().postMessage({ type: 'warmup' });
-  } catch {
-    // Worker unavailable; decode/error path handles gracefully below
+  // Pre-warm open-source ONNX Whisper model only when running in-browser Open Whisper
+  if (captureMode === 'open-whisper') {
+    try {
+      activeProgressListener = callbacks.onModelProgress || null;
+      getOrCreateWhisperWorker().postMessage({ type: 'warmup' });
+    } catch {
+      // Worker unavailable; decode/error path handles gracefully below
+    }
   }
 
   const mimeType = pickRecorderMimeType();
@@ -483,7 +701,7 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
     recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
   } catch {
     stream.getTracks().forEach((t) => t.stop());
-    beginWebSpeechFallback(callbacks, lang);
+    beginWebSpeechFallback(callbacks, lang, false);
     return;
   }
 
@@ -520,6 +738,13 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
     if (!submit && activeCallbacks === callbacks) {
       activeCallbacks = null;
     }
+    if (submit && recorder.state === 'recording') {
+      try {
+        recorder.requestData();
+      } catch {
+        // Ignore requestData unsupported/inactive edge errors
+      }
+    }
     stopHardware();
     if (recorder.state !== 'inactive') {
       try {
@@ -531,6 +756,16 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
   };
 
   activeRecorderCleanup = finishOrAbort;
+  if (pendingPttRelease && callbacks.pushToTalk) {
+    pendingPttRelease = false;
+    stopHardware();
+    if (activeCallbacks === callbacks) {
+      activeCallbacks = null;
+    }
+    callbacks.onError?.('Hold the Push-to-Talk button while speaking, then release to send.', 'no-speech');
+    callbacks.onEnd?.();
+    return;
+  }
 
   recorder.ondataavailable = (e) => {
     if (e.data && e.data.size > 0) chunks.push(e.data);
@@ -546,15 +781,56 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
 
     const blobType = recorder.mimeType || mimeType || 'audio/webm';
     const audioBlob = new Blob(chunks, { type: blobType });
-    if (audioBlob.size < 256) {
-      cb.onError?.('No speech captured. Tap the mic, speak clearly, then tap Done.', 'no-speech');
+    if (audioBlob.size < 200) {
+      cb.onError?.(
+        callbacks.pushToTalk
+          ? 'Hold the Push-to-Talk button while speaking, then release.'
+          : 'No speech captured. Tap the mic, speak clearly, then tap Done.',
+        'no-speech'
+      );
       cb.onEnd?.();
       return;
     }
 
     cb.onTranscribing?.();
     try {
-      const pcm16k = await decodeAudioBlobTo16kFloat32(audioBlob);
+      let decodedPcm16k: Float32Array | null = null;
+      try {
+        decodedPcm16k = await decodeAudioBlobTo16kFloat32(audioBlob);
+      } catch {
+        decodedPcm16k = null;
+      }
+
+      if (decodedPcm16k !== null && decodedPcm16k.length < 1600) {
+        cb.onError?.(
+          callbacks.pushToTalk
+            ? 'No speech detected. Hold Push-to-Talk while speaking clearly.'
+            : 'No speech detected. Speak clearly closer to the mic or tap Browser Mic.',
+          'no-speech'
+        );
+        return;
+      }
+
+      if (captureMode === 'groq-api') {
+        const uploadBlob = decodedPcm16k ? encodePcm16Wav(decodedPcm16k, 16000) : audioBlob;
+        const result = await transcribeWithCloudApi(uploadBlob, lang);
+        const transcript = cleanTranscriptStutter(result.transcript);
+        if (!transcript) {
+          cb.onError?.('No speech detected. Speak clearly closer to the mic or tap Browser Mic.', 'no-speech');
+        } else {
+          cb.onResult(transcript, {
+            engine: result.engine,
+            model: result.model,
+          });
+        }
+        return;
+      }
+
+      const pcm16k = decodedPcm16k || (await decodeAudioBlobTo16kFloat32(audioBlob));
+      if (pcm16k.length < 1600) {
+        cb.onError?.('No speech detected. Speak clearly closer to the mic or tap Browser Mic.', 'no-speech');
+        return;
+      }
       const result = await transcribeWithOpenWhisperWorker(pcm16k, lang, cb.onModelProgress);
       const transcript = cleanTranscriptStutter(result.transcript);
       if (!transcript) {
@@ -567,8 +843,12 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
       }
     } catch (err) {
       cb.onError?.(
-        err instanceof Error ? err.message : 'Open-Source Whisper could not process audio.',
-        'whisper-error'
+        err instanceof Error
+          ? err.message
+          : captureMode === 'groq-api'
+          ? 'Groq Speech API could not process audio.'
+          : 'Open-Source Whisper could not process audio.',
+        captureMode === 'groq-api' ? 'groq-error' : 'whisper-error'
       );
     } finally {
       cb.onEnd?.();
@@ -581,6 +861,9 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (AudioCtx) {
       audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') {
+        void audioCtx.resume().catch(() => {});
+      }
       const source = audioCtx.createMediaStreamSource(stream);
       const analyser = audioCtx.createAnalyser();
       analyser.fftSize = 1024;
@@ -603,7 +886,7 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
         if (rms >= SPEECH_RMS_THRESHOLD) {
           heardVoice = true;
           lastVoiceAt = now;
-        } else if (heardVoice && now - lastVoiceAt > SILENCE_HOLD_MS) {
+        } else if (!callbacks.pushToTalk && heardVoice && now - lastVoiceAt > SILENCE_HOLD_MS) {
           finishOrAbort(true);
           return;
         }
@@ -624,6 +907,8 @@ async function beginOpenWhisperCapture(callbacks: VoiceListenCallbacks, lang: Vo
 
 export function startVoiceListening(callbacks: VoiceListenCallbacks): () => void {
   stopVoiceListening();
+  stopSpeakingFeedback();
+  pendingPttRelease = false;
   registerNativeVoiceBridgeHandlers();
   activeCallbacks = callbacks;
 
@@ -637,6 +922,7 @@ export function startVoiceListening(callbacks: VoiceListenCallbacks): () => void
     // 1. Native Android SpeechRecognizer inside Capacitor APK
     if (typeof window !== 'undefined' && window.RivaatAndroid?.startVoiceRecognition) {
       try {
+        callbacks.onEngineChange?.('android-native');
         window.RivaatAndroid.startVoiceRecognition(speechLocale);
         return;
       } catch {
@@ -644,20 +930,33 @@ export function startVoiceListening(callbacks: VoiceListenCallbacks): () => void
       }
     }
 
-    // 2. User selected Browser Instant Mic (Web Speech API)
-    if (callbacks.preferredEngine === 'web-speech' && getSpeechCtor()) {
-      beginWebSpeechFallback(callbacks, lang);
+    // 2. Groq Whisper API (when GROQ_API_KEY is configured in server .env)
+    if (
+      (callbacks.preferredEngine === 'groq-api' || (!callbacks.preferredEngine && hasCloudApiConfigured())) &&
+      hasCloudApiConfigured() &&
+      canCaptureMicAudio()
+    ) {
+      callbacks.onEngineChange?.('groq-api');
+      await beginAudioRecorderCapture(callbacks, lang, 'groq-api');
       return;
     }
 
-    // 3. 100% Public In-Browser Open-Source Whisper (ONNX WebGPU/WASM Worker, zero API keys)
+    // 3. Keyless Browser Instant Mic (W3C Web Speech API, auto-falls back to Groq API / Open Whisper if offline)
+    if ((callbacks.preferredEngine === 'web-speech' || !callbacks.preferredEngine) && getSpeechCtor()) {
+      callbacks.onEngineChange?.('web-speech');
+      beginWebSpeechFallback(callbacks, lang, true);
+      return;
+    }
+
+    // 4. Keyless In-Browser Open-Source Whisper (ONNX WebGPU/WASM Worker, zero API keys)
     if (canRunOpenWhisper()) {
-      await beginOpenWhisperCapture(callbacks, lang);
+      callbacks.onEngineChange?.('open-whisper');
+      await beginAudioRecorderCapture(callbacks, lang, 'open-whisper');
       return;
     }
 
-    // 4. Browser Web Speech API / graceful typed fallback
-    beginWebSpeechFallback(callbacks, lang);
+    // 5. Browser Web Speech API / graceful typed fallback
+    beginWebSpeechFallback(callbacks, lang, false);
   };
 
   void dispatch();
@@ -669,6 +968,9 @@ export function finishVoiceCapture(): void {
     activeRecorderCleanup(true);
     return;
   }
+  if (activeCallbacks?.pushToTalk) {
+    pendingPttRelease = true;
+  }
   if (activeRecognition) {
     try {
       activeRecognition.stop();
@@ -679,6 +981,7 @@ export function finishVoiceCapture(): void {
 }
 
 export function stopVoiceListening(): void {
+  pendingPttRelease = false;
   activeCallbacks = null;
 
   if (activeRecorderCleanup) {
@@ -751,7 +1054,14 @@ function pickBestNaturalVoice(lang: VoiceLang): SpeechSynthesisVoice | null {
   ];
 
   const langPrefix = lang === 'hinglish' ? 'en' : lang.split('-')[0].toLowerCase();
-  const scored = voices.map((v) => {
+  const isStrictRegional = lang !== 'en-IN' && lang !== 'hinglish';
+  const candidateVoices = isStrictRegional
+    ? voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix))
+    : voices;
+
+  if (candidateVoices.length === 0) return null;
+
+  const scored = candidateVoices.map((v) => {
     const vLang = v.lang.toLowerCase();
     const nameLower = `${v.name} ${vLang}`.toLowerCase();
     let score = 0;
@@ -765,7 +1075,7 @@ function pickBestNaturalVoice(lang: VoiceLang): SpeechSynthesisVoice | null {
   });
 
   scored.sort((a, b) => b.score - a.score);
-  return scored[0]?.score > 0 ? scored[0].voice : voices[0];
+  return scored[0]?.score > 0 ? scored[0].voice : isStrictRegional ? candidateVoices[0] : voices[0];
 }
 
 function speakWithBrowserOrAndroidFallback(text: string, lang: VoiceLang): boolean {
@@ -783,9 +1093,13 @@ function speakWithBrowserOrAndroidFallback(text: string, lang: VoiceLang): boole
 
   if ('speechSynthesis' in window) {
     try {
+      const selectedVoice = pickBestNaturalVoice(ttsLang);
+      // Do not butcher Hindi/Bengali/Tamil text with an unrelated US-English OS voice when no regional voice is installed
+      if (lang !== 'en-IN' && lang !== 'hinglish' && !selectedVoice) {
+        return false;
+      }
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      const selectedVoice = pickBestNaturalVoice(ttsLang);
       if (selectedVoice) {
         utterance.voice = selectedVoice;
       }
@@ -960,13 +1274,43 @@ export function speakVoiceFeedback(
   };
 
   if (preferDynamicTts && text.trim()) {
-    const hasVoices =
+    const isStrictRegional = lang !== 'en-IN' && lang !== 'hinglish';
+    const hasNativeTts =
       Boolean(window.RivaatAndroid?.speak) ||
-      (typeof window.speechSynthesis?.getVoices === 'function' && window.speechSynthesis.getVoices().length > 0);
-    if (hasVoices && speakWithBrowserOrAndroidFallback(text, lang)) {
+      (typeof window.speechSynthesis?.getVoices === 'function' &&
+        (isStrictRegional ? Boolean(pickBestNaturalVoice(lang)) : window.speechSynthesis.getVoices().length > 0));
+    if (hasNativeTts && speakWithBrowserOrAndroidFallback(text, lang)) {
       return;
     }
   }
 
   playStaticThenLocal();
+}
+
+export async function analyzeVoiceIntentWithGroq(
+  transcript: string,
+  systemPrompt: string
+): Promise<Record<string, unknown> | null> {
+  if (typeof window === 'undefined' || !hasCloudApiConfigured()) return null;
+
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 7000);
+  try {
+    const res = await fetch('./api/voice/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript, systemPrompt }),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    return data?.analyzed && typeof data.analyzed === 'object'
+      ? (data.analyzed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }

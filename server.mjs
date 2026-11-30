@@ -4,6 +4,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import {
+  handleAnalyzeRequest,
   handleCapabilitiesRequest,
   handleSpeakRequest,
   handleTranscribeRequest,
@@ -13,6 +14,32 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const DIST_DIR_REAL = fs.existsSync(DIST_DIR) ? fs.realpathSync(DIST_DIR) : DIST_DIR;
 const PORT = Number(process.env.PORT) || 3000;
+
+function loadOptionalEnvFile() {
+  const envPath = path.join(__dirname, '.env');
+  if (!fs.existsSync(envPath)) return;
+  try {
+    const raw = fs.readFileSync(envPath, 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      let val = trimmed.slice(eqIdx + 1).trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1);
+      }
+      if (key && !(key in process.env)) {
+        process.env[key] = val;
+      }
+    }
+  } catch {
+    // Optional .env missing or unreadable; continue with keyless mode
+  }
+}
+
+loadOptionalEnvFile();
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -122,6 +149,10 @@ const server = http.createServer((req, res) => {
   }
   if (apiPath === '/api/voice/transcribe') {
     void handleTranscribeRequest(req, res, buildSecurityHeaders(req));
+    return;
+  }
+  if (apiPath === '/api/voice/analyze') {
+    void handleAnalyzeRequest(req, res, buildSecurityHeaders(req));
     return;
   }
   if (apiPath === '/api/voice/speak') {

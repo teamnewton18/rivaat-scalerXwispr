@@ -33,6 +33,14 @@ interface DoorstepTrialModalProps {
     paymentLabel?: string
   ) => void;
   voiceSettleNonce?: number;
+  trialVoiceSignal?: {
+    type: 'set_decision' | 'payment_mode' | 'view_invoice' | 'print_bill';
+    decision?: 'keep' | 'return';
+    applyAll?: boolean;
+    garmentId?: string;
+    mode?: 'cash' | 'pos_machine' | 'upi' | 'card_web';
+    nonce: number;
+  } | null;
 }
 
 export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
@@ -40,6 +48,7 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
   onClose,
   onSettled,
   voiceSettleNonce = 0,
+  trialVoiceSignal,
 }) => {
   const { t } = useLanguage();
   // Decision state for each item: 'keep' | 'return' (all items start as kept until changed)
@@ -142,6 +151,32 @@ export const DoorstepTrialModal: React.FC<DoorstepTrialModalProps> = ({
       }
     }
   });
+
+  const lastTrialSignalNonceRef = React.useRef<number>(0);
+  React.useEffect(() => {
+    if (!trialVoiceSignal || trialVoiceSignal.nonce === lastTrialSignalNonceRef.current) return;
+    lastTrialSignalNonceRef.current = trialVoiceSignal.nonce;
+    if (trialVoiceSignal.type === 'set_decision' && trialVoiceSignal.decision) {
+      if (trialVoiceSignal.applyAll) {
+        setDecisions((prev) => {
+          const next = { ...prev };
+          order.items.forEach((it) => {
+            next[it.id] = trialVoiceSignal.decision!;
+          });
+          return next;
+        });
+      } else if (trialVoiceSignal.garmentId) {
+        toggleDecision(trialVoiceSignal.garmentId, trialVoiceSignal.decision);
+      }
+    } else if (trialVoiceSignal.type === 'payment_mode' && trialVoiceSignal.mode) {
+      setPaymentMethod(
+        trialVoiceSignal.mode === 'pos_machine' ? 'card_machine' : trialVoiceSignal.mode
+      );
+    } else if (trialVoiceSignal.type === 'view_invoice' || trialVoiceSignal.type === 'print_bill') {
+      setBillAutoPrint(trialVoiceSignal.type === 'print_bill');
+      setShowBillModal(true);
+    }
+  }, [trialVoiceSignal, order.items]);
 
   return (
     <>

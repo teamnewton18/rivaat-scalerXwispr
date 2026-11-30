@@ -114,6 +114,16 @@ function cleanRawWhisperOutput(raw: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 
+  // Drop known YouTube/caption silence hallucinations when Whisper fires on ambient room noise
+  if (
+    /^(?:thanks|thank you)\s+(?:so much\s+)?for\s+watching[.!]*$/i.test(text) ||
+    /^(?:please\s+)?subscribe(?:\s+to\s+(?:the|my|our)\s+channel)?[.!]*$/i.test(text) ||
+    /^subtitles?\s+(?:by|from)\b/i.test(text) ||
+    /\bamara\.org\b/i.test(text)
+  ) {
+    return '';
+  }
+
   // Collapse Whisper short-clip halving stutter like "hello hello" -> "hello"
   const repeatedPhrase = text.match(/^(.{2,80}?)(?:[\s,;।]+)\1$/i);
   if (repeatedPhrase?.[1]) {
@@ -148,6 +158,7 @@ workerSelf.addEventListener('message', async (event: MessageEvent) => {
       const isLongClip = msg.audio.length > 30 * 16000;
       const result = await transcriber(msg.audio, {
         task: 'transcribe',
+        temperature: 0,
         ...(whisperLang ? { language: whisperLang } : {}),
         ...(isLongClip ? { chunk_length_s: 30, stride_length_s: 5 } : {}),
         no_repeat_ngram_size: 3,
